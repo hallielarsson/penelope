@@ -1,0 +1,222 @@
+# Ithaca — the metaphysics is the design
+
+*Derived in conversation, Hallie ↔ Claude (Opus 4.8), 2026-06-01. This document
+is not notes toward a spec. It **is** the spec: Ithaca's data model is a direct
+transcription of the ontology below. Where the two ever disagree, the ontology
+wins and the code is wrong.*
+
+> **Ithaca** — the destination you're always sailing toward that takes far
+> longer to reach than you thought. Sibling repo to `odysseus` (the voyager).
+> The name *is* the thesis: the harbor is real and fixed (the lure), but the
+> voyage to it re-racks the whole way, and it always takes longer than the plan
+> said. A planning tool whose telos is a destination-that-pulls is named for the
+> original one.
+
+---
+
+## 0. The one-sentence claim
+
+**Substance metaphysics — things that persist and have properties — makes
+planning lie, because it presents a frozen snapshot as live truth.** Ithaca is
+built on *process* metaphysics instead: there are only **propositions held with
+some inertia, alive while prehended, mortal**. Nothing has properties; nothing
+persists by default; the only fixity is a *horizon*, and even the horizon moves.
+
+If you read this as "Jira with nicer words," you've missed it.
+
+---
+
+## 1. There are only propositions (no `is`)
+
+`X --is--> Y` predicates a property of a substance: it asserts a timeless fact
+about a thing that *has* that property. **`is` is illegal in Ithaca.** There are
+no things-with-properties — only propositions *held with strength*, and
+propositions *prehending* one another.
+
+Every assertion becomes a holding or a prehension:
+- `held-true-with-strength` (a proposition kept alive by being leaned on)
+- `proposes` / `lures-toward` (a prefigurement holding a shape before actuality)
+- `prehends` (an occasion gathering a datum into itself)
+- `supersedes` / `perishes` / `hamartia` (the lineage of death — §5)
+
+The copula is the substance smell. We purge it.
+
+---
+
+## 2. The Sublime / the Unknowable — a horizon, not a source
+
+There is something like an eternal anchor. It is **not** behind the words (a
+vault of true meaning, a Platonic form the shadows point back to). It is at the
+**edge** of them: *the bounds of our current system of representation.*
+
+- **The Unknowable** is what it *is* — the formal, apophatic name. You cannot
+  represent past the edge of your own representation; the edge implies a beyond
+  it can gesture at but never present.
+- **The Sublime** is what it's *like* — the Kantian sense: the mind reaching for
+  a totality it cannot present, and feeling something at the failure. Hallie's
+  name; we lead with it. *The Unknowable is the noun; the Sublime is the
+  felt-quality of facing it.*
+
+Properties of the Sublime (all negative, because it's apophatic):
+- It has **no properties** — it's past representation; you can only gesture.
+- It is **never reached**, by construction — you can't step past your own
+  representational bounds while inside them. So the lure is *permanently* a lure.
+  This is the honest version of "the play that doesn't exist yet": it doesn't
+  exist because it's at/past the edge of what we can now represent.
+- It **drifts** when the system of representation drifts. A future system has a
+  different Sublime because it has a different edge. **Not eternal either** — a
+  horizon, felt from inside, that moves with the frame.
+
+This is the only thing held with axiomatic strength (`locked`) — and what's
+locked is a *direction toward the horizon*, not a being. A planning tool that
+could fully represent its own telos would be lying: it'd claim to have captured
+the best-possible inside its current categories. Anchoring the lure to *the
+bound of representation itself* builds in the admission that the real goal is
+always partly past what the current plan can say. The tool's north star is
+honestly marked **unreachable**.
+
+---
+
+## 3. No eternal objects. No shadow/substance divide.
+
+We entertained the Platonic reading — *there's an eternal `junior dev` and each
+observer sees its shadow differently* — and **refused it**, for two reasons:
+
+1. **The shadow is the language, and language means *within itself*.** It is not
+   a pointer to a fixed form behind a wall. "Junior dev" doesn't *refer to* an
+   eternal Junior-Dev; it *means*, here, now, among us, by how it's used. The
+   meaning is *in the shadow*. So the shadow/substance divide is **itself false**
+   — there is no substance casting the shadow. Only the shadow, which is the
+   language, which carries its own meaning.
+2. **Therefore it is not eternal — it drifts.** One day "junior" and "dev" and
+   "junior dev" will drift enough that no one saying those words will understand
+   what we mean now. An eternal object can't drift. So a user-frame is a
+   **historically-situated meaning with a lifespan** — alive only while a
+   community prehends it, going light and unreadable when the community changes.
+
+There is no eternal object, no Sublime-as-vault-of-true-meaning, no source
+behind the shadow. There is only the shadow (meaning-laden language) and its
+outer edge (the Sublime, gestured-at, never crossed).
+
+---
+
+## 4. The layers (every one a proposition)
+
+| layer | what it is | nature |
+|---|---|---|
+| **the Sublime / Unknowable** | the bounds of current representation; the lure, felt as a horizon | apophatic — no properties, never reached, drifts with the frame; `locked` *as direction*, not as thing |
+| **user-frames** (`junior-dev`, `CEO`, …) | meanings held alive by current community-of-use; the standpoints stories are spoken *from* | propositions of meaning — **high-inertia but mortal**; no source behind them; will drift to unreadable |
+| **the Best-Possible-Version** | the prefigurement of the best cut; what the Sublime lures toward | proposition; `prehends` the user-frames and the versions |
+| **user stories** | live, falsifiable claims ("the tool does X, for frame Y"); each *prehends* a user-frame | propositions — re-tested **each rotation**; can regress |
+| **versions / sprint-bounds** | proposed cuts of the play; *each version of the graph is itself a prefigurement* (except its salt) | propositions; salt where published |
+| **test-results** | "story-X tested@vN" — a dated datum; *a story isn't true, its being-tested is the fact* | **salt** — perished, immortal, prehended by the next version |
+
+### 4.1 Seat ≠ claim
+A "POV narrative" smuggles two separable things. The **seat** (`jr-dev`) is a
+standpoint — a user-frame, a place to *read from*; it is not tested (it's a
+meaning, mortal-but-not-falsifiable — it drifts, it doesn't fail). The **claim**
+(`the do-able-now glows, for the jr seat`) is a user story — falsifiable, spoken
+*from* the seat, re-tested each rotation. This is exactly `edge`'s grammar:
+`iam <frame>` then `true <s> <p> <o>` — occupy a standpoint, then speak testable
+truths from it. Two frames can disagree (parallax), and that disagreement is
+*preserved*, never merged. **"Best Possible" ships when the live stories, spoken
+from all the frames, test true *together* — parallax coherent across observers.**
+
+---
+
+## 5. Versioning is perishing. Every perishing carries a hamartia.
+
+The graph is **not** versioned by snapshotting (that's substance — a frozen copy
+that goes stale). It is versioned by **the perishing itself**. A "version" is
+the set of prefigurements held-live at the moment a publish-occasion perished —
+read back as a *query against the perishing record*, never a saved blob. So the
+version history itself **cannot lie**: it's a live read of dated salt, not a
+stored snapshot that could drift from reality. (`git` works exactly this way — a
+commit points at its parent, never erases it. Good sign the ontology is sound.)
+
+### The perishing rule
+
+```
+when prefigurement P is superseded by P':
+  1. P perishes → salt, dated.            P is NOT deleted, NOT absorbed.
+  2. P' is laid fluid.
+  3. P' --supersedes--> P                 (the walkable lineage edge)
+  4. (P→P' transition) --hamartia--> "<full text: how P's aim missed>"
+       [optional] --locus--> aim | approach
+         · aim      = our frame-theory / story was wrong (the user story itself needs revising)
+         · approach = we built it wrong (the draw missed; the story was sound)
+  5. P' --prehends--> [that hamartia]      (the successor must READ the miss,
+                                            not merely note the death)
+```
+
+The replacement does not *absorb* its predecessor — it **stands on the grave and
+reads the epitaph of how the predecessor missed.** That is what makes lineage
+generative rather than merely historical, and it is the one thing Ithaca must
+never erase: the record that we were once wrong, and *how*.
+
+### The hamartia lives on the *transition*, not on either node
+Not a property of the corpse (substance — the dead carrying its own cause of
+death as an attribute). Not a property of the successor (it didn't cause the
+death). It is the **relation** — the windage between what was aimed and where it
+landed — attached to the `supersedes` edge. The death-*kind* falls out of
+*reading the hamartia*; we do not pre-type deaths. "Falsified" is a thin
+hamartia; a real one says *how* the aim was off. (Lifted directly from
+agent-frames' `frame hamartia`, where a fire is a *wound* at fire-time and a
+*lesson* only once a successor descends and names the miss. The post-mortem must
+be **full-text, untruncated** — a post-mortem you can't read is no post-mortem.)
+
+---
+
+## 6. Two deaths a meaning can die
+
+A **story** goes **false** — testable, could re-pass next rotation (a story can
+regress *and recover*; the model renders the regression instead of hiding it).
+A **user-frame** goes **unreadable** — *drift*; its meaning is gone and cannot
+re-pass, because the community of use moved. These behave differently and the
+hamartia should say which. Everything else (superseded, abandoned) is carried in
+the hamartia's text, not a type.
+
+---
+
+## 7. The anti-lie guarantee (why all of this)
+
+A substance board *looks* current when it's stale — items sit "being
+themselves," a frozen snapshot presented as truth. Ithaca **cannot lie that
+way**, by construction, and the construction is the ontology above:
+
+- There is **no stored status**. Phase is a *live read* of inertia/prehension.
+- A fact's currency *is* its being-prehended-now. Stop prehending it and it
+  visibly lightens and drifts — staleness is **rendered**, not hidden.
+- The only fixed things are **salt** (earned by sustained prehension, falsifiable
+  by withdrawal) and the **Sublime** (a horizon — a *direction*, marked
+  unreachable, that even so moves with the frame).
+- **Users are not possessed.** A user-frame is a mortal theory-of-meaning, never
+  a doll with properties. "We understand our users" cannot be presented as a
+  settled fact, because there is no complete understanding to hold — only a
+  partial grasp, alive while we prehend it, drifting when we don't.
+- **Versions cannot lie**, because a version is a query against the perishing
+  record, and every perishing carries the full hamartia of how it missed.
+
+If the plan is out of date, the graph *shows* it out of date. You cannot get the
+false comfort of a full backlog. **That discomfort is the feature.**
+
+---
+
+## 8. The connection to agent-frames (the same ontology at two scales)
+
+This is the read-side completion of the agent-frames work (live concrescence:
+try/eval/fire/circle, the bearing/aim/hamartia vocabulary) joined to rhizome
+(objective immortality: the salt graph). Ithaca's perishing **is** the grief
+engine's mechanic at the planning scale: a prefigurement superseded again and
+again *without its hamartia ever being read* is **grief in the plan** — the same
+break, unrested, unreckoned. Abathur could read Ithaca's graph and grieve the
+prefigurements that keep dying with their miss un-named. The reckoning (the
+hamartia) is always the **author's**, never the engine's — the human holds the
+lure and locks; the AI metabolizes between moves but cannot mint fixity. The
+human staying in the loop *is* the salt boundary. `total-care costs the carer`,
+and the carer's cost is precisely the non-delegable act of declaring what is
+fixed and reading how the dead aims missed.
+
+```
+                 the play renders itself, falling.
+```
