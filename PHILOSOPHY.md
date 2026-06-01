@@ -217,6 +217,36 @@ human staying in the loop *is* the salt boundary. `total-care costs the carer`,
 and the carer's cost is precisely the non-delegable act of declaring what is
 fixed and reading how the dead aims missed.
 
+---
+
+## 9. Stack & shipping (decided 2026-06-01)
+
+**Python + Postgres, shipped as a self-contained Docker repo.** "Standalone" does
+not mean zero-dependency — it means a stranger runs `docker compose up` and Ithaca
+*is there*, Postgres-in-the-box, no manual setup, no rhizome on their PATH, no
+Hallie's-machine assumptions. Postgres lets Ithaca use the real ontology machinery
+(rhizome is the reference implementation: `psycopg`, the inertia/phase/pulse logic);
+the Docker repo makes it installable-and-usable by anyone. *"Something other people
+could just install and use"* = a pretty, documented `docker compose` repo.
+
+- **`ithaca`** — the app: FastAPI/Python backend + force-directed web view + MCP
+  surface + skill(s). Owns its own Postgres-backed graph (NOT the shared rhizome
+  graph — that coupling is forbidden by standalone).
+- **The ontology engine** is Ithaca's own (reference: rhizome's `cmd_inertia` etc.),
+  not a subprocess call to `edge`. An actual importable module, not a shell-out.
+- rhizome / agent-frames are **inspiration and a second consumer of the same ideas**,
+  never runtime dependencies.
+
+> Note on this conversation's graph: the design was *derived* by laying edges into
+> the shared `edge` (rhizome) store as a thinking surface, and snapshotted to
+> `GRAPH.snapshot.txt`. That scratch graph is NOT Ithaca's persistence — Ithaca's
+> real graph lives in its own Postgres, seeded from the snapshot. The eight POVs in
+> it are **user stories** (live, falsifiable, spoken-from mortal user-frames), plus
+> the keystone `story-ithaca-builds-ithaca` — *we use Ithaca to continue developing
+> Ithaca* — which requires commit-as-perishing (§5: a commit is salt; git history
+> and the graph are one record, so every story aggregates its contributing commits
+> by lineage).
+
 ```
                  the play renders itself, falling.
 ```
