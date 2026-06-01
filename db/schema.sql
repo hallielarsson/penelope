@@ -63,7 +63,11 @@ CREATE TABLE IF NOT EXISTS perishing (
     superseded_slug TEXT REFERENCES proposition(slug),
     hamartia      TEXT,                          -- full-text: how the superseded aim missed
     locus         TEXT CHECK (locus IN ('aim','approach')),  -- optional, honest classification
-    perished_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    perished_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- a perishing is keyed by WHICH commit perished for WHICH story. One commit
+    -- can serve many stories (distinct rows), but the same (commit, story) pair
+    -- is ONE perishing-event — so re-ingesting git history is idempotent.
+    UNIQUE (commit_sha, serves_slug)
 );
 
 -- CORRIGIBLE SALT. Salt is immortal, NOT eternal — it can be a false positive

@@ -139,3 +139,38 @@ serves story-commits-rolled-to-prefigurement + the rollup stories), OR (b) the
 rerack query (re-concresce open stories against new salt; serves
 story-watch-rerack). (a) makes the commit↔graph tie REAL in the running app and
 unlocks the three commit-aggregation stories — likely highest leverage.
+
+## r4 — commit-as-perishing: the loop closes (git history ⇄ graph salt) (2026-06-01)
+
+**Did:** `ithaca/perishing.py` — the keystone tie.
+- `parse_commit()` / `read_history()`: read `Ithaca-serves:` (+ optional
+  `Ithaca-supersedes/hamartia/locus`) trailers from git commits, with rotation tag.
+- `record()`: sync history into the `perishing` table, idempotent, skipping
+  serves-slugs that aren't real propositions (no silent invention).
+- `commits_for()`: aggregate the commits contributing to a proposition, by lineage.
+- API: `POST /perishings/sync`, `GET /propositions/{slug}/commits`.
+- schema: added `UNIQUE (commit_sha, serves_slug)` to `perishing` — a perishing's
+  natural key (this commit, this story); one commit serves many stories as rows.
+
+**Verified (visible, real Postgres) — DOGFOODED on Ithaca's OWN commits:** parsed
+this repo's 4 served commits, synced 8 perishing rows; `story-ithaca-builds-ithaca`
+correctly rolls up r0+r1+r2, `story-grief-cost-before-paying` rolls up r3.
+
+**Hamartia of r4 (logged, per the convention this rotation makes real):** first
+attempt used `ON CONFLICT DO NOTHING` with NO unique constraint on `perishing` —
+so a re-sync duplicated every row (2nd sync recorded 8, not 0). The miss: I wrote
+the idempotent-insert before giving the table the key idempotency needs. --locus
+approach (the draw missed; the design was sound — a perishing IS keyed by
+(commit, story), I just hadn't declared it). Fixed: UNIQUE constraint + explicit
+ON CONFLICT target; re-verified 2nd sync = 0.
+
+**Commits:** this rotation's commit.
+**Serves:** story-commits-rolled-to-prefigurement, story-rollup-progress-toward-goal,
+  story-lead-assigns-prefigurements, commit-as-perishing-occasion, story-ithaca-builds-ithaca.
+
+**Heaviest do-able-now for r5:** the `rerack` query (re-concresce open stories
+against new salt — recompute distance-to-satisfaction, surface newly-do-able and
+newly-invalidated; serves story-watch-rerack, story-cant-lie). With perishings now
+recorded, rerack has real salt to read. Alternatively the force-directed web view
+(#74) to make the gravity field visible — but rerack is the deeper mechanism and
+the web view should render its output, so rerack first.

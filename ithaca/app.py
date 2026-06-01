@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException
 
 from . import db
 from . import inertia as inertia_engine
+from . import perishing as perishing_engine
 
 
 @asynccontextmanager
@@ -89,3 +90,27 @@ def get_grief_cost(slug: str) -> dict:
         "total_inertia_to_grieve": gc.total_inertia,
         "heaviest": gc.heaviest,
     }
+
+
+@app.post("/perishings/sync")
+def sync_perishings() -> dict:
+    """Ingest git history into the perishing table — close the commit⇄graph loop.
+    Reads `Ithaca-serves:` trailers from commits and records each as a perishing.
+    Idempotent. Returns how many rows were newly recorded."""
+    with db.connect() as conn:
+        recorded = perishing_engine.record(conn)
+    return {"newly_recorded": recorded}
+
+
+@app.get("/propositions/{slug}/commits")
+def commits_for_proposition(slug: str) -> dict:
+    """The commits (perishings) that contribute to this proposition, by lineage.
+    The payoff of commit-as-salt: a live story shows the actual work that perished
+    toward it — not a status field. (story-commits-rolled-to-prefigurement)"""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no proposition: {slug}")
+        commits = perishing_engine.commits_for(conn, slug)
+    return {"slug": slug, "commit_count": len(commits), "commits": commits}

@@ -4,6 +4,7 @@ ithaca/__init__.py
 ithaca/app.py
 ithaca/db.py
 ithaca/inertia.py
+ithaca/perishing.py
 ithaca.egg-info/PKG-INFO
 ithaca.egg-info/SOURCES.txt
 ithaca.egg-info/dependency_links.txt
