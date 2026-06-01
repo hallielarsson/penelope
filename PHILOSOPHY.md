@@ -247,6 +247,81 @@ could just install and use"* = a pretty, documented `docker compose` repo.
 > and the graph are one record, so every story aggregates its contributing commits
 > by lineage).
 
+---
+
+## 10. The generative cycle (the thesis — why this is more than a tracker)
+
+The mechanisms above don't just refuse to lie; they **manufacture new knowns at
+the edge of what's sayable.** The full cycle, every stage already in the ontology:
+
+```
+  the Sublime (horizon) ──radiates──▶ user-frames / stories
+        ▲                                   │ prehend ↓
+        │ horizon moves                 do-able-now
+        │ (new knowns radiate in)           │ DO it
+   shrink the unknown ◀── plan          commit = PERISH → salt
+        ▲                                   │ (salt is corrigible — §5.1)
+        │                              salt sometimes FALSE (+/-)
+   risk-shape ◀── grief-cost ◀─────────────┘
+   (transitive prehension closure × inertia)
+```
+
+1. **Salt can be a false positive/negative.** A test read 'true' but checked the
+   wrong path; or a fact drifted from view but the system still depends on it. If
+   salt were incorrigible this would be substance with extra steps. Salt is
+   re-openable: re-opening is a perishing-with-hamartia whose `superseded_slug` is
+   the prior salt. We never delete it — we record *why the prior test was wrong*.
+   **False salt is the most expensive grief: structure concresced on a foundation
+   that was never real.**
+2. **Grief-cost = a number you can read before you pay it.** "This axiom is false —
+   where did we depend on it, where did it sneak in, what will it cost to grieve?"
+   = the transitive prehension closure pointing at it, summed by inertia. No
+   substance tracker can answer this: none stores *why-we-depend* as live
+   prehension. *"I can have a sense of how much work it will be to accommodate a
+   foundational bad assumption."*
+3. **Grief-cost becomes a measure of risk** — high inertia on a shaky assumption
+   is high risk; the blast radius *is* the risk surface.
+4. **Risk becomes a plan to shrink the shape of the unknown** — the closure shows
+   *where* uncertainty is load-bearing, so you plan the cheapest, highest-leverage
+   probes (probe high-inertia-high-doubt first; defer what nothing leans on yet).
+5. **Shrinking the unknown Hawking-radiates new knowns from the previously-
+   unknowable.** Resolving a high-risk assumption *moves the edge of
+   representation*: something past the horizon becomes sayable — radiated in as a
+   new known. This is *why the Sublime is a horizon, not a source*: the whole
+   horizon radiates, and grief-work mines it. The new knowns re-rack the stories,
+   which re-aim at the lure — and the horizon has moved.
+
+The anti-lie guarantee (§7) is the **floor**: the tool won't lie about what's
+known. This cycle is the **ceiling**: the tool systematically converts
+unrepresentable uncertainty into represented fact, and tells you which
+conversions are highest-leverage. **That's a research program, not a backlog.**
+
+---
+
+## 11. Honest limits (the cost of admission)
+
+**Ithaca requires a process-fluent planner.** The tool's power is illegible to
+someone who can only think in substance (nouns-with-status) until the ontology
+clicks. This is not a flaw to hide — it's the honest cost of admission, and it
+shapes who the tool is for. It also explains *why the centaur seat is load-
+bearing, not decorative*: the AI can hold the process-fluency the human hasn't
+internalized. The human does the two acts that **don't** require fluency —
+declare the lure ("this is the point") and lock ("don't relitigate this"); the
+AI does the prehension-metabolism that requires thinking in flux. **The grammar
+barrier is exactly the seam the human↔AI division of labor is cut along.**
+
+**The "no `is`" rule is an escape from a grammar, not just a metaphysics.** PIE
+(Indo-European) languages are substance-biased to the bone: subject–predicate
+structure, the free copula "to be," nouns that persist and *take* properties —
+Aristotle's metaphysics falling out of Greek grammar. Process-shaped planning
+novelty tends to arrive in European thought *from outside the PIE frame* (from
+languages that grammaticalize aspect/flux/relation over thing). Whitehead strained
+against English to say any of this and kept apologizing that the language fought
+him. **A tool that bans `is` is trying to plan in a non-PIE grammar** — making
+substance-thinking laborious and process-thinking the path of least resistance,
+the exact inverse of what the mother tongue gives for free. (Cf. rhizome's
+`edge say`, where graph predicates *become* grammar — the same instinct.)
+
 ```
                  the play renders itself, falling.
 ```

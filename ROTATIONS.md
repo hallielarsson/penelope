@@ -41,3 +41,35 @@ ithaca` needs to be even partially true (Ithaca can't track its own build until 
 can store a graph).
 
 ---
+
+## r1 — standalone skeleton + the generative cycle (2026-06-01)
+
+**Did:** laid the standalone foundation AND expanded the ontology with the
+generative cycle that emerged in conversation.
+- `pyproject.toml` (FastAPI + psycopg, `ithaca` package), `ithaca/__init__.py`.
+- `db/schema.sql`: propositions + prehensions + perishings. The metaphysics is
+  ENFORCED: `predicate <> 'is'` is a DB check constraint (substance is refused at
+  the storage layer); phases `volatile|fluid|salt|locked`; corrigible-salt via
+  supersession+hamartia; `prehension_density` + `superseded_salt` views.
+  Verified against real Postgres: applies clean, REJECTS 'is', ACCEPTS 'prehends'.
+- PHILOSOPHY.md §10 (the generative cycle: salt-can-be-false → grief-cost → risk →
+  plan-to-shrink-unknown → Hawking-radiate new knowns; the ceiling above the
+  anti-lie floor) and §11 (honest limits: requires process-fluency, the centaur
+  carries it; "no is" = escaping PIE substance-grammar).
+- ~13 new user stories incl. the differentiating one (grief-cost-before-paying /
+  sense-of-accommodating-bad-foundation) and the thesis trio
+  (grief→risk→plan→radiate). GRAPH.snapshot.txt now 80 edges.
+
+**Commits:** this rotation's commit.
+**Serves:** story-ithaca-builds-ithaca, commit-as-perishing-occasion,
+  artifact-inertia-engine, story-grief-cost-before-paying, corrigible-salt,
+  story-shrinking-radiates-new-knowns.
+**Hamartia of r1:** none superseded — pure foundation-laying. (First hamartia
+  awaits the first thing we get wrong and have to re-aim.)
+
+**Heaviest do-able-now for r2** (lowest unmet prehension, now that storage exists):
+the `docker-compose.yml` (Postgres-in-box, zero manual setup) + a tiny FastAPI
+app that loads schema.sql on boot and exposes ONE read endpoint
+(`GET /propositions`) — proving `docker compose up` gives a stranger a running
+Ithaca. This is what `story-ithaca-builds-ithaca` needs to be even partially true,
+and the floor the web-view/MCP stories stand on.
