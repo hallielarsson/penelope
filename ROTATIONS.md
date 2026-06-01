@@ -206,3 +206,34 @@ grief-cost, rerack, commits-rolled-up) now exists for it to render. Serves
 story-watch-rerack, story-gravity-answers, story-nontechnical-user, the manager/CEO
 rollup stories. It's the first rotation whose value is legibility, not mechanism —
 and the point where a non-technical user could first SEE Ithaca.
+
+---
+
+## LOOP PAUSED at the r5→r6 boundary (2026-06-01) — Hallie's eye wanted
+
+The self-build loop ran r0–r5 autonomously and stopped cleanly here, by /qigong
+felt-sense (Pre-Commit movement) — not dry, not stuck. The whole backend thesis is
+built, tagged, pushed, and VERIFIED against real Postgres:
+
+- r0 metaphysics · r1 schema-enforces-the-ontology (no-`is` is a DB constraint) ·
+  r2 running app (`docker compose up`, app-path verified; container wrapper unrun) ·
+  r3 grief-cost engine (transitive closure × inertia) · r4 commit-as-perishing
+  (git history ⇄ graph salt) · r5 rerack (the plan rearranges itself, pure read).
+
+**Why it paused (not ended-dry):** r6 = the force-directed web view (#74). It's the
+first rotation whose value is LEGIBILITY, not mechanism — what the human SEES. Its
+correctness is visual/interactive and its FEEL (heavy facts sink as gravity, do-able
+glows, rerack animates, invalidated stories detach) is lure-shaped — a taste call
+that's Hallie's, and unverifiable on a headless/Docker-less/browser-less machine.
+Building it autonomously would produce the surface of a rotation without its
+substance. So: held for Hallie's eye + direction.
+
+**Open questions for Hallie before r6:**
+1. Web stack? (plain HTML + d3-force, kept dependency-light for the Docker repo?
+   or a framework?) — affects the "stranger installs it" story.
+2. Also unverified: `docker compose up` itself (r2's honest caveat — no Docker on
+   the build machine). A Docker-equipped run should confirm it.
+3. After the view: the human-only `lock`/`unlock` primitive, the MCP surface, the
+   skill, and `pulse` on a tick — all still ahead.
+
+To resume: `/loop` the same rotation prompt; r6's do-able-now is named above.
