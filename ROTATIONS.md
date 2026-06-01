@@ -105,3 +105,37 @@ Docker-equipped run (close the one unverified claim — cheap, high-honesty), OR
 inertia = age×confidence×density and the transitive-prehension-closure grief-cost
 query (the differentiating story-grief-cost-before-paying). (a) is the smaller,
 more honest next step; (b) is the higher-value. Lead's call (Hallie holds the lure).
+
+## r3 — the grief-cost engine (the differentiating feature) (2026-06-01)
+
+**Did:** `ithaca/inertia.py` — the engine that makes Ithaca more than a tracker.
+- `inertia_of()`: a live read, inertia = W_AGE·age + W_CONF·confidence +
+  W_DENSITY·density (diminishing). Leans on conf+age over raw density so a quiet
+  old axiom isn't wrongly marked cheap. `_band()` maps it to volatile|fluid|salt|
+  locked (locked = ∞ by fiat, declared not computed).
+- `prehension_closure()`: the transitive set of propositions that (in)directly
+  prehend a slug — "where did we depend on it, where did it sneak in." Live
+  prehensions only, cycle-safe.
+- `grief_cost()`: the closure summed by inertia + the heaviest dependents. The
+  number you read BEFORE you pay it. False salt is the most expensive grief.
+- API: `GET /inertia/{slug}`, `GET /grief-cost/{slug}`.
+
+**Verified (visible, real Postgres) — chose the hardest case:** fixture
+axiom←{B,D}, B←C. Closure of axiom = {B,C,D} incl. the INDIRECT dependent C
+(reaches axiom only via B) ✓. grief-cost(unrelated)=0 ✓. grief-cost(axiom)=0.78
+= B(0.36)+D(0.24)+C(0.18), heaviest-first ✓. axiom (density 2, 0.47) heavier than
+B (density 1, 0.36) — mass accumulates with being-prehended ✓.
+
+**Commits:** this rotation's commit.
+**Serves:** story-grief-cost-before-paying, story-sense-of-accommodating-bad-
+  foundation, story-grief-cost-as-risk-measure, artifact-inertia-engine,
+  story-ithaca-builds-ithaca.
+**Hamartia of r3:** none superseded.
+
+**Heaviest do-able-now for r4:** EITHER (a) the commit-as-perishing tagging tool —
+a script/endpoint that records a git commit into the `perishing` table with its
+serves-slugs + optional hamartia (closes the loop: git history ⇄ graph salt;
+serves story-commits-rolled-to-prefigurement + the rollup stories), OR (b) the
+rerack query (re-concresce open stories against new salt; serves
+story-watch-rerack). (a) makes the commit↔graph tie REAL in the running app and
+unlocks the three commit-aggregation stories — likely highest leverage.

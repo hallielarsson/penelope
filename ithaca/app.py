@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from . import db
+from . import inertia as inertia_engine
 
 
 @asynccontextmanager
@@ -57,3 +58,34 @@ def list_propositions() -> list[dict]:
         )
         cols = [c.name for c in cur.description]
         return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+@app.get("/inertia/{slug}")
+def get_inertia(slug: str) -> dict:
+    """One proposition's inertia as a live read (the gravity it exerts)."""
+    with db.connect() as conn:
+        try:
+            i = inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no proposition: {slug}")
+    return i.__dict__
+
+
+@app.get("/grief-cost/{slug}")
+def get_grief_cost(slug: str) -> dict:
+    """What would it cost to grieve this proposition — declare it false and
+    re-concresce everything that leaned on it? The transitive prehension closure,
+    summed by inertia. Read this BEFORE you unlock/falsify (PHILOSOPHY.md §10).
+    The differentiating feature: no substance tracker can answer this."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)  # 404 if the slug doesn't exist
+        except KeyError:
+            raise HTTPException(404, f"no proposition: {slug}")
+        gc = inertia_engine.grief_cost(conn, slug)
+    return {
+        "slug": gc.slug,
+        "dependents": gc.dependents,
+        "total_inertia_to_grieve": gc.total_inertia,
+        "heaviest": gc.heaviest,
+    }
