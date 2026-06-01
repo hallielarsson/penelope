@@ -73,3 +73,35 @@ app that loads schema.sql on boot and exposes ONE read endpoint
 (`GET /propositions`) — proving `docker compose up` gives a stranger a running
 Ithaca. This is what `story-ithaca-builds-ithaca` needs to be even partially true,
 and the floor the web-view/MCP stories stand on.
+
+## r2 — `docker compose up` skeleton (a stranger gets a running Ithaca) (2026-06-01)
+
+**Did:** the standalone running surface.
+- `ithaca/db.py` — Postgres connection + idempotent `apply_schema()` on boot.
+- `ithaca/app.py` — FastAPI: `/health` (hits real Postgres, fails loud if down),
+  `/propositions` (live list with prehension-density = mass §1.3; phase read live,
+  no stored status §7).
+- `Dockerfile` (slim python:3.12) + `docker-compose.yml` (postgres:16-in-box,
+  healthcheck-gated, schema applied on app boot). `docker compose up` is the
+  standalone guarantee — Postgres-in-box, zero manual setup.
+
+**Verified (visible, no 2>&1):** booted the app against a REAL local Postgres
+(the container's exact boot path): `apply_schema()` applied clean, `/health` →
+`{status: alive, graph: reachable}`, `/propositions` → `[]` empty then, after
+seeding, rendered `the-sublime density=1` / `story-x density=0` — mass computed
+live, not stored.
+**NOT verified (honest caveat):** `docker compose up` itself — no Docker on this
+build machine. The app boot-and-serve path is proven; the container wrapper
+(Dockerfile/compose) is unrun. r3 or a Docker-equipped run must confirm it.
+
+**Commits:** this rotation's commit.
+**Serves:** story-ithaca-builds-ithaca (now partially true — a running Ithaca
+  exists), commit-as-perishing-occasion, best-possible-ithaca-version.
+**Hamartia of r2:** none superseded.
+
+**Heaviest do-able-now for r3:** EITHER (a) confirm `docker compose up` on a
+Docker-equipped run (close the one unverified claim — cheap, high-honesty), OR
+(b) the inertia/grief-cost engine module: `ithaca/inertia.py` computing
+inertia = age×confidence×density and the transitive-prehension-closure grief-cost
+query (the differentiating story-grief-cost-before-paying). (a) is the smaller,
+more honest next step; (b) is the higher-value. Lead's call (Hallie holds the lure).

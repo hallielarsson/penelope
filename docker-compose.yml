@@ -1,0 +1,30 @@
+# Ithaca — standalone. A stranger runs `docker compose up` and Ithaca is there:
+# Postgres-in-box, schema applied on boot, the API on :8000. No manual setup, no
+# rhizome, no edge. This file IS the "standalone" guarantee.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ithaca
+      POSTGRES_PASSWORD: ithaca
+      POSTGRES_DB: ithaca
+    volumes:
+      - ithaca_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ithaca"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      ITHACA_DATABASE_URL: postgresql://ithaca:ithaca@db:5432/ithaca
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  ithaca_pgdata:
