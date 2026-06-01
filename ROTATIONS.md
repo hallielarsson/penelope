@@ -174,3 +174,35 @@ newly-invalidated; serves story-watch-rerack, story-cant-lie). With perishings n
 recorded, rerack has real salt to read. Alternatively the force-directed web view
 (#74) to make the gravity field visible — but rerack is the deeper mechanism and
 the web view should render its output, so rerack first.
+
+## r5 — the rerack query: the plan rearranges itself (2026-06-01)
+
+**Did:** `ithaca/rerack.py` — the central move (§4.2), a PURE READ.
+- For each open story (kind=user-story, phase not salt/locked): which prehensions
+  are MET (target phase salt/locked OR a commit has perished for it — git history
+  is salt, §5), distance-to-satisfaction = count of still-unmet, and whether its
+  ground was DISSOLVED (invalidated).
+- Three buckets: `do_able_now` (distance 0), `concrescing` (distance>0, nearest
+  first), `invalidated` (leaned on something dissolved → must re-aim).
+- API: `GET /rerack`. Stores nothing; re-presents — the board is always a live
+  query, so it cannot show a stale snapshot (§7, the anti-lie property).
+
+**Verified (visible, real Postgres) — all three buckets + the §5 tie:** scenario
+art-A(salt)/art-B(fluid)/art-C(dissolved-ground). s-doable→do-able dist 0;
+s-concrescing→dist 1 unmet [art-B]; s-invalid→invalidated by [art-C]. Then recorded
+a PERISHING for art-B (commit, not phase) → s-concrescing SLID to do-able-now. Doing
+the work (the commit) moves the plan automatically — no status flip, no dragged card.
+
+**Commits:** this rotation's commit.
+**Serves:** story-watch-rerack, story-cant-lie, artifact-rerack-query,
+  best-possible-ithaca-version, story-ithaca-builds-ithaca.
+**Hamartia of r5:** none superseded.
+
+**Heaviest do-able-now for r6:** the force-directed web view (#74) — render the
+rerack output as the gravity field: node mass = inertia (heavy facts sink), phase =
+visual temperature, do-able-now glows, invalidated stories visibly detached, rerack
+animates on commit. This is what the human SEES; every backend mechanism (inertia,
+grief-cost, rerack, commits-rolled-up) now exists for it to render. Serves
+story-watch-rerack, story-gravity-answers, story-nontechnical-user, the manager/CEO
+rollup stories. It's the first rotation whose value is legibility, not mechanism —
+and the point where a non-technical user could first SEE Ithaca.

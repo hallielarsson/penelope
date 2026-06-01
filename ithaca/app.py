@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException
 from . import db
 from . import inertia as inertia_engine
 from . import perishing as perishing_engine
+from . import rerack as rerack_engine
 
 
 @asynccontextmanager
@@ -114,3 +115,21 @@ def commits_for_proposition(slug: str) -> dict:
             raise HTTPException(404, f"no proposition: {slug}")
         commits = perishing_engine.commits_for(conn, slug)
     return {"slug": slug, "commit_count": len(commits), "commits": commits}
+
+
+@app.get("/rerack")
+def get_rerack() -> dict:
+    """Re-concresce all open stories against current salt — the central move
+    (PHILOSOPHY.md §4.2). A PURE READ: never edits, only re-presents. This is the
+    anti-lie property — the board is always a live query, so it cannot show a stale
+    snapshot. Returns do-able-now (distance 0), concrescing (distance>0, nearest
+    first), and invalidated (leaned on something dissolved)."""
+    with db.connect() as conn:
+        r = rerack_engine.rerack(conn)
+    def dump(states):
+        return [s.__dict__ for s in states]
+    return {
+        "do_able_now": dump(r.do_able_now),
+        "concrescing": dump(r.concrescing),
+        "invalidated": dump(r.invalidated),
+    }
