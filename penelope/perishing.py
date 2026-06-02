@@ -1,16 +1,21 @@
-"""Commit-as-perishing — the loop Ithaca is named after (PHILOSOPHY.md §5).
+"""Commit-as-perishing — the loop Penelope is named after (PHILOSOPHY.md §5).
 
 A git commit IS a perishing-occasion. Git history and the graph's salt are ONE
-record. This module reads the `Ithaca-serves:` trailer from commit messages (and
-optional `Ithaca-hamartia:` / `Ithaca-supersedes:` / `Ithaca-locus:` trailers)
-and records them into the `perishing` table, so the running app can aggregate:
-"which commits contribute to story X?" — by lineage, not by a status field.
+record. This module reads the `Penelope-serves:` trailer from commit messages (and
+optional `Penelope-remainder:` / `Penelope-supersedes:` / `Penelope-locus:`
+trailers) and records them into the `perishing` table, so the running app can
+aggregate: "which commits contribute to story X?" — by lineage, not by a status field.
 
-The trailer convention (already in use in this repo's own commits):
-    Ithaca-serves: slug-a, slug-b
-    Ithaca-supersedes: old-slug          (optional)
-    Ithaca-hamartia: how the old aim missed   (optional, full text)
-    Ithaca-locus: aim | approach          (optional)
+The trailer convention:
+    Penelope-serves: slug-a, slug-b
+    Penelope-supersedes: old-slug          (optional)
+    Penelope-remainder: how the old aim missed   (optional, full text — what the successor divides into)
+    Penelope-locus: aim | approach          (optional)
+
+LEGACY: the repo's first six commits used the `Ithaca-*` trailers (and the
+`Ithaca-hamartia:` name). We accept BOTH prefixes and BOTH miss-names, so the
+existing perishing record still reads after the rename — §5: we never erase that
+we were once Ithaca.
 
 No `is`. A perishing is a prehension of a dead commit by the stories it served.
 """
@@ -22,10 +27,13 @@ from dataclasses import dataclass, field
 
 import psycopg
 
-_SERVES_RE = re.compile(r"^Ithaca-serves:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
-_SUPERSEDES_RE = re.compile(r"^Ithaca-supersedes:\s*(\S+)", re.IGNORECASE | re.MULTILINE)
-_HAMARTIA_RE = re.compile(r"^Ithaca-hamartia:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
-_LOCUS_RE = re.compile(r"^Ithaca-locus:\s*(aim|approach)", re.IGNORECASE | re.MULTILINE)
+# both name prefixes are honored — Penelope now, Ithaca for the first six commits.
+_PFX = r"(?:Penelope|Ithaca)"
+_SERVES_RE = re.compile(rf"^{_PFX}-serves:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
+_SUPERSEDES_RE = re.compile(rf"^{_PFX}-supersedes:\s*(\S+)", re.IGNORECASE | re.MULTILINE)
+# the miss: `remainder` now, `hamartia` in the old commits — read either.
+_REMAINDER_RE = re.compile(rf"^{_PFX}-(?:remainder|hamartia):\s*(.+)$", re.IGNORECASE | re.MULTILINE)
+_LOCUS_RE = re.compile(rf"^{_PFX}-locus:\s*(aim|approach)", re.IGNORECASE | re.MULTILINE)
 
 
 @dataclass
@@ -34,35 +42,36 @@ class CommitPerishing:
     rotation_tag: str | None
     serves: list[str] = field(default_factory=list)
     superseded: str | None = None
-    hamartia: str | None = None
+    remainder: str | None = None
     locus: str | None = None
 
 
 def parse_commit(message: str) -> tuple[list[str], str | None, str | None, str | None]:
-    """Pull the Ithaca trailers from one commit message."""
+    """Pull the Penelope (or legacy Ithaca) trailers from one commit message."""
     serves: list[str] = []
     for m in _SERVES_RE.finditer(message):
         serves.extend(s.strip() for s in re.split(r"[,\s]+", m.group(1)) if s.strip())
     sup = _SUPERSEDES_RE.search(message)
-    ham = _HAMARTIA_RE.search(message)
+    rem = _REMAINDER_RE.search(message)
     loc = _LOCUS_RE.search(message)
     return (serves,
             sup.group(1) if sup else None,
-            ham.group(1).strip() if ham else None,
+            rem.group(1).strip() if rem else None,
             loc.group(1).lower() if loc else None)
 
 
 def read_history(repo_dir: str = ".") -> list[CommitPerishing]:
-    """Read every commit carrying an Ithaca-serves trailer, newest first, with the
-    rotation tag (ithaca/r<N>) that contains it if any."""
+    """Read every commit carrying a serves-trailer, newest first, with the
+    rotation tag (penelope/r<N> or legacy ithaca/r<N>) that contains it if any."""
     # full messages, NUL-delimited so multi-line bodies survive
     out = subprocess.run(
         ["git", "-C", repo_dir, "log", "--format=%H%x1f%B%x1e"],
         capture_output=True, text=True, check=True,
     ).stdout
-    # map sha -> rotation tag
+    # map sha -> rotation tag (both naming eras)
     tags = subprocess.run(
-        ["git", "-C", repo_dir, "tag", "--list", "ithaca/r*", "--format=%(objectname) %(refname:short) %(*objectname)"],
+        ["git", "-C", repo_dir, "tag", "--list", "penelope/r*", "ithaca/r*",
+         "--format=%(objectname) %(refname:short) %(*objectname)"],
         capture_output=True, text=True, check=True,
     ).stdout
     tag_for: dict[str, str] = {}
@@ -79,12 +88,12 @@ def read_history(repo_dir: str = ".") -> list[CommitPerishing]:
         if not record:
             continue
         sha, _, message = record.partition("\x1f")
-        serves, sup, ham, loc = parse_commit(message)
+        serves, sup, rem, loc = parse_commit(message)
         if not serves:
             continue
         result.append(CommitPerishing(
             sha=sha.strip(), rotation_tag=tag_for.get(sha.strip()),
-            serves=serves, superseded=sup, hamartia=ham, locus=loc,
+            serves=serves, superseded=sup, remainder=rem, locus=loc,
         ))
     return result
 
@@ -100,17 +109,21 @@ def record(conn: psycopg.Connection, repo_dir: str = ".") -> int:
         cur.execute("SELECT slug FROM proposition")
         known = {r[0] for r in cur.fetchall()}
         for cp in history:
+            # the superseded slug, like the serves slug, must be a real proposition
+            # — a supersedes-trailer naming an unknown slug must NOT crash the sync
+            # (it once did: FK violation on superseded_slug). Null it, don't invent it.
+            superseded = cp.superseded if cp.superseded in known else None
             for slug in cp.serves:
                 if slug not in known:
                     continue  # don't invent a proposition; skip loudly via the return delta
                 cur.execute(
                     """
                     INSERT INTO perishing
-                        (commit_sha, rotation_tag, serves_slug, superseded_slug, hamartia, locus)
+                        (commit_sha, rotation_tag, serves_slug, superseded_slug, remainder, locus)
                     VALUES (%s,%s,%s,%s,%s,%s)
                     ON CONFLICT (commit_sha, serves_slug) DO NOTHING
                     """,
-                    (cp.sha, cp.rotation_tag, slug, cp.superseded, cp.hamartia, cp.locus),
+                    (cp.sha, cp.rotation_tag, slug, superseded, cp.remainder, cp.locus),
                 )
                 recorded += cur.rowcount
         conn.commit()
@@ -120,11 +133,11 @@ def record(conn: psycopg.Connection, repo_dir: str = ".") -> int:
 def commits_for(conn: psycopg.Connection, slug: str) -> list[dict]:
     """Aggregation: the commits (perishings) that contribute to a proposition.
     This is the payoff of commit-as-salt — a live story shows the actual work that
-    perished toward it, by lineage. (story-commits-rolled-to-prefigurement)"""
+    perished toward it, by lineage. (story-commits-rolled-to-projection)"""
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT commit_sha, rotation_tag, hamartia, locus, perished_at
+            SELECT commit_sha, rotation_tag, remainder, locus, perished_at
               FROM perishing
              WHERE serves_slug = %s
              ORDER BY perished_at DESC

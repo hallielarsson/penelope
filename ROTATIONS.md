@@ -237,3 +237,69 @@ substance. So: held for Hallie's eye + direction.
    skill, and `pulse` on a tick — all still ahead.
 
 To resume: `/loop` the same rotation prompt; r6's do-able-now is named above.
+
+---
+
+## r6 — Hallie aimed it: the web view + four reracks (Ithaca → Penelope) (2026-06-02)
+
+Hallie's eye arrived and aimed the gap. She wanted the web interface (to build
+*with*), and reracked four pieces of the ontology at once.
+
+**Did:**
+- **RENAME Ithaca → Penelope** (trademark-safe for higher-ed; truer metaphor —
+  she weaves and unweaves the shroud each night = the plan that re-racks itself).
+  Package `ithaca/` → `penelope/`, pyproject, Dockerfile, compose, README,
+  schema/docstrings. Backward-compat kept everywhere: the commit-trailer parser
+  reads BOTH `Penelope-*` and legacy `Ithaca-*`, both `penelope/r*` and `ithaca/r*`
+  tags, both `remainder:` and `hamartia:` miss-names — §5: we never erase that we
+  were once Ithaca. `PENELOPE_DATABASE_URL` falls back to `ITHACA_DATABASE_URL`.
+- **`hamartia` → `remainder`** (Hallie's call: Loss/Miss/Remainder — I chose
+  Remainder, because a remainder is precisely *what the next iteration divides into*
+  — generative, not a closed loss). Schema column renamed with an idempotent
+  in-place migration (DO-block rename, data preserved). The legacy `hamartia`
+  etymology kept in PHILOSOPHY/docstrings.
+- **NEW PRIMITIVE — the raw remainder** (PHILOSOPHY §5.2): drop "this doesn't work
+  right" with no story attached. `remainder` table + `open_remainders` view +
+  `penelope/remainders.py` (drop / list / resolve) + `POST/GET /remainders`,
+  `POST /remainders/{slug}/resolve`. It sits as grief until a user-story or bugfix
+  *divides into* it (resolve records what). Cheapest, most honest input the tool takes.
+- **`prefigurement` → `projection`** (the aimed cut; `proposition` kept as the
+  no-`is` substrate). New schema kind `projection`, legacy `prefigurement` still accepted.
+- **r6 PROPER — the web view** (`penelope/static/`, vanilla + vendored d3.v7,
+  no build step → keeps the `docker compose up` story). Two reads of one live graph:
+  - **Lanes** (Trello visual language): the rerack buckets as lists. Do-able-now
+    GLOWS green, invalidated cards DETACH (dashed, "leaned on ✕ …"), a composer to
+    drop raw remainders. *Verified by eye (screenshot) — solid.*
+  - **Gravity field**: nodes are Trello-card / UML boxes (stereotype bar = kind,
+    phase chip, mass), prehensions are UML association lines (predicate = edge label),
+    heavy facts sink, do-able glows, drag-to-pin. `GET /prehensions` added to feed it.
+
+**Verified (visible, REAL Postgres):** schema applies clean (perishing.remainder,
+remainder table, open_remainders view); the hamartia→remainder migration renames
+in-place with NO data loss; the raw-remainder drop→open→resolve→rest cycle + loud
+double-resolve=False; legacy `Ithaca-serves:` trailers from the 7 existing commits
+STILL parse; the app boots and `/`, `/health`, `/rerack`, `/remainders`,
+`/prehensions`, `/static/*` all serve 200; the Lanes view renders correctly with
+all three buckets (screenshotted, no console errors).
+
+**Remainder of r6 (logged, honestly):** the FIRST gravity-field cut shipped with
+its layout wrong — nodes clustered in the top-left corner and labels overlapped
+(the board literally diagnosed its own miss: a test remainder I dropped read "the
+gravity field labels overlap when dense"). --locus approach (the physics draw
+missed; the thesis — mass-sinks-as-gravity — was sound). Re-aimed twice: stronger
+charge/centering, then Hallie's steer ("more like a Trello card / UML diagram") →
+rewrote field nodes from bare circles to card/UML boxes with association lines.
+**The card-box field view is NOT yet verified by eye** — the browser extension
+dropped mid-session. The Lanes view IS verified; the new field view is code-complete
+and backend-verified but its FEEL is still Hallie's to confirm at :8000.
+
+**Serves:** story-watch-rerack, story-gravity-answers, story-nontechnical-user,
+  story-ithaca-builds-ithaca (now: story-penelope-builds-penelope), the raw-remainder
+  primitive, best-possible-penelope-version.
+
+**Heaviest do-able-now for r7:** confirm the card/UML gravity-field view by eye
+(cheap, high-honesty — just open :8000), then EITHER the human-only `lock`/`unlock`
+primitive (Hallie holds the lure — the one act the AI can't do) OR wiring the raw
+remainder → user-story/bugfix *prehension* edge so resolving a remainder shows up
+in the graph, not just a column. Also still open: `docker compose up` unverified
+(no Docker here), MCP surface, the skill, `pulse` on a tick.

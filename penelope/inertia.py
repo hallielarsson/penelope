@@ -1,4 +1,4 @@
-"""Inertia, phase-bands, and grief-cost — the engine that makes Ithaca more than
+"""Inertia, phase-bands, and grief-cost — the engine that makes Penelope more than
 a tracker (PHILOSOPHY.md §1.3, §10).
 
 Nothing here is stored as truth. Inertia is a COMPUTED read: resistance to change
@@ -21,7 +21,7 @@ import psycopg
 
 # Inertia weights. Lean on confidence + age over raw density on purpose: density
 # alone wrongly marks a quiet old axiom cheap. (Same shape as rhizome's reference
-# cmd_inertia — reimplemented here; Ithaca owns its engine, no edge subprocess.)
+# cmd_inertia — reimplemented here; Penelope owns its engine, no edge subprocess.)
 W_AGE = 0.4
 W_CONF = 0.3
 W_DENSITY = 0.3

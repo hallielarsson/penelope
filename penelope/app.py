@@ -1,20 +1,30 @@
-"""Ithaca's FastAPI surface.
+"""Penelope's FastAPI surface.
 
-r2: the smallest honest thing — load the schema on boot, expose the live
-propositions. This proves `docker compose up` gives a stranger a running
-Ithaca whose graph already enforces the ontology. Read-only for now; the
-write/rerack/grief-cost surfaces come in later rotations.
+The backend thesis (r0–r5): load the schema on boot, expose the live graph.
+`docker compose up` gives a stranger a running Penelope whose graph already
+enforces the ontology (no-`is`, computed phase, corrigible salt).
+
+r6 adds the read the human SEES (`GET /` → the force-directed board) and the
+raw-remainder primitive: drop "this doesn't work right" in with no story, watch
+it sit as grief until something divides into it.
 """
 from __future__ import annotations
 
+import pathlib
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from . import db
 from . import inertia as inertia_engine
 from . import perishing as perishing_engine
 from . import rerack as rerack_engine
+from . import remainders as remainder_engine
+
+_STATIC = pathlib.Path(__file__).resolve().parent / "static"
 
 
 @asynccontextmanager
@@ -25,9 +35,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Ithaca",
+    title="Penelope",
     description="The plan that cannot lie. See PHILOSOPHY.md — the metaphysics is the design.",
-    version="0.0.1",
+    version="0.1.0",
     lifespan=lifespan,
 )
 
@@ -57,6 +67,20 @@ def list_propositions() -> list[dict]:
               LEFT JOIN prehension_density d ON d.slug = p.slug
              ORDER BY prehension_density DESC, p.slug
             """
+        )
+        cols = [c.name for c in cur.description]
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+@app.get("/prehensions")
+def list_prehensions() -> list[dict]:
+    """The live prehensions — the edges that relate propositions (the only way
+    they relate; no `is`). The board draws these as UML association lines so you
+    can see what gathers what. Dissolved prehensions are omitted (currency IS
+    being-prehended-now, §7)."""
+    with db.connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT subject, predicate, object FROM live_prehension ORDER BY subject"
         )
         cols = [c.name for c in cur.description]
         return [dict(zip(cols, row)) for row in cur.fetchall()]
@@ -133,3 +157,63 @@ def get_rerack() -> dict:
         "concrescing": dump(r.concrescing),
         "invalidated": dump(r.invalidated),
     }
+
+
+# ── the raw-remainder primitive (PHILOSOPHY §5.2) ──────────────────────────
+# "This doesn't work right." Dropped in as primary signal, before it's theorized
+# into a story or bugfix. The cheapest, most honest input the tool takes.
+
+class RemainderIn(BaseModel):
+    content: str                       # full text of the felt miss — never truncated
+    reported_by: str | None = None
+
+
+class ResolveIn(BaseModel):
+    into_slug: str                     # the user-story / bugfix the remainder was divided into
+
+
+@app.post("/remainders")
+def drop_remainder(body: RemainderIn) -> dict:
+    """Drop a raw 'this doesn't work right' into the graph. No story required —
+    the structure grows toward it later. Returns the slug it landed under."""
+    with db.connect() as conn:
+        slug = remainder_engine.drop(conn, body.content, body.reported_by)
+    return {"slug": slug, "status": "open"}
+
+
+@app.get("/remainders")
+def list_remainders(include_resolved: bool = False) -> list[dict]:
+    """The open remainders — raw misses still un-rested. Grief in the plan,
+    rendered, not hidden. (?include_resolved=true to see what divided into what.)"""
+    with db.connect() as conn:
+        return remainder_engine.list_all(conn, include_resolved=include_resolved)
+
+
+@app.post("/remainders/{slug}/resolve")
+def resolve_remainder(slug: str, body: ResolveIn) -> dict:
+    """A story or bugfix has divided into this remainder — record what, and rest
+    it. The proposition it resolved into must already exist (no silent invention)."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, body.into_slug)  # 404 if target missing
+        except KeyError:
+            raise HTTPException(404, f"no proposition to resolve into: {body.into_slug}")
+        ok = remainder_engine.resolve(conn, slug, body.into_slug)
+        if not ok:
+            raise HTTPException(404, f"no open remainder: {slug}")
+    return {"slug": slug, "resolved_into": body.into_slug, "status": "rested"}
+
+
+# ── the read the human SEES (r6) ───────────────────────────────────────────
+@app.get("/")
+def board() -> FileResponse:
+    """The force-directed board — Penelope made legible. Renders the rerack output
+    as a gravity field: node mass = inertia, phase = visual temperature, do-able-now
+    glows, invalidated stories detach. The first surface a non-technical user sees."""
+    return FileResponse(_STATIC / "index.html")
+
+
+# static assets (vendored d3, the board JS/CSS) — kept dependency-light for the
+# "stranger runs docker compose up" story: no npm, no build step.
+if _STATIC.is_dir():
+    app.mount("/static", StaticFiles(directory=str(_STATIC)), name="static")

@@ -3,8 +3,8 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ithaca"
-version = "0.0.1"
+name = "penelope"
+version = "0.1.0"
 description = "The plan that cannot lie — process-metaphysics project planning"
 requires-python = ">=3.11"
 license = {text = "MIT"}
@@ -19,4 +19,4 @@ dependencies = [
 dev = ["pytest>=8.0", "httpx>=0.27"]
 
 [tool.setuptools.packages.find]
-include = ["ithaca*"]
+include = ["penelope*"]

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Penelope — the plan that cannot lie</title>
+  <link rel="stylesheet" href="/static/penelope.css" />
+</head>
+<body>
+  <div class="topbar">
+    <h1>Penelope</h1>
+    <span class="tagline">the plan that cannot lie · she unweaves the shroud each night</span>
+    <span class="spacer"></span>
+    <button id="view-lanes" class="active">Lanes</button>
+    <button id="view-field">Gravity field</button>
+    <button id="refresh">↻ Rerack</button>
+  </div>
+
+  <!-- Trello-style lanes: the rerack buckets read as lists of cards -->
+  <div id="board"></div>
+
+  <!-- the signature view: same data as gravity -->
+  <svg id="field"></svg>
+
+  <!-- detail drawer -->
+  <aside id="drawer">
+    <button class="close" id="drawer-close">×</button>
+    <h3 id="d-title">—</h3>
+    <div class="slug" id="d-slug"></div>
+    <div class="section">
+      <h4>Phase &amp; inertia</h4>
+      <div id="d-inertia"></div>
+    </div>
+    <div class="section">
+      <h4>Commits that perished toward this</h4>
+      <div id="d-commits"></div>
+    </div>
+    <div class="section">
+      <h4>Grief-cost if grieved</h4>
+      <div id="d-grief"></div>
+    </div>
+  </aside>
+
+  <script src="/static/d3.v7.min.js"></script>
+  <script src="/static/penelope.js"></script>
+</body>
+</html>

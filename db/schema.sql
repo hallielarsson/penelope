@@ -1,6 +1,8 @@
--- Ithaca schema. The data model IS the ontology (see PHILOSOPHY.md).
+-- Penelope schema. The data model IS the ontology (see PHILOSOPHY.md).
 -- There are only PROPOSITIONS, held with inertia, alive while prehended, mortal.
 -- No `is`. No substance. The only fixity is a horizon (the Sublime) and salt.
+-- (Formerly "Ithaca" — renamed to Penelope, who weaves and unweaves the shroud
+-- each night: the plan that re-racks itself. We never erase the prior name.)
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- propositions: every node is a proposition. NOT a thing-with-properties.
@@ -14,8 +16,13 @@ CREATE TABLE IF NOT EXISTS proposition (
     slug         TEXT UNIQUE NOT NULL,           -- stable handle, e.g. 'story-ithaca-builds-ithaca'
     content      TEXT NOT NULL,                  -- the proposition held (full text, never truncated)
     kind         TEXT NOT NULL DEFAULT 'proposition'
-                   CHECK (kind IN ('sublime','prefigurement','user-frame','user-story',
-                                   'version','artifact','proposition')),
+                   CHECK (kind IN ('sublime','projection','user-frame','user-story',
+                                   'version','artifact','proposition',
+                                   'remainder',
+                                   -- legacy: prior drafts named the aimed cut a
+                                   -- 'prefigurement'; kept readable so old rows
+                                   -- (and the shame of being renamed) don't vanish.
+                                   'prefigurement')),
     -- phase: the one continuous inertia scale, materialized only where DECLARED.
     -- volatile|fluid|salt are COMPUTED bands (a read of inertia); we still allow
     -- storing a hint, but `locked` is the only phase a human sets by fiat.
@@ -50,18 +57,21 @@ CREATE TABLE IF NOT EXISTS prehension (
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- perishing: a commit IS a perishing-occasion (PHILOSOPHY.md §5). Git history
--- and the graph's salt are ONE record. A perishing carries the full hamartia
--- of how the dead aim missed; the successor must prehend it.
+-- and the graph's salt are ONE record. A perishing carries the full REMAINDER
+-- of how the dead aim missed; the successor must prehend it — must divide into
+-- it. (The Remainder is what older drafts called the *hamartia*: the windage
+-- between aimed and landed. Renamed because a remainder is precisely the thing
+-- the next iteration divides into — generative, not a closed loss.)
 -- ─────────────────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS perishing (
     id            BIGSERIAL PRIMARY KEY,
     commit_sha    TEXT NOT NULL,                 -- the actual event (git commit)
-    rotation_tag  TEXT,                          -- ithaca/r<N>
+    rotation_tag  TEXT,                          -- penelope/r<N>
     -- the proposition(s) this commit served / perished into salt for:
     serves_slug   TEXT NOT NULL REFERENCES proposition(slug),
-    -- supersession: when this perishing replaced a prior prefigurement
+    -- supersession: when this perishing replaced a prior projection
     superseded_slug TEXT REFERENCES proposition(slug),
-    hamartia      TEXT,                          -- full-text: how the superseded aim missed
+    remainder     TEXT,                          -- full-text: how the superseded aim missed; what the successor divides into
     locus         TEXT CHECK (locus IN ('aim','approach')),  -- optional, honest classification
     perished_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     -- a perishing is keyed by WHICH commit perished for WHICH story. One commit
@@ -79,9 +89,21 @@ CREATE TABLE IF NOT EXISTS perishing (
 -- that we once believed it). We perish it, recording WHY the prior test was wrong.
 -- False salt is the MOST expensive grief: structure concresced on a foundation
 -- that was never real. The grief-cost query must traverse it.
+-- idempotent rename for DBs created before the Penelope rename: carry the old
+-- `hamartia` column forward to `remainder` without losing data.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_name='perishing' AND column_name='hamartia')
+       AND NOT EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_name='perishing' AND column_name='remainder') THEN
+        ALTER TABLE perishing RENAME COLUMN hamartia TO remainder;
+    END IF;
+END $$;
+
 CREATE OR REPLACE VIEW superseded_salt AS
     SELECT pr.superseded_slug AS slug,
-           pr.commit_sha, pr.hamartia, pr.locus, pr.perished_at
+           pr.commit_sha, pr.remainder, pr.locus, pr.perished_at
       FROM perishing pr
       WHERE pr.superseded_slug IS NOT NULL;
 
@@ -104,3 +126,38 @@ CREATE OR REPLACE VIEW prehension_density AS
       FROM proposition p
       LEFT JOIN live_prehension lp ON lp.object = p.slug
      GROUP BY p.slug;
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- remainder: the RAW miss. "This doesn't work right" — dropped in as primary
+-- signal, BEFORE it is theorized into a user-story or a bugfix. (PHILOSOPHY §5.2)
+-- A remainder is the windage with no aim attached yet: a perishing's `remainder`
+-- column records the miss of an aim that EXISTED; this table records a felt miss
+-- that has NOT yet been prehended into any aim. It is the cheapest, most honest
+-- input the tool takes — you don't have to author a well-formed story to report
+-- that something is wrong. The structure then grows TOWARD the remainder:
+--   remainder --prehended-into--> user-story   (a fixed-world claim is born)
+--   remainder --prehended-into--> bugfix       (a bugfix is itself a tidy story)
+-- Resolution is a perishing: the remainder perishes when an aim has divided into
+-- it. Until then it sits, live and visible — an un-rested miss is grief in the
+-- plan (§8). We do not delete remainders; we record what divided into them.
+-- ─────────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS remainder (
+    id            BIGSERIAL PRIMARY KEY,
+    slug          TEXT UNIQUE NOT NULL,          -- stable handle, e.g. 'rem-rerack-flickers'
+    content       TEXT NOT NULL,                 -- full text of "this doesn't work right" (never truncated)
+    reported_by   TEXT,                          -- who felt the miss (human or AI)
+    reported_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- where it went once theorized: the slug it was prehended into (a user-story
+    -- or bugfix proposition). NULL while still raw/un-rested.
+    resolved_into TEXT REFERENCES proposition(slug),
+    resolved_at   TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_remainder_open ON remainder(reported_at) WHERE resolved_into IS NULL;
+
+-- open_remainders: the raw misses still un-rested — grief in the plan, rendered.
+CREATE OR REPLACE VIEW open_remainders AS
+    SELECT slug, content, reported_by, reported_at
+      FROM remainder
+     WHERE resolved_into IS NULL
+     ORDER BY reported_at;

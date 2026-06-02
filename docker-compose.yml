@@ -1,17 +1,17 @@
-# Ithaca — standalone. A stranger runs `docker compose up` and Ithaca is there:
-# Postgres-in-box, schema applied on boot, the API on :8000. No manual setup, no
-# rhizome, no edge. This file IS the "standalone" guarantee.
+# Penelope — standalone. A stranger runs `docker compose up` and Penelope is there:
+# Postgres-in-box, schema applied on boot, the API + board on :8000. No manual
+# setup, no rhizome, no edge. This file IS the "standalone" guarantee.
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ithaca
-      POSTGRES_PASSWORD: ithaca
-      POSTGRES_DB: ithaca
+      POSTGRES_USER: penelope
+      POSTGRES_PASSWORD: penelope
+      POSTGRES_DB: penelope
     volumes:
-      - ithaca_pgdata:/var/lib/postgresql/data
+      - penelope_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ithaca"]
+      test: ["CMD-SHELL", "pg_isready -U penelope"]
       interval: 3s
       timeout: 3s
       retries: 10
@@ -19,7 +19,7 @@ services:
   app:
     build: .
     environment:
-      ITHACA_DATABASE_URL: postgresql://ithaca:ithaca@db:5432/ithaca
+      PENELOPE_DATABASE_URL: postgresql://penelope:penelope@db:5432/penelope
     ports:
       - "8000:8000"
     depends_on:
@@ -27,4 +27,4 @@ services:
         condition: service_healthy
 
 volumes:
-  ithaca_pgdata:
+  penelope_pgdata:

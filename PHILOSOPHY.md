@@ -1,9 +1,21 @@
-# Ithaca — the metaphysics is the design
+# Penelope — the metaphysics is the design
 
 *Derived in conversation, Hallie ↔ Claude (Opus 4.8), 2026-06-01. This document
-is not notes toward a spec. It **is** the spec: Ithaca's data model is a direct
+is not notes toward a spec. It **is** the spec: Penelope's data model is a direct
 transcription of the ontology below. Where the two ever disagree, the ontology
 wins and the code is wrong.*
+
+> **Renamed Ithaca → Penelope (2026-06-02).** Trademark-safe for a higher-ed
+> setting, and a truer metaphor: Ithaca was the *place* (the lure, the harbor);
+> Penelope is the *process* — she weaves the shroud by day and unweaves it each
+> night, the plan that re-racks itself, faithful to a destination not yet arrived.
+> A process-metaphysics tool wants the process-name. Two more renames landed the
+> same day: **prefigurement → projection** (the aimed cut; even a rendering of an
+> actual event is a *proposition*, since it is in a bounded language and from a POV),
+> and **hamartia → Remainder** (what the successor *divides into* — generative, not
+> a closed loss; a raw Remainder can also be dropped with no aim yet, §5.2). The
+> old names are kept readable everywhere (trailers, schema, this doc) — §5: we
+> never erase that we were once something else.
 
 > **Ithaca** — the destination you're always sailing toward that takes far
 > longer to reach than you thought. Sibling repo to `odysseus` (the voyager).

@@ -1,6 +1,6 @@
-"""Postgres connection + schema bootstrap for Ithaca.
+"""Postgres connection + schema bootstrap for Penelope.
 
-Standalone: Ithaca owns its own Postgres graph. No rhizome, no `edge`. The
+Standalone: Penelope owns its own Postgres graph. No rhizome, no `edge`. The
 DSN comes from the environment (docker-compose wires it); on boot we apply
 db/schema.sql idempotently so a stranger's `docker compose up` lands a graph
 with the ontology already enforced (the no-`is` check constraint, the phases,
@@ -18,10 +18,13 @@ SCHEMA_PATH = pathlib.Path(__file__).resolve().parent.parent / "db" / "schema.sq
 
 
 def dsn() -> str:
-    """Connection string from the environment, with a local-dev default."""
-    return os.environ.get(
-        "ITHACA_DATABASE_URL",
-        "postgresql://ithaca:ithaca@localhost:5432/ithaca",
+    """Connection string from the environment, with a local-dev default.
+    Prefers PENELOPE_DATABASE_URL; falls back to the legacy ITHACA_DATABASE_URL
+    so an existing deployment doesn't break on the rename."""
+    return (
+        os.environ.get("PENELOPE_DATABASE_URL")
+        or os.environ.get("ITHACA_DATABASE_URL")
+        or "postgresql://penelope:penelope@localhost:5432/penelope"
     )
 
 

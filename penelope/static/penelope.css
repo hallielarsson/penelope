@@ -1,0 +1,198 @@
+/* Penelope board — Trello visual language (lanes of cards), with the metaphysics
+   showing through as weight / temperature / glow. The familiar Kanban read for a
+   manager; the gravity field for anyone who wants to see the physics. */
+
+:root {
+  /* Trello-ish palette */
+  --board-bg:      #0079bf;          /* the classic Trello blue board */
+  --board-bg-2:    #026aa7;
+  --lane-bg:       #ebecf0;          /* Trello list grey */
+  --lane-header:   #5e6c84;
+  --card-bg:       #ffffff;
+  --card-shadow:   0 1px 0 rgba(9,30,66,.25);
+  --card-shadow-h: 0 4px 8px rgba(9,30,66,.25);
+  --ink:           #172b4d;
+  --ink-soft:      #5e6c84;
+
+  /* phase = visual temperature (the one continuous inertia scale) */
+  --phase-volatile: #b3bac5;  /* cool grey — green/unheld, easy to revise */
+  --phase-fluid:    #ffab4a;  /* warm amber — being worked, held with some inertia */
+  --phase-salt:     #61bd4f;  /* Trello green — perished, immortal, true */
+  --phase-locked:   #c377e0;  /* purple — human-declared, inertia = ∞ */
+
+  /* bucket accents (the rerack lanes) */
+  --doable:    #61bd4f;       /* glows */
+  --concresce: #ffab4a;
+  --invalid:   #eb5a46;       /* Trello red — detached, must re-aim */
+  --remainder: #ff8b00;       /* the raw miss, un-rested */
+
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0; height: 100%;
+  background: linear-gradient(135deg, var(--board-bg), var(--board-bg-2));
+  color: var(--ink);
+}
+
+/* ── top bar ──────────────────────────────────────────────────────────── */
+.topbar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 16px;
+  background: rgba(0,0,0,.18);
+  color: #fff;
+}
+.topbar h1 {
+  font-size: 18px; font-weight: 700; margin: 0;
+  letter-spacing: .2px;
+}
+.topbar .tagline { font-size: 12px; opacity: .8; font-weight: 400; }
+.topbar .spacer { flex: 1; }
+.topbar button {
+  border: none; border-radius: 3px; padding: 6px 12px;
+  background: rgba(255,255,255,.2); color: #fff;
+  font-size: 13px; cursor: pointer;
+}
+.topbar button:hover { background: rgba(255,255,255,.32); }
+.topbar button.active { background: #fff; color: var(--board-bg-2); font-weight: 600; }
+
+/* ── lanes (Trello lists) ─────────────────────────────────────────────── */
+#board {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 16px; overflow-x: auto;
+  height: calc(100% - 56px);
+}
+.lane {
+  flex: 0 0 290px;
+  background: var(--lane-bg);
+  border-radius: 8px;
+  padding: 8px;
+  max-height: 100%;
+  display: flex; flex-direction: column;
+}
+.lane > h2 {
+  font-size: 14px; font-weight: 600; color: var(--ink);
+  margin: 4px 6px 10px; display: flex; align-items: center; gap: 8px;
+}
+.lane > h2 .count {
+  font-size: 12px; color: var(--ink-soft); font-weight: 400;
+  background: rgba(9,30,66,.08); border-radius: 10px; padding: 0 8px;
+}
+.lane .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.lane-doable    .dot { background: var(--doable); }
+.lane-concresce .dot { background: var(--concresce); }
+.lane-invalid   .dot { background: var(--invalid); }
+.lane-remainder .dot { background: var(--remainder); }
+
+.lane .cards { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
+
+/* ── cards (Trello cards), weight & temperature encode the metaphysics ── */
+.card {
+  background: var(--card-bg);
+  border-radius: 6px;
+  padding: 9px 11px;
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+  /* a left rail whose color = phase (temperature) and width grows with inertia */
+  border-left: 4px solid var(--phase-volatile);
+  transition: box-shadow .12s, transform .12s;
+}
+.card:hover { box-shadow: var(--card-shadow-h); transform: translateY(-1px); }
+.card .title { font-size: 13px; line-height: 1.35; color: var(--ink); }
+.card .meta {
+  margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap;
+  font-size: 11px; color: var(--ink-soft);
+}
+.card .chip {
+  border-radius: 3px; padding: 1px 6px; font-weight: 600;
+  background: rgba(9,30,66,.06);
+}
+.card .chip.phase-volatile { color: #42526e; }
+.card .chip.phase-fluid    { background: rgba(255,171,74,.18);  color: #974f00; }
+.card .chip.phase-salt     { background: rgba(97,189,79,.18);   color: #216e4e; }
+.card .chip.phase-locked   { background: rgba(195,119,224,.18); color: #6b338b; }
+
+/* phase rail color */
+.card[data-phase="volatile"] { border-left-color: var(--phase-volatile); }
+.card[data-phase="fluid"]    { border-left-color: var(--phase-fluid); }
+.card[data-phase="salt"]     { border-left-color: var(--phase-salt); }
+.card[data-phase="locked"]   { border-left-color: var(--phase-locked); }
+
+/* do-able-now GLOWS (PHILOSOPHY: the do-able-now glows) */
+.lane-doable .card {
+  box-shadow: 0 0 0 1px rgba(97,189,79,.5), 0 0 14px rgba(97,189,79,.35);
+}
+.lane-doable .card:hover { box-shadow: 0 0 0 1px rgba(97,189,79,.7), 0 0 20px rgba(97,189,79,.55); }
+
+/* invalidated stories visibly DETACH */
+.lane-invalid .card {
+  opacity: .85; border-style: dashed; border-left-style: solid;
+  background: repeating-linear-gradient(45deg,#fff,#fff 9px,#fff5f4 9px,#fff5f4 18px);
+}
+.card .dissolved { color: var(--invalid); font-weight: 600; }
+
+/* remainder cards — raw, hand-written-sticky feel */
+.lane-remainder .card {
+  background: #fffbe6;
+  border-left-color: var(--remainder);
+  box-shadow: 0 1px 0 rgba(9,30,66,.25), 0 0 0 1px rgba(255,139,0,.2);
+}
+
+/* the "drop a remainder" composer at the bottom of the remainder lane */
+.composer { padding: 4px 2px 2px; }
+.composer textarea {
+  width: 100%; border: none; border-radius: 6px; resize: vertical;
+  min-height: 46px; padding: 8px; font-size: 13px; font-family: inherit;
+  box-shadow: var(--card-shadow);
+}
+.composer button {
+  margin-top: 6px; border: none; border-radius: 3px; cursor: pointer;
+  background: var(--remainder); color: #fff; font-weight: 600;
+  padding: 6px 12px; font-size: 13px;
+}
+
+/* ── gravity field (the signature view) — nodes are Trello/UML card boxes ── */
+#field { width: 100%; height: calc(100% - 56px); display: none; }
+#field .edge-label { pointer-events: none; font-style: italic; }
+body.field-mode #board { display: none; }
+body.field-mode #field { display: block; }
+
+/* a node in the field: a compact Trello card / UML class-box */
+.fld-card {
+  background: var(--card-bg); border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(9,30,66,.4);
+  border-left: 4px solid var(--phase-volatile);
+  font-family: inherit; overflow: hidden;
+}
+.fld-card[data-phase="volatile"] { border-left-color: var(--phase-volatile); }
+.fld-card[data-phase="fluid"]    { border-left-color: var(--phase-fluid); }
+.fld-card[data-phase="salt"]     { border-left-color: var(--phase-salt); }
+.fld-card[data-phase="locked"]   { border-left-color: var(--phase-locked); }
+.fld-kind {
+  font-size: 9px; text-transform: uppercase; letter-spacing: .5px;
+  color: #fff; background: var(--lane-header); padding: 1px 6px;   /* UML stereotype bar */
+}
+.fld-title { font-size: 11px; color: var(--ink); padding: 4px 6px 2px; line-height: 1.2; }
+.fld-foot { display: flex; gap: 6px; align-items: center; padding: 2px 6px 5px; font-size: 9px; color: var(--ink-soft); }
+.fld-foot .chip { font-size: 9px; padding: 0 4px; }
+.fld-doable  { box-shadow: 0 0 0 2px rgba(97,189,79,.7), 0 0 16px rgba(97,189,79,.55); }
+.fld-invalid { border: 1px dashed var(--invalid); border-left: 4px solid var(--invalid); opacity: .8; }
+
+/* detail drawer */
+#drawer {
+  position: fixed; top: 0; right: 0; height: 100%; width: 360px;
+  background: #fff; box-shadow: -4px 0 16px rgba(9,30,66,.3);
+  transform: translateX(100%); transition: transform .18s; padding: 18px; overflow-y: auto;
+}
+#drawer.open { transform: translateX(0); }
+#drawer h3 { margin: 0 0 4px; font-size: 16px; }
+#drawer .slug { font-size: 11px; color: var(--ink-soft); font-family: ui-monospace, monospace; }
+#drawer .section { margin-top: 16px; }
+#drawer .section h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: var(--ink-soft); letter-spacing: .5px; }
+#drawer .commit { font-size: 12px; padding: 6px 0; border-bottom: 1px solid #eee; }
+#drawer .commit code { font-family: ui-monospace, monospace; color: var(--board-bg-2); }
+#drawer .remainder-text { font-size: 12px; color: var(--invalid); white-space: pre-wrap; }
+#drawer .close { position: absolute; top: 12px; right: 14px; cursor: pointer; border: none; background: none; font-size: 20px; color: var(--ink-soft); }
+.empty { color: var(--ink-soft); font-size: 12px; padding: 8px 6px; font-style: italic; }
