@@ -423,11 +423,10 @@ function renderField() {
     h: isHorizon(p) ? 34 : cardHeight((p.prehension_density ?? 0) + 1),
   }));
   const byslug = Object.fromEntries(nodes.map(n => [n.slug, n]));
-  // dual-glyph: dot at one end, triangle at the other. Source/target flipped (A↔B)
-  // so the triangle points the intuitive way (Hallie's render correction).
+  // edges via the ONE shared renderer (EDGE.flip), so field + focus can't diverge.
   const links = (STATE.prehensions || [])
     .filter(e => byslug[e.subject] && byslug[e.object])
-    .map(e => ({ source: e.object, target: e.subject, predicate: e.predicate }));
+    .map(e => EDGE.flip(e));
 
   // pin the Event Horizon to the top edge, out of the gravity center (remainder #4).
   nodes.filter(n => n.horizon).forEach(n => { n.fx = W / 2; n.fy = 26; });
@@ -449,19 +448,9 @@ function renderField() {
   // but the ARROWHEAD points back at the SUBJECT — the direction of ABSORPTION:
   // the prehended datum flows INTO the occasion that gathers it (Whitehead). So a
   // person reads "this flows into that" — the `--<` shape. marker-START, not -end.
-  const defs = svg.append("defs");
-  appendPrehensionMarkers(defs, "preDot", "preTri", "rgba(255,255,255,.7)");
-
+  EDGE.defs(svg);
   const g = svg.append("g");
-
-  const link = g.append("g").selectAll("g.link").data(links).join("g").attr("class", "link");
-  link.append("line")
-    .attr("stroke", "rgba(255,255,255,.45)").attr("stroke-width", 1.5)
-    .attr("marker-start", "url(#preDot)")    // dot at subject (action starts here)
-    .attr("marker-end", "url(#preTri)");     // triangle at object (what's grasped)
-  link.append("text").attr("class", "edge-label")
-    .attr("fill", "rgba(255,255,255,.8)").attr("font-size", 9).attr("text-anchor", "middle")
-    .text(d => d.predicate);
+  const link = EDGE.draw(g, links);
 
   // nodes as foreignObject Trello/UML cards (reuse the .card look)
   const node = g.append("g").selectAll("foreignObject").data(nodes).join("foreignObject")
@@ -487,42 +476,64 @@ function renderField() {
   });
 
   sim.on("tick", () => {
+    EDGE.tick(link, W, H);
+    const cx = d => Math.max(d.w / 2, Math.min(W - d.w / 2, d.x));
+    const cy = d => Math.max(d.h / 2, Math.min(H - d.h / 2, d.y));
+    node.attr("x", d => cx(d) - d.w / 2).attr("y", d => cy(d) - d.h / 2);
+  });
+}
+
+// ── ONE shared edge-renderer for BOTH graph views (field + focus) ───────────
+// Single source of truth so the two views can't drift again (the duplicated render
+// logic was the bug-generator behind r16/r17). Owns: markers, the canonical flip
+// rule, drawing, and the per-tick line/clip update.
+//
+// DUAL-GLYPH prehension edge (Hallie's "s-<o"): a DOT marks one end, a TRIANGLE the
+// other. We draw each edge in the MOVEMENT direction (object → subject: the prehended
+// flows INTO the prehender) so the triangle, on the SUBJECT/projection end, reads
+// LOCALLY as "this is what's pulled toward here" without tracing the line. ●─────▶
+// `perished-from` lineage is already a movement (commit → story), so it's NOT flipped.
+const EDGE = {
+  defs(svg) {
+    const defs = svg.append("defs");
+    defs.append("marker").attr("id", "edgeDot").attr("viewBox", "-5 -5 10 10")
+      .attr("refX", 0).attr("refY", 0).attr("markerWidth", 5).attr("markerHeight", 5)
+      .attr("orient", "auto").append("circle").attr("r", 3).attr("fill", "rgba(255,255,255,.7)");
+    // BACK-pointing triangle: tip at x=0 (back along the line, toward the source);
+    // refX=0 anchors that tip at the head end. So on the projection the head points
+    // BACK down the edge = the direction of the lure/movement (Hallie).
+    defs.append("marker").attr("id", "edgeTri").attr("viewBox", "0 -5 10 10")
+      .attr("refX", 0).attr("refY", 0).attr("markerWidth", 7).attr("markerHeight", 7)
+      .attr("orient", "auto").append("path").attr("d", "M10,-5L0,0L10,5").attr("fill", "rgba(255,255,255,.7)");
+    return defs;
+  },
+  // canonical flip: subject/object → drawn movement-direction. perished-from kept.
+  flip(e) {
+    return e.predicate === "perished-from"
+      ? { source: e.source, target: e.target, predicate: e.predicate }
+      : { source: e.object ?? e.target, target: e.subject ?? e.source, predicate: e.predicate };
+  },
+  draw(g, links) {
+    const link = g.append("g").selectAll("g.link").data(links).join("g").attr("class", "link");
+    link.append("line").attr("stroke", "rgba(255,255,255,.5)").attr("stroke-width", 1.5)
+      .attr("marker-start", "url(#edgeDot)")   // dot at the line's tail
+      .attr("marker-end", "url(#edgeTri)");    // triangle at the line's head (the projection)
+    link.append("text").attr("class", "edge-label").attr("fill", "rgba(255,255,255,.8)")
+      .attr("font-size", 9).attr("text-anchor", "middle").text(d => d.predicate);
+    return link;
+  },
+  tick(link, W, H) {
     const cx = d => Math.max(d.w / 2, Math.min(W - d.w / 2, d.x));
     const cy = d => Math.max(d.h / 2, Math.min(H - d.h / 2, d.y));
     link.each(function (d) {
-      // clip the segment to each box's edge so the arrowhead sits in OPEN SPACE
-      // beside the card, not hidden under it (Hallie: "arrowheads hidden by cards").
       const [sx, sy] = clipToBox(d.source, cx, cy, d.target);
       const [tx, ty] = clipToBox(d.target, cx, cy, d.source);
       const sel = d3.select(this);
       sel.select("line").attr("x1", sx).attr("y1", sy).attr("x2", tx).attr("y2", ty);
       sel.select("text").attr("x", (sx + tx) / 2).attr("y", (sy + ty) / 2 - 3);
     });
-    node.attr("x", d => cx(d) - d.w / 2).attr("y", d => cy(d) - d.h / 2);
-  });
-}
-
-// DUAL-GLYPH prehension edge (Hallie's "s-<o", with THE TRICK): the line runs
-// subject → object (the ACTION of prehension). A DOT marks the SUBJECT end (grasping
-// starts "from here"); a TRIANGLE marks the OBJECT end. BUT the triangle POINTS
-// OPPOSITE the body — back toward the subject. So one mark carries both opposed
-// directions: its PLACEMENT (dot→triangle) = direction of action (toward the object);
-// its POINTING = direction of movement (the datum flows BACK into the prehender).
-// ●─────◀  : body advances, head recoils. Action and movement are opposed on a
-// prehension, and this renders that opposition literally.
-function appendPrehensionMarkers(defs, idDot, idTri, fill) {
-  // dot at the source (subject) — the action's origin
-  defs.append("marker").attr("id", idDot).attr("viewBox", "-5 -5 10 10")
-    .attr("refX", 0).attr("refY", 0).attr("markerWidth", 5).attr("markerHeight", 5)
-    .attr("orient", "auto")
-    .append("circle").attr("r", 3).attr("fill", fill);
-  // triangle at the target (object) but POINTING BACK toward the subject (movement).
-  // path tip at x=10 (the source-facing side); refX=1 anchors it at the object end.
-  defs.append("marker").attr("id", idTri).attr("viewBox", "0 -5 10 10")
-    .attr("refX", 1).attr("refY", 0).attr("markerWidth", 7).attr("markerHeight", 7)
-    .attr("orient", "auto")
-    .append("path").attr("d", "M10,-5L0,0L10,5").attr("fill", fill);
-}
+  },
+};
 
 // clip the line from node `n` toward `toward` to n's box edge (a small gap), so
 // the arrowhead lands beside the card rather than under it.
@@ -569,12 +580,8 @@ async function renderFocus(slug) {
   const events = data.events.map(e => ({ ...e, role: "event", w: 168, h: 50 }));
   const nodes = [center, ...related, ...events];
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-  // flip A↔B on prehension/lure edges (Hallie's render correction); leave
-  // perished-from lineage as-is (commit → story is already the movement direction).
-  const links = data.edges.filter(e => byId[e.source] && byId[e.target])
-    .map(e => e.predicate === "perished-from"
-      ? { source: e.source, target: e.target, predicate: e.predicate }
-      : { source: e.target, target: e.source, predicate: e.predicate });
+  // edges via the ONE shared renderer (EDGE.flip) — same rule as the field.
+  const links = data.edges.filter(e => byId[e.source] && byId[e.target]).map(e => EDGE.flip(e));
 
   // up = lure (future/ideal), down = origin + events (past/actual), center mid.
   const yFor = d => d.role === "lure" ? H * 0.16
@@ -588,14 +595,7 @@ async function renderFocus(slug) {
     .force("collide", d3.forceCollide(d => Math.hypot(d.w, d.h) / 2 + 12))
     .alpha(1).alphaDecay(0.03);
 
-  const defs = svg.append("defs");
-  appendPrehensionMarkers(defs, "fpreDot", "fpreTri", "rgba(255,255,255,.75)");
-  // plain forward head for `perished-from` lineage (a movement, not a prehension):
-  // the commit-event feeds the story it served — head points at the story.
-  defs.append("marker").attr("id", "fLineage").attr("viewBox", "0 -5 10 10")
-    .attr("refX", 9).attr("refY", 0).attr("markerWidth", 7).attr("markerHeight", 7)
-    .attr("orient", "auto").append("path").attr("d", "M0,-5L10,0L0,5").attr("fill", "rgba(255,255,255,.75)");
-
+  EDGE.defs(svg);
   const g = svg.append("g");
   // axis labels — the standing convention, so position is self-explaining
   g.append("text").attr("x", W / 2).attr("y", 16).attr("text-anchor", "middle")
@@ -605,15 +605,7 @@ async function renderFocus(slug) {
     .attr("fill", "rgba(255,255,255,.5)").attr("font-size", 11).attr("font-style", "italic")
     .text("↓ origin · past · the actual (what it came from)");
 
-  const link = g.append("g").selectAll("g.link").data(links).join("g");
-  // prehends: dual-glyph (dot at subject, back-pointing triangle at object — body
-  // advances/action, head recoils/movement). perished-from: plain forward arrow
-  // (the commit-event feeds the story it served).
-  link.append("line").attr("stroke", "rgba(255,255,255,.5)").attr("stroke-width", 1.5)
-    .attr("marker-start", d => d.predicate === "perished-from" ? null : "url(#fpreDot)")
-    .attr("marker-end", d => d.predicate === "perished-from" ? "url(#fLineage)" : "url(#fpreTri)");
-  link.append("text").attr("class", "edge-label").attr("text-anchor", "middle")
-    .text(d => d.predicate);
+  const link = EDGE.draw(g, links);
 
   const node = g.append("g").selectAll("foreignObject").data(nodes).join("foreignObject")
     .attr("width", d => d.w).attr("height", d => d.h).style("overflow", "visible")
@@ -636,15 +628,9 @@ async function renderFocus(slug) {
   });
 
   sim.on("tick", () => {
+    EDGE.tick(link, W, H);
     const cx = d => Math.max(d.w / 2, Math.min(W - d.w / 2, d.x));
     const cy = d => Math.max(d.h / 2, Math.min(H - d.h / 2, d.y));
-    link.each(function (d) {
-      const [sx, sy] = clipToBox(d.source, cx, cy, d.target);
-      const [tx, ty] = clipToBox(d.target, cx, cy, d.source);
-      const sel = d3.select(this);
-      sel.select("line").attr("x1", sx).attr("y1", sy).attr("x2", tx).attr("y2", ty);
-      sel.select("text").attr("x", (sx + tx) / 2).attr("y", (sy + ty) / 2 - 3);
-    });
     node.attr("x", d => cx(d) - d.w / 2).attr("y", d => cy(d) - d.h / 2);
   });
 }

@@ -712,3 +712,33 @@ meaning at the node boundary, not only along the line.
 graph views; her real contact IS the verification — the centaur loop as designed).
 
 **Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r18 — unify edge rendering (one EDGE fn) + back-pointing triangle + the Sublime Lure (2026-06-02)
+
+Hallie: the sub-view (focus) arrows were the wrong way round vs the field — "and
+why do we have different rendering logic here, that's a remainder." The duplication
+WAS the bug-generator.
+
+**Did:**
+- **ONE shared edge renderer** (`EDGE` = {defs, flip, draw, tick}) used by BOTH the
+  gravity field and the focus graph. Single source of truth — the two views can no
+  longer drift (this is what "least code possible / loosely coupled" looks like in
+  practice; see the Sublime Lure below). Removed the duplicated per-view marker
+  defs, flip logic, and tick/clip code.
+- **Back-pointing triangle** in the one `EDGE.defs`: tip toward the source, anchored
+  at the head end, so on the projection the arrow points BACK along the edge = the
+  direction of the lure/movement (Hallie: "arrow points opposite LURE"). Fixed once,
+  fixed everywhere — the payoff of the unify.
+- **The Sublime Lure** Hallie asked for: `sublime-least-code` ("Code can be updated
+  by changing the least code possible") — kind=sublime, locked, ∞ mass, the
+  never-reachable maintainability horizon — and its matching reachable story
+  `story-loosely-coupled` ("Code is easily updatable and loosely coupled"), both
+  spoken-from `frame-developer-maintainer`; the story lures-toward the sublime.
+  (Meta: this very rotation — extracting EDGE — is work toward that lure.)
+
+**Verified:** syntax-clean, serves; the Sublime Lure + story + frame created and
+wired in Postgres. Arrow-direction confirmation is HALLIE'S eye (harness can't open
+the graph views) — both views now share the one renderer, so her one look covers both.
+
+**Serves:** story-unified-card-modal, sublime-least-code, story-loosely-coupled,
+  story-penelope-builds-penelope, best-possible-penelope-version.
