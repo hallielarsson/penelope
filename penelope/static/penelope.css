@@ -60,10 +60,18 @@ html, body {
 
 /* ── sprint bar (sprints as lures) ────────────────────────────────────────── */
 #sprintbar {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;  /* one row, no wall */
   padding: 7px 16px; background: rgba(0,0,0,.10); color: #fff; font-size: 13px;
 }
-#sprintbar .sb-label { opacity: .7; font-size: 12px; }
+/* the sprint chips live in their own horizontally-SCROLLING strip — 14 chips used to
+   wrap into a 405px wall (Hallie: "sprint selector is clogged"). Now one tidy row. */
+#sb-sprints {
+  display: flex; gap: 6px; align-items: center; flex: 1 1 auto;
+  overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+  padding-bottom: 2px; scrollbar-width: thin;
+}
+#sb-sprints .sb-sprint { flex: 0 0 auto; }
+#sprintbar .sb-label { flex: 0 0 auto; opacity: .7; font-size: 12px; }
 #sprintbar .sb-sep { opacity: .4; }
 #sprintbar .spacer { flex: 1; }
 #sprintbar button {

@@ -59,6 +59,15 @@ function applyLens(states) {
   return states.filter(s => STATE.lensFilter.has(s.slug));
 }
 
+// short chip name: drop the "Sprint: " prefix and the "— gloss" tail, so a chip reads
+// "The Graph Reads True" not the full sentence. (r36 — declogging the sprint selector.)
+function sprintShortName(content) {
+  let s = (content || "").replace(/^Sprint:\s*/i, "");
+  const dash = s.search(/\s[—–-]\s/);
+  if (dash > 0) s = s.slice(0, dash);
+  return s.trim().slice(0, 28) || content;
+}
+
 // ── sprint bar: sprints are lures; pick the lens to read the board by ───────
 function renderSprintBar() {
   const wrap = document.getElementById("sb-sprints");
@@ -68,7 +77,11 @@ function renderSprintBar() {
     const b = document.createElement("button");
     b.className = "sb-sprint" + (s.is_current ? " current" : "")
       + (LENS.mode === "sprint" && LENS.sprint === s.slug ? " active" : "");
-    b.innerHTML = escapeHtml(s.content || s.slug)
+    // chip shows the SHORT NAME only (strip "Sprint: " and the "— …" gloss); the full
+    // content lives in the tooltip. 14 full-sentence chips made a 405px wall (Hallie:
+    // "sprint selector is clogged"). r36.
+    b.title = s.content || s.slug;
+    b.innerHTML = escapeHtml(sprintShortName(s.content || s.slug))
       + (s.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯</span>` : "");
     b.onclick = () => { LENS = { mode: "sprint", sprint: s.slug }; setLensButtons(); load(); };
     // double-click to make current (the active lure)
