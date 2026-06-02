@@ -423,11 +423,11 @@ function renderField() {
     h: isHorizon(p) ? 34 : cardHeight((p.prehension_density ?? 0) + 1),
   }));
   const byslug = Object.fromEntries(nodes.map(n => [n.slug, n]));
-  // line runs subject → object (the action of prehension); dot at subject, triangle
-  // at object (Hallie's s-<o dual-glyph).
+  // dual-glyph: dot at one end, triangle at the other. Source/target flipped (A↔B)
+  // so the triangle points the intuitive way (Hallie's render correction).
   const links = (STATE.prehensions || [])
     .filter(e => byslug[e.subject] && byslug[e.object])
-    .map(e => ({ source: e.subject, target: e.object, predicate: e.predicate }));
+    .map(e => ({ source: e.object, target: e.subject, predicate: e.predicate }));
 
   // pin the Event Horizon to the top edge, out of the gravity center (remainder #4).
   nodes.filter(n => n.horizon).forEach(n => { n.fx = W / 2; n.fy = 26; });
@@ -569,8 +569,12 @@ async function renderFocus(slug) {
   const events = data.events.map(e => ({ ...e, role: "event", w: 168, h: 50 }));
   const nodes = [center, ...related, ...events];
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  // flip A↔B on prehension/lure edges (Hallie's render correction); leave
+  // perished-from lineage as-is (commit → story is already the movement direction).
   const links = data.edges.filter(e => byId[e.source] && byId[e.target])
-    .map(e => ({ source: e.source, target: e.target, predicate: e.predicate }));
+    .map(e => e.predicate === "perished-from"
+      ? { source: e.source, target: e.target, predicate: e.predicate }
+      : { source: e.target, target: e.source, predicate: e.predicate });
 
   // up = lure (future/ideal), down = origin + events (past/actual), center mid.
   const yFor = d => d.role === "lure" ? H * 0.16

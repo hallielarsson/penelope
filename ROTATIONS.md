@@ -691,3 +691,24 @@ end) but flagged as a remainder for Hallie to confirm by eye; if the triangle po
 wrong, flip the path tip on preTri/fpreTri.
 
 **Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r17 — locality of legibility: the glyph reads on the projection (2026-06-02)
+
+Hallie, watching the render: the back-pointing-triangle wasn't reading right
+(triangles on the Horizon pointed OUT). Claude started marker-path surgery; Hallie:
+"you're overcorrecting — just flip A and B on the renders." It was a one-line
+source/target swap, not marker surgery.
+
+**Did:** flipped source↔target on prehension/lure edges in both the gravity field
+and focus graph (perished-from lineage left as-is — already movement-direction). The
+dual-glyph markers are unchanged; only which end is start/end flipped. Result: the
+triangle now sits ON THE PROJECTION (Hallie's precise word — every board node is a
+projection, r9), and looking LOCALLY at any projection you can read the direction of
+the lure as it bears on that projection — without tracing the whole edge end-to-end.
+LOCALITY OF LEGIBILITY (`glyph-locality-of-legibility`): the glyph carries its
+meaning at the node boundary, not only along the line.
+
+**Verified:** Hallie confirmed by eye, live (the automation harness can't open the
+graph views; her real contact IS the verification — the centaur loop as designed).
+
+**Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.
