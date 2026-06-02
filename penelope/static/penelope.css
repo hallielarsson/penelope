@@ -58,6 +58,41 @@ html, body {
 .topbar button:hover { background: rgba(255,255,255,.32); }
 .topbar button.active { background: #fff; color: var(--board-bg-2); font-weight: 600; }
 
+/* ── sprint bar (sprints as lures) ────────────────────────────────────────── */
+#sprintbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 7px 16px; background: rgba(0,0,0,.10); color: #fff; font-size: 13px;
+}
+#sprintbar .sb-label { opacity: .7; font-size: 12px; }
+#sprintbar .sb-sep { opacity: .4; }
+#sprintbar .spacer { flex: 1; }
+#sprintbar button {
+  border: none; border-radius: 3px; cursor: pointer; font-size: 12px;
+  padding: 4px 10px; background: rgba(255,255,255,.18); color: #fff;
+}
+#sprintbar button:hover { background: rgba(255,255,255,.3); }
+#sprintbar button.active { background: #fff; color: var(--board-bg-2); font-weight: 600; }
+.sb-sprint { position: relative; }
+.sb-sprint.current { box-shadow: 0 0 0 2px var(--phase-salt); }
+.sb-sprint .grieve { /* 🕯 grieving badge */
+  margin-left: 5px; font-size: 11px;
+}
+#sb-new { font-weight: 700; }
+
+/* assign control on a story card (dead simple — the event machinery never shows) */
+.card .assign-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.card .seat {
+  font-size: 11px; background: var(--board-bg-2); color: #fff;
+  border-radius: 10px; padding: 1px 8px; display: inline-flex; align-items: center; gap: 4px;
+}
+.card .seat .x { cursor: pointer; opacity: .7; }
+.card .seat .x:hover { opacity: 1; }
+.card .assign-add {
+  border: 1px dashed var(--ink-soft); background: none; color: var(--ink-soft);
+  border-radius: 10px; font-size: 11px; padding: 1px 8px; cursor: pointer;
+}
+.card .assign-add:hover { border-color: var(--board-bg-2); color: var(--board-bg-2); }
+
 /* ── lanes (Trello lists) ─────────────────────────────────────────────── */
 #board {
   display: flex; gap: 12px; align-items: flex-start;

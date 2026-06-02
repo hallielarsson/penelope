@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — the plan that cannot lie</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=8" />
+  <link rel="stylesheet" href="/static/penelope.css?v=9" />
 </head>
 <body>
   <div class="topbar">
@@ -14,6 +14,19 @@
     <button id="view-lanes" class="active">Lanes</button>
     <button id="view-field">Gravity field</button>
     <button id="refresh">↻ Rerack</button>
+  </div>
+
+  <!-- sprint bar: sprints are LURES (version-projections), not containers. Pick the
+       lens to read the board by — all stories, a sprint's planned, or current-assigned. -->
+  <div id="sprintbar">
+    <span class="sb-label">Lens:</span>
+    <button class="sb-lens active" data-lens="all">All stories</button>
+    <span class="sb-sep">·</span>
+    <span class="sb-label">Sprint:</span>
+    <span id="sb-sprints"></span>
+    <button id="sb-new" title="new sprint">＋</button>
+    <span class="spacer"></span>
+    <button class="sb-lens" data-lens="current-assigned">My current-sprint work ▾</button>
   </div>
 
   <!-- Trello-style lanes: the rerack buckets read as lists of cards -->
@@ -55,6 +68,6 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=8"></script>
+  <script src="/static/penelope.js?v=9"></script>
 </body>
 </html>

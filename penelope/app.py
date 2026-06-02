@@ -24,6 +24,8 @@ from . import perishing as perishing_engine
 from . import rerack as rerack_engine
 from . import remainders as remainder_engine
 from . import focus as focus_engine
+from . import sprints as sprint_engine
+from . import assignment as assign_engine
 
 _STATIC = pathlib.Path(__file__).resolve().parent / "static"
 
@@ -254,6 +256,144 @@ def tick() -> dict:
     with db.connect() as conn:
         kicked = remainder_engine.tick(conn)
     return {"kicked_back": kicked, "count": len(kicked)}
+
+
+# ── sprints (as lures) + assignment + view-by (r8) ─────────────────────────
+class SprintIn(BaseModel):
+    slug: str
+    content: str
+    predecessor: str | None = None     # the prior sprint this one prehends (society)
+
+
+class PlanIn(BaseModel):
+    story_slug: str
+
+
+class AssignIn(BaseModel):
+    person: str
+
+
+@app.get("/sprints")
+def list_sprints() -> dict:
+    """All sprints (version-projections), with the current one flagged and a
+    grieving count (open reflow remainders). 'current' is the active lure."""
+    with db.connect() as conn:
+        sprints = sprint_engine.list_sprints(conn)
+        cur = sprint_engine.current(conn)
+    return {"current": cur, "sprints": sprints}
+
+
+@app.post("/sprints")
+def create_sprint(body: SprintIn) -> dict:
+    """Create a sprint — a version-projection. If predecessor given, it joins the
+    society (prehends the prior sprint), so a later change there reflows here."""
+    with db.connect() as conn:
+        if body.predecessor:
+            try:
+                inertia_engine.inertia_of(conn, body.predecessor)
+            except KeyError:
+                raise HTTPException(404, f"no predecessor sprint: {body.predecessor}")
+        slug = sprint_engine.create(conn, body.slug, body.content, predecessor=body.predecessor)
+    return {"slug": slug, "kind": "version"}
+
+
+@app.post("/sprints/{slug}/plan")
+def plan_story(slug: str, body: PlanIn) -> dict:
+    """The sprint plans (lures toward) a story. A prehension, not containment."""
+    with db.connect() as conn:
+        for s in (slug, body.story_slug):
+            try:
+                inertia_engine.inertia_of(conn, s)
+            except KeyError:
+                raise HTTPException(404, f"no proposition: {s}")
+        sprint_engine.plan(conn, slug, body.story_slug)
+    return {"sprint": slug, "plans": body.story_slug}
+
+
+@app.post("/sprints/{slug}/current")
+def make_current(slug: str) -> dict:
+    """Declare this sprint the active lure (at most one current at a time)."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no sprint: {slug}")
+        sprint_engine.set_current(conn, slug)
+    return {"current": slug}
+
+
+@app.post("/sprints/{slug}/reflow")
+def reflow_sprint(slug: str, reason: str = "its plan changed") -> dict:
+    """A sprint changed: walk the society downstream and mark each affected sprint
+    🕯 grieving (drop a reflow Remainder), to be reconciled into a new plan. Returns
+    the sprints newly marked grieving."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no sprint: {slug}")
+        newly = sprint_engine.reflow(conn, slug, reason=reason)
+    return {"changed": slug, "now_grieving": newly, "count": len(newly)}
+
+
+@app.get("/view/sprint/{slug}")
+def view_by_sprint(slug: str) -> dict:
+    """View-by-sprint: the stories this sprint plans (lures toward). The first of
+    Hallie's two lures — 'see what a sprint's requested stories/features are.'"""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no sprint: {slug}")
+        stories = sprint_engine.planned_stories(conn, slug)
+        # decorate each with its current assignees (the seats working it)
+        for s in stories:
+            s["assignees"] = assign_engine.assignees_of(conn, s["slug"])
+    return {"sprint": slug, "stories": stories}
+
+
+@app.get("/view/current-assigned")
+def view_current_assigned(person: str | None = None) -> dict:
+    """View-by-assignee within the current sprint — Hallie's second lure: 'current
+    sprint assigned work.' The current sprint's planned stories ∩ assigned stories
+    (optionally filtered to one person)."""
+    with db.connect() as conn:
+        cur_sprint = sprint_engine.current(conn)
+        if cur_sprint is None:
+            return {"current_sprint": None, "stories": []}
+        planned = sprint_engine.planned_stories(conn, cur_sprint)
+        out = []
+        for s in planned:
+            assignees = assign_engine.assignees_of(conn, s["slug"])
+            if not assignees:
+                continue
+            if person and assign_engine._person_slug(person) not in assignees:
+                continue
+            s["assignees"] = assignees
+            out.append(s)
+    return {"current_sprint": cur_sprint, "person": person, "stories": out}
+
+
+@app.post("/stories/{slug}/assign")
+def assign_story(slug: str, body: AssignIn) -> dict:
+    """Assign a person to a story (UI-simple). Underneath: projects a completion
+    -event the story prehends — the future tense of the commit that will perish it."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no story: {slug}")
+        res = assign_engine.assign(conn, slug, body.person)
+    return {"assigned": res["person"], "to": slug}
+
+
+@app.post("/stories/{slug}/unassign")
+def unassign_story(slug: str, body: AssignIn) -> dict:
+    """Unassign — the projected completion-event dissolves (an aim withdrawn, not a
+    commit)."""
+    with db.connect() as conn:
+        ok = assign_engine.unassign(conn, slug, body.person)
+    return {"unassigned": body.person, "from": slug, "was_live": ok}
 
 
 @app.get("/focus/{slug}")

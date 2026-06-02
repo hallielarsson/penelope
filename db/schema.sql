@@ -34,8 +34,25 @@ CREATE TABLE IF NOT EXISTS proposition (
     -- locked is human-only; record who/when/why so it is visible, dated, reasoned.
     locked_by    TEXT,
     locked_at    TIMESTAMPTZ,
-    locked_why   TEXT
+    locked_why   TEXT,
+    -- the ACTIVE sprint (a version we're aiming at NOW). Human declaration, like a
+    -- lure we currently stand under. At most one is current at a time (enforced by
+    -- a partial unique index below). NULL for everything that isn't the live sprint.
+    is_current   BOOLEAN
 );
+
+-- carry is_current onto DBs created before r8 (idempotent).
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_name='proposition' AND column_name='is_current') THEN
+        ALTER TABLE proposition ADD COLUMN is_current BOOLEAN;
+    END IF;
+END $$;
+
+-- at most one current sprint at a time (the active lure is singular).
+CREATE UNIQUE INDEX IF NOT EXISTS uq_one_current_sprint
+    ON proposition ((is_current)) WHERE is_current = true;
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- prehension: a proposition gathering another into itself. The ONLY way

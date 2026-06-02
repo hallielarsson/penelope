@@ -362,3 +362,55 @@ holds the lure — the one act the AI can't do; the salt boundary). Then `pulse`
 real tick (so New Jersey actually kicks back over wall-clock time, not just manual
 `/tick`), the MCP surface, the skill. Still unverified: `docker compose up` (no
 Docker here).
+
+## r8 — sprint planning, assignment, view-by — all as LURES (2026-06-02)
+
+Hallie asked for sprint planning + assignment + view-by, "as lures." The whole
+rotation is the refusal to let any of it become substance — and two "auuughs" from
+Hallie marked exactly where substance-thinking tried to sneak back in.
+
+**Did (all in process-grammar, NO new substance):**
+- **Sprint = a version-projection in a SOCIETY** (`penelope/sprints.py`). Not a box
+  that holds stories — a projection that `plans` (lures-toward) them. Each sprint
+  `prehends` its predecessor (Whitehead's society); `is_current` (a human
+  declaration, ≤1 at a time, partial unique index) marks the active lure.
+- **Reflow = closure + the remainder primitive, composed** (Hallie's refinement —
+  reflow must NOT be silent): when a sprint changes, walk the prehension closure
+  DOWN the society; drop a 🕯 *grieving · requires reflow* Remainder on each
+  downstream sprint, reconciled into a new plan. `POST /sprints/{slug}/reflow`.
+  No new engine — the same closure grief-cost walks.
+- **Assignment = a projected completion-event** (`penelope/assignment.py`): assign
+  projects `(person) completes (story)` (fluid) which the story `prehends`; unassign
+  dissolves it; when real it perishes = the commit. Same mechanism as commit-as-
+  perishing, future tense. **UI stays dead simple** (Hallie: "don't complicate it"):
+  ◗ name chips + "＋ assign"; the event vocabulary never surfaces.
+- **The two view-by LURES** Hallie named: `GET /view/sprint/{slug}` (a sprint's
+  planned stories — "see what a sprint's requested stories are") and
+  `GET /view/current-assigned` (current sprint ∩ assigned — "current sprint
+  assigned work"). In the UI: a sprint bar with a lens switcher (All / per-sprint /
+  My current-sprint work) that filters the lanes.
+
+**Verified BY EYE (browser, real Postgres, no console errors):** sprint bar with
+the society (W23◀W24◀W25), 🕯 grieving badges from a reflow, current ringed;
+clicking a sprint filters the board to its planned stories; the ◗ hallie assignment
+chip on a story; reflow marks downstream sprints grieving transitively + idempotent;
+assign/unassign live. Backend (society/plan/current/reflow/assign/view) verified vs
+Postgres first.
+
+**Remainders of r8 (logged via `edge add`, not `edge true` — see below):**
+- `#f4bb6a9c` grieving-overcount: list_sprints counts grieving by substring-matching
+  the sprint slug in reflow-remainder text, so the CHANGED sprint over-counts (its
+  own slug appears in downstream remainders). Cosmetic; proper fix is a structured
+  remainder→sprint prehension. Deferred.
+- `#3fc51f3e` (process remainder against MY practice): across r6–r8 I used
+  `edge true` (frame-orientation only) to DEPOSIT design decisions, when `edge add`
+  is the deposit verb. Hallie caught it. Re-deposited the decisions correctly; fix
+  applied. (Recorded as a *Remainder* because this project renamed hamartia→Remainder.)
+
+**Serves:** story-sprint-planning, story-assigned-work-view, story-view-by-sprint,
+  best-possible-penelope-version, story-penelope-builds-penelope.
+
+**Heaviest do-able-now for r9:** the human-only `lock`/`unlock` (still the deepest
+unbuilt primitive — Hallie holds the lure). Then `pulse` on a real tick (New Jersey
+kicks back over wall-clock), the structured grieving-target fix, MCP surface, skill.
+Still unverified: `docker compose up` (no Docker here).

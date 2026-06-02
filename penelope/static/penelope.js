@@ -15,19 +15,73 @@ const PHASE_ORDER = { volatile: 0, fluid: 1, salt: 2, locked: 3 };
 // ── shared state: the last rerack + propositions, so both views render the same
 let STATE = { props: {}, rerack: null, remainders: [] };
 
+let LENS = { mode: "all", sprint: null };   // all | sprint | current-assigned
+
 async function load() {
-  const [props, rerack, remainders, prehensions] = await Promise.all([
+  const [props, rerack, remainders, prehensions, sprintData] = await Promise.all([
     api("/propositions"),
     api("/rerack"),
     api("/remainders").catch(() => []),       // tolerate older backends
     api("/prehensions").catch(() => []),      // tolerate older backends
+    api("/sprints").catch(() => ({ current: null, sprints: [] })),
   ]);
   STATE.props = Object.fromEntries(props.map(p => [p.slug, p]));
   STATE.rerack = rerack;
   STATE.remainders = remainders;
   STATE.prehensions = prehensions;
+  STATE.sprints = sprintData.sprints || [];
+  STATE.currentSprint = sprintData.current;
+
+  // lens: which stories the board shows, and the assignee chips on cards.
+  STATE.assignees = {};
+  STATE.lensFilter = null;            // null = show all; else a Set of allowed slugs
+  if (LENS.mode === "sprint" && LENS.sprint) {
+    const v = await api(`/view/sprint/${LENS.sprint}`).catch(() => ({ stories: [] }));
+    STATE.lensFilter = new Set(v.stories.map(s => s.slug));
+    v.stories.forEach(s => { STATE.assignees[s.slug] = s.assignees || []; });
+  } else if (LENS.mode === "current-assigned") {
+    const v = await api(`/view/current-assigned`).catch(() => ({ stories: [] }));
+    STATE.lensFilter = new Set(v.stories.map(s => s.slug));
+    v.stories.forEach(s => { STATE.assignees[s.slug] = s.assignees || []; });
+  }
+
+  renderSprintBar();
   renderLanes();
   if (document.body.classList.contains("field-mode")) renderField();
+}
+
+// apply the active lens to a list of rerack story-states
+function applyLens(states) {
+  if (!STATE.lensFilter) return states;
+  return states.filter(s => STATE.lensFilter.has(s.slug));
+}
+
+// ── sprint bar: sprints are lures; pick the lens to read the board by ───────
+function renderSprintBar() {
+  const wrap = document.getElementById("sb-sprints");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  STATE.sprints.forEach(s => {
+    const b = document.createElement("button");
+    b.className = "sb-sprint" + (s.is_current ? " current" : "")
+      + (LENS.mode === "sprint" && LENS.sprint === s.slug ? " active" : "");
+    b.innerHTML = escapeHtml(s.content || s.slug)
+      + (s.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯</span>` : "");
+    b.onclick = () => { LENS = { mode: "sprint", sprint: s.slug }; setLensButtons(); load(); };
+    // double-click to make current (the active lure)
+    b.ondblclick = async (e) => {
+      e.stopPropagation();
+      await api(`/sprints/${s.slug}/current`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
+      load();
+    };
+    wrap.appendChild(b);
+  });
+}
+
+function setLensButtons() {
+  document.querySelectorAll(".sb-lens").forEach(b =>
+    b.classList.toggle("active", b.dataset.lens === LENS.mode));
+  document.querySelectorAll(".sb-sprint").forEach(b => b.classList.remove("active"));
 }
 
 // ── card factory ──────────────────────────────────────────────────────────
@@ -57,6 +111,44 @@ function cardEl(story, extra) {
     + (extra || "");
   el.appendChild(meta);
 
+  // assign control — dead simple. Seats shown as chips; ＋ to assign. (Underneath
+  // it's a projected completion-event the story prehends, but the UI never says so.)
+  if (story.kind === "user-story" || p.kind === "user-story") {
+    const seats = (STATE.assignees && STATE.assignees[slug]) || story.assignees || [];
+    const row = document.createElement("div");
+    row.className = "assign-row";
+    seats.forEach(seat => {
+      const name = seat.replace(/^frame-/, "");
+      const chip = document.createElement("span");
+      chip.className = "seat";
+      chip.innerHTML = `◗ ${escapeHtml(name)} <span class="x" title="unassign">×</span>`;
+      chip.querySelector(".x").onclick = async (e) => {
+        e.stopPropagation();
+        await api(`/stories/${slug}/unassign`, {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ person: name }),
+        });
+        load();
+      };
+      row.appendChild(chip);
+    });
+    const add = document.createElement("button");
+    add.className = "assign-add";
+    add.textContent = "＋ assign";
+    add.onclick = async (e) => {
+      e.stopPropagation();
+      const person = prompt("Assign to (name):");
+      if (!person || !person.trim()) return;
+      await api(`/stories/${slug}/assign`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ person: person.trim() }),
+      });
+      load();
+    };
+    row.appendChild(add);
+    el.appendChild(row);
+  }
+
   el.onclick = () => openDrawer(slug);
   return el;
 }
@@ -82,14 +174,14 @@ function renderLanes() {
   board.innerHTML = "";
   const r = STATE.rerack || { do_able_now: [], concrescing: [], invalidated: [] };
 
-  board.appendChild(laneEl("doable", "Do-able now", r.do_able_now, s => cardEl(s)));
+  board.appendChild(laneEl("doable", "Do-able now", applyLens(r.do_able_now), s => cardEl(s)));
 
-  board.appendChild(laneEl("concresce", "Concrescing", r.concrescing, s => {
+  board.appendChild(laneEl("concresce", "Concrescing", applyLens(r.concrescing), s => {
     const unmet = (s.unmet || []).length;
     return cardEl(s, `<span>distance ${s.distance ?? unmet}</span>`);
   }));
 
-  board.appendChild(laneEl("invalid", "Invalidated", r.invalidated, s => {
+  board.appendChild(laneEl("invalid", "Invalidated", applyLens(r.invalidated), s => {
     const diss = (s.dissolved_ground || s.invalidated_by || []).join(", ");
     return cardEl(s, diss ? `<span class="dissolved">leaned on ✕ ${diss}</span>` : "");
   }));
@@ -416,6 +508,26 @@ document.getElementById("focus-close").onclick = () =>
   document.getElementById("focus-modal").classList.remove("open");
 document.getElementById("focus-modal").onclick = (e) => {  // click backdrop to close
   if (e.target.id === "focus-modal") e.currentTarget.classList.remove("open");
+};
+
+// lens buttons (All stories / My current-sprint work) + new sprint
+document.querySelectorAll(".sb-lens").forEach(b => {
+  b.onclick = () => {
+    LENS = { mode: b.dataset.lens, sprint: null };
+    setLensButtons(); load();
+  };
+});
+document.getElementById("sb-new").onclick = async () => {
+  const content = prompt("New sprint name (e.g. 2026-W24):");
+  if (!content || !content.trim()) return;
+  const slug = "sprint-" + content.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  // chain to the latest existing sprint (society) if there is one
+  const pred = STATE.sprints.length ? STATE.sprints[STATE.sprints.length - 1].slug : null;
+  await api("/sprints", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ slug, content: content.trim(), predecessor: pred }),
+  });
+  load();
 };
 
 load();
