@@ -27,14 +27,21 @@ from . import focus as focus_engine
 from . import sprints as sprint_engine
 from . import assignment as assign_engine
 from . import hits as hit_engine
+from . import users as user_engine
 
 _STATIC = pathlib.Path(__file__).resolve().parent / "static"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # On boot: ensure the graph exists with the ontology enforced.
+    # On boot: ensure the graph exists with the ontology enforced, then fold any
+    # pre-r10 ad-hoc person-frames into real users (idempotent, case-folding).
     db.apply_schema()
+    try:
+        with db.connect() as conn:
+            user_engine.migrate_frames(conn)
+    except Exception:
+        pass  # never let a migration hiccup block boot
     yield
 
 
@@ -437,6 +444,28 @@ def unassign_story(slug: str, body: AssignIn) -> dict:
     with db.connect() as conn:
         ok = assign_engine.unassign(conn, slug, body.person)
     return {"unassigned": body.person, "from": slug, "was_live": ok}
+
+
+# ── users: People Are Real (r10) ───────────────────────────────────────────
+class UserIn(BaseModel):
+    handle: str
+    kind: str = "human"
+
+
+@app.get("/users")
+def list_users() -> list[dict]:
+    """The real people — identified actors (case-folded), with open-assignment count.
+    reported_by / assignment / sign-off resolve here, not to ad-hoc frames."""
+    with db.connect() as conn:
+        return user_engine.list_users(conn)
+
+
+@app.post("/users")
+def create_user(body: UserIn) -> dict:
+    """Get-or-create a user by handle (case-folded — 'Claude' and 'claude' are one).
+    Creates the paired seat-frame the planning machinery reads from."""
+    with db.connect() as conn:
+        return user_engine.get_or_create(conn, body.handle, kind=body.kind)
 
 
 # ── hits: the symmetric inverse of remainders (r9) ─────────────────────────

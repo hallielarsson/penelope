@@ -5,6 +5,25 @@
 -- each night: the plan that re-racks itself. We never erase the prior name.)
 
 -- ─────────────────────────────────────────────────────────────────────────
+-- app_user (r10, "People Are Real"): a real identity entity. People were ad-hoc
+-- `user-frame` propositions (frame-hallie, frame-claude, even a case-mismatched
+-- frame-Claude); reported_by / assignment / locked_by / sign-off all secretly
+-- leaned on a person that didn't exist. NOT a contradiction of "no substance":
+-- a user is an ACTOR (who perceives, holds, signs), not a planning-proposition.
+-- The user-FRAME (the seat one reads/speaks FROM) stays a proposition; the USER
+-- (the actor occupying it) is real and identified. handle is case-folded UNIQUE
+-- so 'Claude' and 'claude' are one person.
+-- ─────────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS app_user (
+    id           BIGSERIAL PRIMARY KEY,
+    handle       TEXT NOT NULL,                  -- display handle, e.g. 'hallie'
+    handle_key   TEXT GENERATED ALWAYS AS (lower(handle)) STORED,  -- case-folded identity
+    kind         TEXT NOT NULL DEFAULT 'human' CHECK (kind IN ('human','agent')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (handle_key)                          -- 'Claude' and 'claude' are one user
+);
+
+-- ─────────────────────────────────────────────────────────────────────────
 -- propositions: every node is a proposition. NOT a thing-with-properties.
 -- A proposition's "phase" is NOT stored as truth — it is a band derived from
 -- inertia at read time (see the inertia view / engine). We store the raw

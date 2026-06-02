@@ -470,3 +470,41 @@ person frames. All wired to the Board-Tells-the-Truth / People-Are-Real sprints.
 structural floor everything leans on (reported_by, assignment, locked_by, sign-off).
 It's the current sprint in the proposed society. Then the deferred sign-off/lock
 (stakes-having entity), which needs it.
+
+---
+
+## AUTONOMOUS RUN (2026-06-02) — Hallie handed the loop
+
+Hallie: "proceed without me on your best judgment for a couple sprints. The
+remainder is the signal — quicker for me to correct a real thing I see than
+theorize about the unbuilt." Recorded her as a lure: `proj-hallie-checks-back-in`
+(checks back, lightly corrects from real contact). Standing rules for the run:
+verify each rotation vs real Postgres / eye; commit each as a perishing with
+`Penelope-serves:` trailers + a `penelope/rN` tag + `POST /perishings/sync` so
+commits tie into stories by lineage; **never auto-salt a taste call**; pause on a
+genuinely-hers fixity decision (lock/sign-off) or when dry.
+
+## r10 — People Are Real: the users table (2026-06-02, autonomous)
+
+**Did:** `app_user` (real identity actor, case-folded `handle_key` UNIQUE so
+'Claude' and 'claude' are ONE person), `penelope/users.py` (get-or-create + the
+paired seat-frame proposition + `migrate_frames`), assignment now resolves through
+users (case-folded), `GET/POST /users`, migrate-on-boot. A user is an ACTOR (who
+perceives/holds/signs), not a planning-proposition — the user-FRAME (the seat)
+stays a proposition; this doesn't violate "no substance," it gives the actor the
+identity reported_by/assignment/sign-off always implied.
+
+**Verified (real Postgres):** schema applies; `migrate_frames` folded the ad-hoc
+frames into 2 real users (hallie, claude) and **merged frame-Claude → frame-claude**
+(resting the case-mismatch remainder by construction); assigning 'Claude' and
+'claude' now collapse to one seat. `/users` serves. Rested two wired remainders
+(`rem-users-table-needed`, `rem-case-mismatched-person-frames`) into their stories.
+Recorded a Hit (`hit-r10-people-are-real-landed`).
+
+**Remainder of r10:** `migrate_frames` runs on every boot (cheap/idempotent, but a
+real migration system would be cleaner); `reported_by` on remainders/hits is still a
+free-text string, not yet a FK to app_user (the attribution backbone is half-wired —
+the table exists, the columns don't reference it yet). Non-blocking; the floor is in.
+
+**Serves:** story-users-table, story-normalize-people, sprint-people-real,
+  story-penelope-builds-penelope, best-possible-penelope-version.

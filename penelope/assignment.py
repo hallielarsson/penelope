@@ -25,7 +25,11 @@ import psycopg
 
 
 def _person_slug(person: str) -> str:
-    return person if person.startswith("frame-") else f"frame-{person}"
+    # case-folded so 'Claude' and 'claude' resolve to ONE seat (r10). Accepts an
+    # already-qualified frame slug too.
+    if person.startswith("frame-"):
+        return f"frame-{person[len('frame-'):].lower()}"
+    return f"frame-{person.strip().lower()}"
 
 
 def _event_slug(person: str, story: str) -> str:
@@ -33,19 +37,12 @@ def _event_slug(person: str, story: str) -> str:
 
 
 def ensure_person(conn: psycopg.Connection, person: str) -> str:
-    """A person is a user-frame — a seat. Create it if it's new (idempotent)."""
-    slug = _person_slug(person)
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO proposition (slug, content, kind, phase, confidence)
-            VALUES (%s, %s, 'user-frame', 'fluid', 0.7)
-            ON CONFLICT (slug) DO NOTHING
-            """,
-            (slug, person),
-        )
-        conn.commit()
-    return slug
+    """A person resolves to a REAL user (r10, case-folded) plus its seat-frame.
+    Returns the seat-frame slug the assignment machinery uses."""
+    from . import users as user_engine
+    handle = person[len("frame-"):] if person.startswith("frame-") else person
+    u = user_engine.get_or_create(conn, handle, kind="human")
+    return u["frame"]
 
 
 def assign(conn: psycopg.Connection, story_slug: str, person: str) -> dict:
