@@ -25,13 +25,14 @@ from . import remainders as remainder_engine
 
 def create(conn: psycopg.Connection, slug: str, content: str,
            *, predecessor: str | None = None) -> str:
-    """Create a sprint (a version-projection). If `predecessor` is given, the new
-    sprint `prehends` it — joining the society, inheriting from the prior sprint."""
+    """Create a sprint — a society of the PROCESS (kind='sprint', distinct from a
+    product 'version'). If `predecessor` is given, the new sprint `prehends` it —
+    joining the process-society, inheriting from the prior sprint."""
     with conn.cursor() as cur:
         cur.execute(
             """
             INSERT INTO proposition (slug, content, kind, phase, confidence)
-            VALUES (%s, %s, 'version', 'fluid', 0.6)
+            VALUES (%s, %s, 'sprint', 'fluid', 0.6)
             ON CONFLICT (slug) DO NOTHING
             """,
             (slug, content),

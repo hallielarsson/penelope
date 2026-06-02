@@ -38,6 +38,13 @@ CREATE TABLE IF NOT EXISTS proposition (
                    CHECK (kind IN ('sublime','projection','user-frame','user-story',
                                    'version','artifact','proposition',
                                    'remainder',
+                                   -- a SPRINT is a society of the PROCESS (a time-window
+                                   -- of work); a VERSION is a society of the PRODUCT (a
+                                   -- cut of the built thing). They intersect — a sprint
+                                   -- --produces--> a version — but are distinct lineages.
+                                   -- (Hallie: "Versions — societies of the product;
+                                   -- Sprints — societies of the process.")
+                                   'sprint',
                                    -- legacy: prior drafts named the aimed cut a
                                    -- 'prefigurement'; kept readable so old rows
                                    -- (and the shame of being renamed) don't vanish.

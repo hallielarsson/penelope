@@ -852,3 +852,36 @@ recorded the retro as a Hit. The plan rearranged itself from observed misses —
 story-penelope-builds-penelope, literally.
 
 **Serves:** story-penelope-builds-penelope, best-possible-penelope-version, the fresh society.
+
+## r23 — sprint≠version, and the process society gets a horizon (2026-06-02)
+
+A PLANNING rotation (no app code) — Hallie steered me back after I derailed into a
+graph-fix mid-re-plan (caught + logged as a process-remainder; the discipline isn't
+automatic).
+
+**Did (ontology + plan):**
+- **sprint ≠ version**: VERSIONS are societies of the PRODUCT (cuts of the built
+  thing); SPRINTS are societies of the PROCESS (time-windows of work). Added
+  kind='sprint' (constraint migrated), moved 14 sprint-* rows version→sprint. A
+  sprint --produces--> a version (two intersecting lineages). The board organizes
+  against SPRINTS (the doing).
+- **The process society gets a horizon**: added the horizon-end sprints —
+  **Some Future Sprint** (near haze; concrete future sprints coalesce out of it as
+  projections) ◀ **Connecticut** (near backlog) ◀ **New Jersey** (far/unseen). This
+  COLLAPSES the r7 backlog-tiers into sprints (least-code lure): everything is
+  which-sprint. A remainder reaches a sprint only through its solution-story
+  (remainder→promote→story→plans→sprint); objects don't get sprinted directly.
+- Perished the stale r9 sprints + the w23/24/25 test fixtures → the active society is
+  a clean chain: graph-reads-true(CURRENT) → human-signs → confirm-the-chain →
+  green-lights → many-worlds → new-primitives → some-future → connecticut → new-jersey.
+- Added Hallie's keystone story to the current sprint:
+  **story-sprint-view-legible** — "Sprint view is clearly and intuitively legible to
+  humans AND AI familiar with sprint tools like Trello" (unifies legible=testable +
+  the Trello scaffold; prehends the sprint-bar-mess + graph-hard-to-see remainders).
+
+**Soil for the current sprint (NOT built — captured mid-plan, correctly):** git-
+branch-history lane layout (Claude's gut; deterministic, width-bounded, elbow edges)
+for the graph; filters; and `legible=testable` (a width-bounded view is verifiable by
+both human and Claude, closing the false "doesn't render" honesty-gap).
+
+**Serves:** story-penelope-builds-penelope, story-sprint-view-legible, best-possible-penelope-version.
