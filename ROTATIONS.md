@@ -577,3 +577,32 @@ view" (likely a real bug — the sprint-bar lens may not drive the aim-board col
 "Past sprints may be appearing in the top." All board-legibility (Board-Tells-the-
 Truth, continued) — the 11:47 one is the most checkable; the gravity one needs an
 eye. Carried as open remainders, the signal for r13.
+
+## r13 — New Jersey is not a black hole (2026-06-02, autonomous)
+
+Triggered by Hallie's live "I might have dragged a story and it went the fuck away."
+
+**Investigated:** the vanished stories (s-doable, s-concresce) were BANISHED to New
+Jersey (working as designed) but banish gave NO visibility and NO recall, so an
+out-of-sight thing felt like deletion. The honest miss: the tool was hiding
+something and not telling you where it went (anti-lie spirit, violated).
+
+**Did:** GET /new-jersey (peek what's banished, with return-date), POST
+/stories/{slug}/recall (the missing undo, pull a story back early; rests the banish
+remainder), sprints.new_jersey()/recall(), and a New Jersey peek modal in the sprint
+bar with per-story recall.
+
+**Verified (real Postgres + eye):** /new-jersey lists both banished stories;
+recalling s-doable returns it to the board (confirmed reappears); the New Jersey
+button is in the sprint bar, no console errors. NOT eye-confirmed: that the peek
+MODAL opens on click (automated click missed the button; recall proven via HTTP).
+
+**PAUSED THE AUTONOMOUS RUN HERE.** Ran r10 (People Are Real) -> r11 (Board
+legibility) -> r12 (Grief Becomes Structure) -> r13 (New Jersey recall). Remaining
+work is either HALLIE'S (sign-off/lock, the salt boundary) or EYE-DEPENDENT (gravity
+illegible; toggling sprints shows no board change [likely real bug]; card-view-modal;
+drag verify; NJ peek-modal-opens). Per the run rules: pause on a genuinely-hers
+fixity decision or when continuing would pile eye-unverified UI. The remainders are
+the signal, all in the tool, attributed, wired to their sprints.
+
+**Serves:** sprint-board-truth, story-penelope-builds-penelope, best-possible-penelope-version.

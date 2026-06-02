@@ -399,6 +399,24 @@ def banish_story(slug: str) -> dict:
     return {"story": slug, "banished_to": "new-jersey"}
 
 
+@app.get("/new-jersey")
+def peek_new_jersey() -> list[dict]:
+    """Peek into New Jersey — what's banished (r13). So the outer darkness isn't a
+    black hole: a banished story being invisible AND unrecoverable felt like deletion."""
+    with db.connect() as conn:
+        return sprint_engine.new_jersey(conn)
+
+
+@app.post("/stories/{slug}/recall")
+def recall_story(slug: str) -> dict:
+    """Pull a story back from New Jersey early — the missing undo for banish."""
+    with db.connect() as conn:
+        ok = sprint_engine.recall(conn, slug)
+        if not ok:
+            raise HTTPException(404, f"story not in New Jersey: {slug}")
+    return {"story": slug, "recalled": True}
+
+
 @app.get("/view/sprint/{slug}")
 def view_by_sprint(slug: str) -> dict:
     """View-by-sprint: the stories this sprint plans (lures toward). The first of

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=12" />
+  <link rel="stylesheet" href="/static/penelope.css?v=13" />
 </head>
 <body>
   <div class="topbar">
@@ -27,7 +27,17 @@
     <span id="sb-sprints"></span>
     <button id="sb-new" title="new sprint">＋</button>
     <span class="spacer"></span>
+    <button id="sb-newjersey" title="peek into New Jersey (banished)">🌙 New Jersey</button>
     <button class="sb-lens" data-lens="current-assigned">My current-sprint work ▾</button>
+  </div>
+
+  <!-- New Jersey peek: banished stories, recoverable (r13 — not a black hole) -->
+  <div id="nj-modal">
+    <div class="nj-panel">
+      <div class="nj-head">🌙 New Jersey — the outer darkness <button class="close" id="nj-close">×</button></div>
+      <div class="nj-sub">banished, out of sight until a tick returns them. Recall any early.</div>
+      <div id="nj-list"></div>
+    </div>
   </div>
 
   <!-- the AIM board (r9): columns = Backlog · Up Next · In Progress (drag to re-aim).
@@ -74,6 +84,6 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=12"></script>
+  <script src="/static/penelope.js?v=13"></script>
 </body>
 </html>

@@ -179,6 +179,50 @@ def banish(conn: psycopg.Connection, story_slug: str, *, snooze_days: int = 14) 
     remainder_engine.defer(conn, rem_slug, tier="elder", snooze_days=snooze_days)
 
 
+def new_jersey(conn: psycopg.Connection) -> list[dict]:
+    """What's currently banished — so New Jersey isn't a black hole (r13). A
+    banished thing being invisible AND unrecoverable felt like deletion ("it went
+    the fuck away"); this makes the outer darkness at least PEEKABLE."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT r.slug AS remainder_slug, r.content, r.surface_at
+              FROM remainder r
+             WHERE r.resolved_into IS NULL AND r.content LIKE 'banish:%'
+             ORDER BY r.reported_at DESC
+            """
+        )
+        out = []
+        for rem_slug, content, surface_at in cur.fetchall():
+            story = content.split(":", 1)[1].split()[0]
+            cur2 = conn.cursor()
+            cur2.execute("SELECT content FROM proposition WHERE slug = %s", (story,))
+            row = cur2.fetchone()
+            out.append({
+                "story": story,
+                "title": row[0] if row else story,
+                "surface_at": surface_at.isoformat() if surface_at else None,
+                "remainder_slug": rem_slug,
+            })
+        return out
+
+
+def recall(conn: psycopg.Connection, story_slug: str) -> bool:
+    """Pull a story BACK from New Jersey early (un-banish) — the missing undo. Rests
+    the banish remainder (resolved). Returns whether anything was banished to recall."""
+    from . import remainders as remainder_engine
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT slug FROM remainder WHERE resolved_into IS NULL AND content LIKE %s",
+            (f"banish:{story_slug}%",),
+        )
+        rows = cur.fetchall()
+    for (rem_slug,) in rows:
+        # resolve the banish into the recalled story (records that it came back)
+        remainder_engine.resolve(conn, rem_slug, story_slug)
+    return len(rows) > 0
+
+
 def aim(conn: psycopg.Connection, story_slug: str, column: str) -> None:
     """Re-aim a story to a board column by DRAG (a real re-prehension, not a status
     set). 'in_progress' → plan into the current sprint; 'up_next' → plan into the

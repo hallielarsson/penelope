@@ -677,6 +677,31 @@ document.querySelectorAll(".sb-lens").forEach(b => {
     setLensButtons(); load();
   };
 });
+async function showNewJersey() {
+  const list = document.getElementById("nj-list");
+  document.getElementById("nj-modal").classList.add("open");
+  list.innerHTML = "<div class='empty'>loading…</div>";
+  const banished = await api("/new-jersey").catch(() => []);
+  if (!banished.length) { list.innerHTML = "<div class='empty'>New Jersey is empty — nothing banished.</div>"; return; }
+  list.innerHTML = "";
+  banished.forEach(b => {
+    const row = document.createElement("div");
+    row.className = "nj-row";
+    const when = b.surface_at ? new Date(b.surface_at).toLocaleDateString() : "—";
+    row.innerHTML = `<span class="nj-title">${escapeHtml(b.title)}</span>`
+      + `<span class="nj-when">returns ~${when}</span>`
+      + `<button class="nj-recall">↩ recall</button>`;
+    row.querySelector(".nj-recall").onclick = async () => {
+      await api(`/stories/${b.story}/recall`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
+      showNewJersey(); load();
+    };
+    list.appendChild(row);
+  });
+}
+document.getElementById("sb-newjersey").onclick = showNewJersey;
+document.getElementById("nj-close").onclick = () => document.getElementById("nj-modal").classList.remove("open");
+document.getElementById("nj-modal").onclick = (e) => { if (e.target.id === "nj-modal") e.currentTarget.classList.remove("open"); };
+
 document.getElementById("sb-new").onclick = async () => {
   const content = prompt("New sprint name (e.g. 2026-W24):");
   if (!content || !content.trim()) return;
