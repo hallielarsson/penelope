@@ -405,7 +405,13 @@ function cardHeight(mass) { return 40 + Math.min(mass, 5) * 4; }  // mass adds a
 function renderField() {
   const svg = d3.select("#field");
   svg.selectAll("*").remove();
-  const W = svg.node().clientWidth, H = svg.node().clientHeight;
+  // a VIRTUAL canvas larger than the viewport — let the graph spread to natural size
+  // and SCROLL to see it all (Hallie: don't force it into an on-screen box). Sized to
+  // node count so dense graphs get more room.
+  const n = Object.keys(STATE.props).length;
+  const W = Math.max(svg.node().clientWidth, 900 + n * 60);
+  const H = Math.max(svg.node().clientHeight, 600 + n * 30);
+  svg.attr("width", W).attr("height", H).attr("viewBox", null);
 
   const bucketOf = {};
   const r = STATE.rerack || {};
@@ -429,20 +435,22 @@ function renderField() {
     .map(e => EDGE.flip(e));
 
   // pin the Event Horizon to the top edge, out of the gravity center (remainder #4).
-  nodes.filter(n => n.horizon).forEach(n => { n.fx = W / 2; n.fy = 26; });
+  nodes.filter(n => n.horizon).forEach(n => { n.fx = W / 2; n.fy = 30; });
 
   const finite = nodes.filter(n => isFinite(n.mass));
   const maxMass = Math.max(1, ...finite.map(n => n.mass));
+  // gentler positional forces + RECTANGULAR collision sized to the actual cards (so
+  // wide boxes don't overlap) + a large virtual canvas → the graph breathes instead
+  // of being crushed into the viewport (Hallie's three layout remainders).
   const sim = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d => d.slug).distance(170).strength(0.4))
-    .force("charge", d3.forceManyBody().strength(-900))      // boxes are big; push apart hard
-    .force("center", d3.forceCenter(W / 2, H / 2))
-    .force("x", d3.forceX(W / 2).strength(d => d.horizon ? 0 : 0.05))
-    .force("y", d3.forceY(d => d.horizon ? 26                // horizon hangs at the top
-        : H * 0.30 + (d.mass / maxMass) * H * 0.5)           // others: heavier = lower (gravity)
-      .strength(d => d.horizon ? 1 : 0.16))
-    .force("collide", d3.forceCollide(d => Math.hypot(d.w, d.h) / 2 + 14))
-    .alpha(1).alphaDecay(0.018);
+    .force("link", d3.forceLink(links).id(d => d.slug).distance(190).strength(0.25))
+    .force("charge", d3.forceManyBody().strength(-500))
+    .force("x", d3.forceX(W / 2).strength(d => d.horizon ? 0 : 0.03))
+    .force("y", d3.forceY(d => d.horizon ? 30
+        : H * 0.30 + (d.mass / maxMass) * H * 0.5)
+      .strength(d => d.horizon ? 1 : 0.1))
+    .force("rect", rectCollide(18))                          // real box collision, not a circle
+    .alpha(1).alphaDecay(0.015);
 
   // The arrow of CAUSALITY. The arc runs subject → object (prehender → prehended),
   // but the ARROWHEAD points back at the SUBJECT — the direction of ABSORPTION:
@@ -464,8 +472,15 @@ function renderField() {
 
   node.html(d => {
     if (d.horizon) {
-      return `<div class="fld-horizon">Event Horizon
-        <span class="sub">the bounds of the known · ∞ mass · the lure, never reached</span></div>`;
+      return `<div class="fld-horizon">✦ Event Horizon ✦
+        <span class="sub">the green light · ∞ mass · recedes as you near it</span></div>`;
+    }
+    // Sublime conceptions render as GREEN STARS (the receding green light / The Star
+    // tarot) — a thing you sail toward that was never quite the true goal (Hallie).
+    if (d.kind === "sublime") {
+      return `<div class="fld-greenstar" title="a Sublime conception — a green light that recedes">
+        <span class="gs-star">✦</span>
+        <span class="gs-title">${escapeHtml((d.content || d.slug).slice(0, 60))}</span></div>`;
     }
     const cls = d.bucket === "doable" ? "fld-doable" : d.bucket === "invalid" ? "fld-invalid" : "";
     return `<div class="fld-card ${cls}" data-phase="${d.phase}">
@@ -476,10 +491,8 @@ function renderField() {
   });
 
   sim.on("tick", () => {
-    EDGE.tick(link, W, H);
-    const cx = d => Math.max(d.w / 2, Math.min(W - d.w / 2, d.x));
-    const cy = d => Math.max(d.h / 2, Math.min(H - d.h / 2, d.y));
-    node.attr("x", d => cx(d) - d.w / 2).attr("y", d => cy(d) - d.h / 2);
+    EDGE.tick(link);
+    node.attr("x", d => d.x - d.w / 2).attr("y", d => d.y - d.h / 2);  // no clamp — scrollable canvas
   });
 }
 
@@ -522,9 +535,10 @@ const EDGE = {
       .attr("font-size", 9).attr("text-anchor", "middle").text(d => d.predicate);
     return link;
   },
-  tick(link, W, H) {
-    const cx = d => Math.max(d.w / 2, Math.min(W - d.w / 2, d.x));
-    const cy = d => Math.max(d.h / 2, Math.min(H - d.h / 2, d.y));
+  tick(link) {
+    // NO viewport clamp (Hallie: don't force the graph into an on-screen box — let
+    // it spread to natural size; the container scrolls). Use raw node x/y.
+    const cx = d => d.x, cy = d => d.y;
     link.each(function (d) {
       const [sx, sy] = clipToBox(d.source, cx, cy, d.target);
       const [tx, ty] = clipToBox(d.target, cx, cy, d.source);
@@ -542,12 +556,41 @@ function clipToBox(n, cx, cy, toward) {
   const dx = tx - nx, dy = ty - ny;
   if (dx === 0 && dy === 0) return [nx, ny];
   const halfW = n.w / 2 + 6, halfH = n.h / 2 + 6;   // box half-extents + gap
-  // scale to the box boundary along the line direction
   const scale = Math.min(
     dx !== 0 ? halfW / Math.abs(dx) : Infinity,
     dy !== 0 ? halfH / Math.abs(dy) : Infinity
   );
   return [nx + dx * scale, ny + dy * scale];
+}
+
+// RECTANGULAR collision (Hallie: "without card collision doesn't work" — circle
+// collide on wide cards leaves corners overlapping). Pushes apart any two nodes
+// whose w×h boxes (plus padding) overlap, along the smaller-overlap axis. Shared by
+// both views via the EDGE layout.
+function rectCollide(pad = 16) {
+  let nodes;
+  function force(alpha) {
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const ox = (a.w + b.w) / 2 + pad - Math.abs(dx);   // x-overlap
+        const oy = (a.h + b.h) / 2 + pad - Math.abs(dy);   // y-overlap
+        if (ox > 0 && oy > 0) {                            // boxes overlap
+          if (ox < oy) {                                   // resolve on x (smaller push)
+            const push = (dx < 0 ? -ox : ox) / 2 * alpha;
+            a.x -= push; b.x += push;
+          } else {
+            const push = (dy < 0 ? -oy : oy) / 2 * alpha;
+            a.y -= push; b.y += push;
+          }
+        }
+      }
+    }
+  }
+  force.initialize = (n) => { nodes = n; };
+  return force;
 }
 
 // ── "see this as graph" — focused graph: card centered, grounds 2 hops UP,
@@ -562,7 +605,11 @@ async function renderFocus(slug) {
   const svg = d3.select("#focus-svg");
   svg.selectAll("*").remove();
   if (!data) return;
-  const W = svg.node().clientWidth, H = svg.node().clientHeight;
+  // virtual canvas sized to node count → spreads + scrolls, not crushed (Hallie).
+  const fn = 1 + (data.grounds?.length || 0) + (data.events?.length || 0);
+  const W = Math.max(svg.node().clientWidth, 600 + fn * 70);
+  const H = Math.max(svg.node().clientHeight, 480 + fn * 30);
+  svg.attr("width", W).attr("height", H);
 
   // STANDING SPATIAL GRAMMAR (Hallie): UP = future / ideal / the lure; DOWN = past /
   // origin / the actual. Position reads the story, not the arrows. So a prehended
@@ -588,12 +635,12 @@ async function renderFocus(slug) {
     : (d.role === "origin" || d.role === "event") ? H * 0.84
     : H * 0.5;
   const sim = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d => d.id).distance(130).strength(0.5))
-    .force("charge", d3.forceManyBody().strength(-700))
-    .force("x", d3.forceX(W / 2).strength(0.08))
-    .force("y", d3.forceY(yFor).strength(0.5))
-    .force("collide", d3.forceCollide(d => Math.hypot(d.w, d.h) / 2 + 12))
-    .alpha(1).alphaDecay(0.03);
+    .force("link", d3.forceLink(links).id(d => d.id).distance(150).strength(0.3))
+    .force("charge", d3.forceManyBody().strength(-500))
+    .force("x", d3.forceX(W / 2).strength(0.05))
+    .force("y", d3.forceY(yFor).strength(0.4))
+    .force("rect", rectCollide(16))                  // real box collision (shared)
+    .alpha(1).alphaDecay(0.02);
 
   EDGE.defs(svg);
   const g = svg.append("g");
@@ -620,6 +667,11 @@ async function renderFocus(slug) {
           ${d.remainder ? `<div class="evt-rem">remainder: ${escapeHtml(d.remainder.slice(0, 70))}</div>` : ""}
         </div>`;
     }
+    if (d.kind === "sublime") {
+      return `<div class="fld-greenstar" title="a Sublime conception — a green light that recedes">
+        <span class="gs-star">✦</span>
+        <span class="gs-title">${escapeHtml((d.content || d.slug).slice(0, 56))}</span></div>`;
+    }
     const ring = d.role === "center" ? "box-shadow:0 0 0 2px #fff,0 0 18px rgba(255,255,255,.5);" : "";
     return `<div class="fld-card" data-phase="${d.phase}" style="${ring}">
         <div class="fld-kind">${d.kind || "proposition"}</div>
@@ -628,10 +680,8 @@ async function renderFocus(slug) {
   });
 
   sim.on("tick", () => {
-    EDGE.tick(link, W, H);
-    const cx = d => Math.max(d.w / 2, Math.min(W - d.w / 2, d.x));
-    const cy = d => Math.max(d.h / 2, Math.min(H - d.h / 2, d.y));
-    node.attr("x", d => cx(d) - d.w / 2).attr("y", d => cy(d) - d.h / 2);
+    EDGE.tick(link);
+    node.attr("x", d => d.x - d.w / 2).attr("y", d => d.y - d.h / 2);  // no clamp
   });
 }
 

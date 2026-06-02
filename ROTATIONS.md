@@ -742,3 +742,34 @@ the graph views) — both views now share the one renderer, so her one look cove
 
 **Serves:** story-unified-card-modal, sublime-least-code, story-loosely-coupled,
   story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r19 — let the graph breathe: rect-collision, scroll, green stars (2026-06-02)
+
+Hallie's three layout remainders (over-constrained force view) + two ontology ones
+(features point straight at the Event Horizon; Sublime conceptions are green lights).
+
+**Did (layout, in the shared EDGE/sim code so both views get it at once):**
+- **Rectangular collision** (`rectCollide`): pushes apart nodes whose w×h boxes
+  overlap, along the smaller-overlap axis — replaces the circle collide that left
+  wide cards' corners overlapping ("without card collision doesn't work").
+- **Removed the viewport clamp**; SVG sized to a VIRTUAL canvas larger than the
+  screen, container scrolls — the graph spreads to natural size instead of being
+  crushed into a box ("forcing it into an on-screen box is over-constrained").
+- **Gentler positional/link/charge forces** so link-pull no longer packs into
+  overlap ("force along lines only ends up with overlap").
+- **Green stars**: Sublime conceptions (kind=sublime) render as a green star ✦ (the
+  receding green light / The Star tarot) — Hallie: "Sublime conceptions are green
+  lights … that recede before us until we realize they were never the true goal."
+
+**Recorded as soil (ontology, for a later rotation):** `sublime-conceptions-are-
+green-lights`; and the remainder that too many features point DIRECTLY at the global
+Event Horizon rather than to their own feature-level green light (a missing layer of
+mid-level lures).
+
+**Verified:** syntax-clean, page serves, board healthy (the new story-loosely-coupled
+shows In Progress, human badges, no console errors). NOT eye-confirmed: the gravity
+field + focus render (scroll / rect-collide / green star) — the harness won't open
+the graph views; HALLIE'S eye closes it. focus-modal SVG scroll is best-effort CSS,
+also unconfirmed.
+
+**Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.

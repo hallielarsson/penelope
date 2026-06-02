@@ -264,10 +264,23 @@ body.board-mode #board, body.board-mode #field { display: none; }
 .card .backlog-younger::before { content: "↩ Connecticut (near) · "; }
 
 /* ── gravity field (the signature view) — nodes are Trello/UML card boxes ── */
-#field { width: 100%; height: calc(100% - 56px); display: none; }
+/* SVG sized by JS to a virtual canvas larger than the viewport; the page scrolls to
+   the full graph instead of crushing it into a box (Hallie's layout remainders). */
+#field { display: none; min-width: 100%; }
 #field .edge-label { pointer-events: none; font-style: italic; }
 body.field-mode #board { display: none; }
 body.field-mode #field { display: block; }
+body.field-mode { overflow: auto; }
+
+/* Sublime conceptions = GREEN STARS (the receding green light / The Star tarot) */
+.fld-greenstar {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: linear-gradient(135deg, rgba(40,200,120,.22), rgba(40,200,120,.06));
+  border: 1px solid rgba(60,220,140,.6); border-radius: 6px; padding: 6px 12px;
+  color: #d6ffe9; box-shadow: 0 0 18px rgba(60,220,140,.4);
+}
+.fld-greenstar .gs-star { color: #5fffa8; font-size: 18px; text-shadow: 0 0 8px rgba(95,255,168,.9); }
+.fld-greenstar .gs-title { font-size: 12px; font-weight: 600; }
 
 /* a node in the field: a compact Trello card / UML class-box */
 .fld-card {
@@ -330,7 +343,8 @@ body.field-mode #field { display: block; }
   padding: 12px 16px; color: #fff; font-weight: 600; background: rgba(0,0,0,.2);
 }
 .focus-head .close { border: none; background: none; color: #fff; font-size: 22px; cursor: pointer; }
-#focus-svg { flex: 1; width: 100%; }
+/* the SVG is sized by JS to a virtual canvas; the flex slot scrolls to it */
+#focus-svg { flex: 1 1 auto; min-height: 0; overflow: auto; display: block; }
 .focus-hint { padding: 8px 16px; color: rgba(255,255,255,.75); font-size: 11px; text-align: center; }
 #focus-svg .edge-label { fill: rgba(255,255,255,.8); font-size: 9px; font-style: italic; pointer-events: none; }
 
