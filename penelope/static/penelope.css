@@ -108,13 +108,30 @@ html, body {
 
 /* ── the AIM board (r9): columns = aim, state = card appearance ───────────── */
 #aimboard { display: flex; gap: 12px; align-items: flex-start; padding: 16px; overflow-x: auto; height: calc(100% - 56px - 38px); }
-/* one view visible per mode — every container hidden unless its mode is on */
-#aimboard, #board, #field, #sprintview { display: none; }
+/* one view visible per mode. Every visibility decision is BODY-SCOPED so it
+   out-specifies the bare base rules (#board{display:flex}, #field{...} etc) that
+   appear later in the file — otherwise those later equal-specificity rules win and
+   the board never hides in field/sprints mode (the "Gravity field shows the board"
+   bug). Hide-all per mode, then reveal the one. */
+body.board-mode   #board, body.board-mode   #field, body.board-mode   #sprintview { display: none; }
+body.field-mode   #aimboard, body.field-mode   #board, body.field-mode   #sprintview { display: none; }
+body.sprints-mode #aimboard, body.sprints-mode #board, body.sprints-mode #field { display: none; }
+/* lanes mode = no mode class: hide the other three */
+body:not(.board-mode):not(.field-mode):not(.sprints-mode) #aimboard,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode) #field,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode) #sprintview { display: none; }
+
 body.board-mode   #aimboard  { display: flex; }
 body.field-mode   #field     { display: block; }
-body.sprints-mode #sprintview { display: block; }
-/* "By state" lanes show when no other mode is on (the lanes/By-state view) */
-body:not(.board-mode):not(.field-mode):not(.sprints-mode) #board { display: flex; }
+body.sprints-mode #sprintview { display: flex; }
+
+/* the SPRINT BAR is a board lens (pick which sprint to read the board by) — it's
+   irrelevant to the gravity field and was eating 311px of chrome above the graph
+   (Hallie r32: "top bar keeps making me forget the graph is below it"). Hide it in
+   field mode so the graph starts right under the thin view-switcher. */
+body.field-mode #sprintbar { display: none; }
+/* the graph owns the viewport: it starts directly under the 48px top bar and scrolls. */
+body.field-mode #field { margin-top: 0; }
 
 .aimcol {
   flex: 0 0 300px; background: var(--lane-bg); border-radius: 8px; padding: 8px;

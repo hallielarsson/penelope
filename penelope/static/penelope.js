@@ -624,18 +624,18 @@ function renderField() {
     .attr("width", d => d.w).attr("height", d => d.h)
     .style("overflow", "visible").style("cursor", "pointer")
     .attr("x", d => d.x - d.w / 2).attr("y", d => d.y - d.h / 2)
-    // FUZZ → fidelity of render: blur + fade scale with how speculative the projection is.
-    // A near-actual fact is sharp; a far/volatile/ungrounded one is haze. Hover restores
-    // it to full focus (you can always LOOK closer at a speculative thing). data-fuzz lets
-    // tests read the level by coordinate (legible = testable).
+    // FUZZ → fidelity, but NOT via blur (Hallie r32: blur is a good concept that
+    // DEFEATS legibility — 67% of nodes were smeared). Drop the blur. Express fuzz as
+    // a slightly WIDER SHADOW-EDGE (a soft halo that grows with speculativeness) plus a
+    // gentle opacity fade — text stays crisp at every level. data-fuzz keeps it testable.
     .attr("data-fuzz", d => d.fuzz.toFixed(2))
-    .style("filter", d => d.fuzz > 0.05 ? `blur(${(d.fuzz * 2.4).toFixed(2)}px)` : null)
-    .style("opacity", d => (1 - d.fuzz * 0.55).toFixed(2))
-    .on("mouseenter", function () { d3.select(this).style("filter", null).style("opacity", 1); })
-    .on("mouseleave", function (e, d) {
-      d3.select(this).style("filter", d.fuzz > 0.05 ? `blur(${(d.fuzz * 2.4).toFixed(2)}px)` : null)
-        .style("opacity", 1 - d.fuzz * 0.55);
-    })
+    .style("opacity", d => (1 - d.fuzz * 0.4).toFixed(2))   // gentler fade, always readable
+    // the shadow-EDGE: drop-shadow blurs only the HALO, never the text — so a
+    // speculative node reads soft-edged / less-settled while staying fully legible.
+    // grows from 1px (crisp/actual) to ~8px (far/speculative). (Hallie r32.)
+    .style("filter", d => d.fuzz > 0.05
+      ? `drop-shadow(0 0 ${(1 + d.fuzz * 7).toFixed(1)}px rgba(0,0,0,${(0.15 + d.fuzz * 0.25).toFixed(2)}))`
+      : null)
     .on("click", (e, d) => openDrawer(d.slug));
 
   node.html(d => {
