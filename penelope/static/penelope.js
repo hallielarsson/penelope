@@ -50,6 +50,7 @@ async function load() {
   renderAimBoard();
   renderLanes();
   if (document.body.classList.contains("field-mode")) renderField();
+  if (document.body.classList.contains("sprints-mode")) renderSprintView();
 }
 
 // apply the active lens to a list of rerack story-states
@@ -221,6 +222,153 @@ function renderLanes() {
     });
   remLane.querySelector(".cards").appendChild(composer());
   board.appendChild(remLane);
+}
+
+// ── Sprint view (r29): the data REFRAMED into the sprint society ─────────────
+// Vertical bands, future/haze at TOP → current in the MIDDLE → past dimmed at the
+// BOTTOM (the graph's up=future/down=past grammar). Each band is a BULKHEAD: its
+// own stories, sub-grouped by rerack VERDICT (do-able / concrescing / invalidated),
+// so a sprint reads its own internal pressure, sealed off from the others.
+// Sprints are still LURES, not containers — a band shows what a sprint *plans*.
+
+// the haze sprints — the process society's horizon-end (not dated cuts but clouds)
+const HAZE_SPRINTS = new Set(["sprint-some-future", "sprint-connecticut", "sprint-new-jersey"]);
+
+// order the bands future→past: haze at the very top, then successors of current,
+// then current, then its predecessors (read off the `prehends` society chain).
+function orderSprintBands() {
+  const sprints = STATE.sprints || [];
+  const bySlug = Object.fromEntries(sprints.map(s => [s.slug, s]));
+  // predecessor edges: sprint --prehends--> its predecessor (older). Build successor map.
+  const predecessorOf = {};
+  (STATE.prehensions || []).forEach(e => {
+    if (e.predicate === "prehends" && bySlug[e.subject] && bySlug[e.object])
+      predecessorOf[e.subject] = e.object;   // subject is NEWER, prehends the older
+  });
+  // depth from the society's root (no predecessor = oldest = depth 0); higher = newer = futureward
+  const depth = {};
+  function d(slug, seen = new Set()) {
+    if (slug in depth) return depth[slug];
+    if (seen.has(slug)) return 0;            // cycle guard
+    seen.add(slug);
+    const pred = predecessorOf[slug];
+    depth[slug] = pred ? d(pred, seen) + 1 : 0;
+    return depth[slug];
+  }
+  sprints.forEach(s => d(s.slug));
+  const haze = sprints.filter(s => HAZE_SPRINTS.has(s.slug));
+  const dated = sprints.filter(s => !HAZE_SPRINTS.has(s.slug));
+  // Order the dated sprints by the society's arrow of time: newest (deepest in the
+  // prehends-chain) first, so the future sits at the top, the past at the bottom.
+  // Tie-break by list order (the API gives created_at) — newest-created first.
+  const listIdx = Object.fromEntries(sprints.map((s, i) => [s.slug, i]));
+  dated.sort((a, b) => (depth[b.slug] - depth[a.slug]) || (listIdx[b.slug] - listIdx[a.slug]));
+  // Anchor on CURRENT, not created-order: every live, un-perished sprint that isn't
+  // current is something we PLAN toward but haven't reached — it's future, so it
+  // belongs ABOVE current. Pull current to the bottom of the live stack so the
+  // now-line falls just under it (story-sprint-view-seats-current-at). Past sprints
+  // (salt) never appear here — list_sprints already drops them — so below-now is
+  // the empty past-void until something perishes.
+  const cur = dated.find(s => s.is_current);
+  const future = dated.filter(s => !s.is_current);
+  return [...haze, ...future, ...(cur ? [cur] : [])];
+}
+
+async function renderSprintView() {
+  const root = document.getElementById("sprintview");
+  if (!root) return;
+  root.innerHTML = "<div class='sv-loading'>reading the society…</div>";
+
+  const bands = orderSprintBands();
+  // fetch each sprint's planned stories (small N; the society is short)
+  const planned = await Promise.all(bands.map(s =>
+    api(`/view/sprint/${s.slug}`).then(v => v.stories || []).catch(() => [])));
+
+  root.innerHTML = "";
+  const curIdx = bands.findIndex(s => s.is_current);
+
+  bands.forEach((sprint, i) => {
+    const stories = planned[i];
+    const isHaze = HAZE_SPRINTS.has(sprint.slug);
+    const isPast = curIdx >= 0 && i > curIdx && !isHaze;   // below the current band = past
+    const band = document.createElement("section");
+    band.className = "sv-band"
+      + (sprint.is_current ? " current" : "")
+      + (isHaze ? " haze" : "")
+      + (isPast ? " past" : "");
+
+    // band header — the sprint as a lure, with its grieving candle if reflow is owed
+    const head = document.createElement("div");
+    head.className = "sv-head";
+    head.innerHTML = `<span class="sv-name">${escapeHtml(sprint.content || sprint.slug)}</span>`
+      + (sprint.is_current ? `<span class="sv-tag now">▸ standing here now</span>` : "")
+      + (isHaze ? `<span class="sv-tag haze-tag">the haze</span>` : "")
+      + (sprint.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯 reflow owed</span>` : "")
+      + `<span class="sv-count">${stories.length}</span>`;
+    // double-click the band header to make it the current lure (parity with the bar)
+    head.ondblclick = async () => {
+      await api(`/sprints/${sprint.slug}/current`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
+      load();
+    };
+    band.appendChild(head);
+
+    // bulkhead body: sub-group this sprint's stories by their rerack VERDICT
+    const buckets = { doable: [], concrescing: [], blocked: [], open: [] };
+    stories.forEach(st => {
+      // carry assignees so the card factory shows seats
+      STATE.assignees[st.slug] = st.assignees || STATE.assignees[st.slug] || [];
+      const s = stateOf(st.slug);
+      if (s.kind === "doable") buckets.doable.push(st);
+      else if (s.kind === "blocked") buckets.blocked.push({ ...st, _waiting: s.waiting });
+      else buckets.open.push(st);
+    });
+
+    const body = document.createElement("div");
+    body.className = "sv-body";
+    if (!stories.length) {
+      body.innerHTML = isHaze
+        ? `<div class="sv-empty">nothing has coalesced out of the haze yet</div>`
+        : `<div class="sv-empty">this sprint lures toward nothing yet — aim a story at it</div>`;
+    } else {
+      const sub = (key, label, list, extra) => {
+        if (!list.length) return;
+        const g = document.createElement("div");
+        g.className = `sv-sub sv-sub-${key}`;
+        g.innerHTML = `<div class="sv-sub-head"><span class="dot dot-${key}"></span>${label}<span class="sv-sub-count">${list.length}</span></div>`;
+        const cards = document.createElement("div");
+        cards.className = "sv-cards";
+        list.forEach(st => cards.appendChild(cardEl(st, extra ? extra(st) : "")));
+        g.appendChild(cards);
+        body.appendChild(g);
+      };
+      sub("doable", "Do-able now", buckets.doable);
+      sub("blocked", "Concrescing · blocked", buckets.blocked,
+        st => st._waiting && st._waiting.length
+          ? `<span class="dissolved">waiting on ${escapeHtml(humanizeGrounds(st._waiting).join(", ") || "grounds")}</span>` : "");
+      sub("open", "Not yet aimed / open", buckets.open);
+    }
+    band.appendChild(body);
+    root.appendChild(band);
+
+    // ── the NOW-line: right after the current band, drop the horizon between
+    // future (above) and past (below). If nothing has perished into the past
+    // yet, render an empty past-region so CURRENT pivots to the visual middle
+    // instead of sinking to the floor (story-sprint-view-seats-current-at).
+    if (sprint.is_current) {
+      const pastBands = bands.slice(i + 1).filter(s => !HAZE_SPRINTS.has(s.slug));
+      const line = document.createElement("div");
+      line.className = "sv-nowline";
+      line.innerHTML = `<span class="sv-nowline-label">▾ the present · below is the past ▾</span>`;
+      root.appendChild(line);
+      if (!pastBands.length) {
+        const empty = document.createElement("div");
+        empty.className = "sv-pastvoid";
+        empty.innerHTML = `<span>no sprint has perished yet — the past is empty.<br>`
+          + `as sprints salt and drop off, they'll settle here, beneath now.</span>`;
+        root.appendChild(empty);
+      }
+    }
+  });
 }
 
 function composer() {
@@ -423,11 +571,27 @@ function renderField() {
   // (mid-level green lights) render as green stars; both are ∞-mass lures.
   const isHorizon = p => p.kind === "event-horizon";
   const isLure = p => p.kind === "event-horizon" || p.kind === "sublime";
+
+  // FUZZ (r31, Hallie): a projection renders at a FIDELITY that = how actual it is.
+  // Crisp = salted + grounded (near-actual). Fuzzy = volatile + ungrounded (far,
+  // speculative, lightly held — the apophatic haze rendered honestly). Computed
+  // ONLY from what the graph already holds: phase (inertia) + grounding density +
+  // whether its ground has dissolved (invalidated). fuzz ∈ [0,1]; 0 = sharp.
+  const PHASE_FUZZ = { salt: 0, locked: 0, fluid: 0.4, volatile: 0.75 };
+  function fuzzOf(p) {
+    if (isLure(p)) return 0;                 // green lights stay iconic-crisp (they recede in POSITION, not focus)
+    let f = PHASE_FUZZ[p.phase] ?? 0.6;
+    const density = p.prehension_density ?? 0;
+    f += density >= 3 ? 0 : (3 - density) * 0.08;   // ungrounded → fuzzier (max +0.24)
+    if (bucketOf[p.slug] === "invalid") f += 0.15;  // leaning on dissolved ground → less real
+    return Math.max(0, Math.min(1, f));
+  }
   const nodes = Object.values(STATE.props).map(p => ({
     slug: p.slug, content: p.content, phase: p.phase, kind: p.kind,
     mass: isLure(p) ? Infinity : (p.prehension_density ?? 0) + 1,   // lures = ∞ mass
     horizon: isHorizon(p),
     bucket: bucketOf[p.slug],
+    fuzz: fuzzOf(p),
     w: isHorizon(p) ? 280 : CARD_W,
     h: isHorizon(p) ? 34 : cardHeight((p.prehension_density ?? 0) + 1),
   }));
@@ -439,11 +603,16 @@ function renderField() {
     .map(e => EDGE.flip(e))
     .map(l => ({ source: byslug[l.source], target: byslug[l.target], predicate: l.predicate }));
 
-  // DEPENDENCY-GRAPH layout (Hallie: "think: dependency graph"). A layered DAG: rank
-  // each node by dependency depth (longest path along prehension), lay ranks as rows
-  // that FIT THE WIDTH, scroll vertically. Deterministic one-shot solve — position
-  // MEANS something (the dependency axis = future↔past), stable, no force jitter.
-  dependencyLayout(nodes, STATE.prehensions || [], byslug, W);   // bounded width
+  // SPRINT-STRATIFIED layout (Hallie r30): the field's vertical axis IS the sprint
+  // society in time AND the lure-cascade depth, unified. Top→bottom:
+  //   ✦ Event Horizon · sublimes  (the green lights all strata lure toward)
+  //   ─ latest sprint → its versions → stories → features  (a stratum)
+  //   ─ … earlier sprints, each its own stratum …
+  //   ◇ hamartia / remainders  (past actual events — the origins everything grounds on)
+  // Within a stratum, a node's depth = its PREHENSION HOP-DISTANCE from the sprint
+  // (so versions/stories/features fall out of the edges, not a hardcoded ladder —
+  // handling Hallie's cases: multi-version sprints, version-less stories, etc).
+  sprintStratifiedLayout(nodes, STATE.prehensions || [], byslug, W, STATE.sprints || []);
   const H2 = Math.max(H, Math.max(...nodes.map(n => n.y + n.h / 2)) + 60);  // grow down, scroll
   svg.attr("width", W).attr("height", H2);
 
@@ -455,6 +624,18 @@ function renderField() {
     .attr("width", d => d.w).attr("height", d => d.h)
     .style("overflow", "visible").style("cursor", "pointer")
     .attr("x", d => d.x - d.w / 2).attr("y", d => d.y - d.h / 2)
+    // FUZZ → fidelity of render: blur + fade scale with how speculative the projection is.
+    // A near-actual fact is sharp; a far/volatile/ungrounded one is haze. Hover restores
+    // it to full focus (you can always LOOK closer at a speculative thing). data-fuzz lets
+    // tests read the level by coordinate (legible = testable).
+    .attr("data-fuzz", d => d.fuzz.toFixed(2))
+    .style("filter", d => d.fuzz > 0.05 ? `blur(${(d.fuzz * 2.4).toFixed(2)}px)` : null)
+    .style("opacity", d => (1 - d.fuzz * 0.55).toFixed(2))
+    .on("mouseenter", function () { d3.select(this).style("filter", null).style("opacity", 1); })
+    .on("mouseleave", function (e, d) {
+      d3.select(this).style("filter", d.fuzz > 0.05 ? `blur(${(d.fuzz * 2.4).toFixed(2)}px)` : null)
+        .style("opacity", 1 - d.fuzz * 0.55);
+    })
     .on("click", (e, d) => openDrawer(d.slug));
 
   node.html(d => {
@@ -537,6 +718,126 @@ function dependencyLayout(nodes, prehensions, byslug, W) {
       y += rowH + gapY;
     });
     y += 18;  // a little extra between ranks
+  });
+}
+
+// ── SPRINT-STRATIFIED layout (r30) — the gravity field organized by the sprint
+// society in time + lure-cascade depth. Replaces the dependency rank with:
+//   horizon (top) → sublimes → [latest sprint stratum] … [earliest stratum] → hamartia.
+// A stratum's internal depth = prehension hop-distance from that sprint, so the
+// sprint→version→story→feature ordering emerges from the live edges, not a fixed ladder.
+function sprintStratifiedLayout(nodes, prehensions, byslug, W, sprintList) {
+  // outgoing edges (subject → object): what a node leans toward / lures / plans.
+  const out = {};
+  nodes.forEach(n => { out[n.slug] = []; });
+  prehensions.forEach(e => {
+    if (byslug[e.subject] && byslug[e.object]) out[e.subject].push(e.object);
+  });
+
+  const isLure = s => { const k = byslug[s]?.kind; return k === "event-horizon" || k === "sublime"; };
+  const isPast = s => { const k = byslug[s]?.kind; return k === "remainder" || k === "hamartia"; };
+  const isSprint = s => byslug[s]?.kind === "sprint";
+
+  // Strata order from the SOCIETY's arrow of SERIALITY only — NOT clock time
+  // (Hallie: "TIME is not a thing. SOCIETY and Arrow of seriality is a thing.").
+  // Each sprint `prehends` its predecessor; seriality-depth = position along that
+  // chain. DEEPER (more predecessors behind it) = LATER in the serial order = HIGHER
+  // (stratum 0 = the latest seriated sprint). A sprint with NO predecessor-edge is
+  // simply unseriated — it has no place in the arrow, so it groups at the chain's
+  // head among the other roots (depth 0), not slotted by any timestamp.
+  const allSprints = nodes.filter(n => n.kind === "sprint").map(n => n.slug);
+  const predecessorOf = {};
+  prehensions.forEach(e => {
+    if (e.predicate === "prehends" && isSprint(e.subject) && isSprint(e.object))
+      predecessorOf[e.subject] = e.object;     // subject is the LATER member (prehends the earlier)
+  });
+  const seriality = {};                        // position along the arrow of seriality
+  function serial(s, seen = new Set()) {
+    if (s in seriality) return seriality[s];
+    if (seen.has(s)) return 0;                 // cycle guard
+    seen.add(s);
+    const p = predecessorOf[s];
+    return (seriality[s] = (p && isSprint(p)) ? serial(p, seen) + 1 : 0);
+  }
+  allSprints.forEach(s => serial(s));
+  // deeper seriality = later = higher (stratum 0). Unseriated roots share depth 0;
+  // among equals, slug order — a stable, substance-free tiebreak (no clock).
+  const sprintOrder = [...allSprints].sort((a, b) =>
+    (seriality[b] - seriality[a]) || (a < b ? -1 : 1));
+  const stratumOf = Object.fromEntries(sprintOrder.map((s, i) => [s, i]));
+  const nStrata = Math.max(sprintOrder.length, 1);
+
+  // For every node, find its OWNING SPRINT and HOP-DISTANCE: BFS from each sprint
+  // outward along its edges; the first sprint to reach a node (fewest hops) owns it.
+  // (A node reachable from several sprints lands in the nearest/latest-reaching one.)
+  const owner = {}, hop = {};
+  // seed: each sprint owns itself at hop 0
+  sprintOrder.forEach(s => { owner[s] = s; hop[s] = 0; });
+  // BFS in stratum order so earlier-in-order (later) sprints claim shared nodes first
+  let frontier = sprintOrder.map(s => s);
+  let dist = 0;
+  const seen = new Set(sprintOrder);
+  while (frontier.length) {
+    const next = [];
+    dist += 1;
+    frontier.forEach(cur => {
+      (out[cur] || []).forEach(t => {
+        if (seen.has(t)) return;
+        if (isSprint(t) || isLure(t)) return;        // sprints/lures aren't owned by a sprint
+        seen.add(t);
+        owner[t] = owner[cur];
+        hop[t] = dist;
+        next.push(t);
+      });
+    });
+    frontier = next;
+  }
+
+  // assign a global RANK to every node:
+  //   horizon = 0, sublimes = 1, then sprint strata interleaved by hop, then past at the floor.
+  // Each stratum reserves a block of rank-rows = (1 sprint row + maxHop rows). To keep it
+  // simple and legible we give every stratum the SAME height budget (1 + globalMaxHop).
+  let globalMaxHop = 0;
+  Object.values(hop).forEach(h => { if (h > globalMaxHop) globalMaxHop = h; });
+  const stratumHeight = 1 + globalMaxHop;            // sprint row + its deepest descendants
+  const SUBLIME_ROWS = 2;                            // rank 0 = horizon, rank 1 = sublimes
+
+  const PAST_RANK = SUBLIME_ROWS + nStrata * stratumHeight;  // everything past sinks here
+  function rankOf(n) {
+    if (n.kind === "event-horizon") return 0;
+    if (n.kind === "sublime") return 1;
+    if (isPast(n.slug)) return PAST_RANK;
+    const s = owner[n.slug];
+    if (s == null) {
+      // unowned, non-past node (no sprint reaches it) — park it just above the past floor
+      return PAST_RANK - 1;
+    }
+    return SUBLIME_ROWS + stratumOf[s] * stratumHeight + (hop[n.slug] || 0);
+  }
+
+  const bands = {};
+  nodes.forEach(n => { const r = rankOf(n); (bands[r] ??= []).push(n); });
+
+  // ── place ranks top→bottom, wrapping each rank to fit W, scroll vertically
+  // (identical placement to dependencyLayout — only the ranks changed). ──────────
+  const ranks = Object.keys(bands).map(Number).sort((a, b) => a - b);
+  const gapX = 24, gapY = 34, pad = 24;
+  let y = 50;
+  ranks.forEach(r => {
+    const row = bands[r];
+    let lineW = pad, lines = [[]];
+    row.forEach(n => {
+      if (lineW + n.w + gapX > W - pad && lines[lines.length - 1].length) { lines.push([]); lineW = pad; }
+      lines[lines.length - 1].push(n); lineW += n.w + gapX;
+    });
+    lines.forEach(line => {
+      const total = line.reduce((s, n) => s + n.w + gapX, 0) - gapX;
+      let x = Math.max(pad, (W - total) / 2);
+      const rowH = Math.max(...line.map(n => n.h));
+      line.forEach(n => { n.x = x + n.w / 2; n.y = y + rowH / 2; x += n.w + gapX; });
+      y += rowH + gapY;
+    });
+    y += 18;
   });
 }
 
@@ -780,17 +1081,21 @@ function escapeHtml(s) {
 }
 
 // ── wiring ──────────────────────────────────────────────────────────────────
-function setView(mode) {  // mode: board | lanes | field
+function setView(mode) {  // mode: board | lanes | field | sprints
   document.body.classList.toggle("board-mode", mode === "board");
   document.body.classList.toggle("field-mode", mode === "field");
+  document.body.classList.toggle("sprints-mode", mode === "sprints");
   document.getElementById("view-board").classList.toggle("active", mode === "board");
   document.getElementById("view-lanes").classList.toggle("active", mode === "lanes");
   document.getElementById("view-field").classList.toggle("active", mode === "field");
+  document.getElementById("view-sprints").classList.toggle("active", mode === "sprints");
   if (mode === "field") renderField();
+  if (mode === "sprints") renderSprintView();
 }
 document.getElementById("view-board").onclick = () => setView("board");
 document.getElementById("view-lanes").onclick = () => setView("lanes");
 document.getElementById("view-field").onclick = () => setView("field");
+document.getElementById("view-sprints").onclick = () => setView("sprints");
 document.body.classList.add("board-mode");   // default to the aim board
 document.getElementById("refresh").onclick = load;
 document.getElementById("drawer-close").onclick = () => document.getElementById("drawer").classList.remove("open");

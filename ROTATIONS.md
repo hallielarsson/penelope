@@ -1054,3 +1054,113 @@ orient works) — the qigong-graph soil for r28 is captured HERE + in Penelope's
 Postgres graph (the durable record) instead.
 
 **Serves:** story-ithaca-builds-ithaca, story-sprint-view-legible, best-possible-ithaca-version.
+
+## r29 — the Sprint view: the data reframed into the society (2026-06-02)
+
+Hallie, seeing the gravity field: *"I want a sprint-expanding view — a full reframe of
+the data into the versions and sprints ontology."* One remainder: *"Updating to visible
+and bulkheaded by per-sprint view use case."* Then the paradigm move: *"rerack the
+sprints to make this the next sprint and then do it."* — Penelope plans its own next step.
+
+**The reframe (new 4th view, `Sprints`):** vertical BANDS, future/haze at top →
+**current** → past at bottom (the graph's up=future/down=past grammar, on one axis).
+Each band is a **BULKHEAD**: its own planned stories, sub-grouped by rerack VERDICT
+(do-able / concrescing·blocked / open), sealed from the others. Reuses `cardEl`,
+`stateOf`, `/view/sprint/{slug}` — one live read, no stored status. Haze sprints
+(Some Future / Connecticut / New Jersey) pinned to the top, dashed, receding.
+
+**The honesty catch (verified by coordinates, not feel):** first cut seated CURRENT at
+the FLOOR — because it was created first and *nothing has perished to salt*, so in lived
+time there was no past; everything was future-ward of now. I flagged it rather than fake
+it. Hallie's call: don't patch cosmetically — **make the fix the next sprint.**
+
+**Rerack (in-paradigm):** minted `sprint-now-reads-as-now`, chained `--prehends-->
+sprint-graph-reads-true` (**the sprint society's FIRST real edge** — until now
+`nSocietyEdges: 0`), set it current, promoted the floor-remainder
+(`rem-sprint-view-seats-current-at`) into `story-sprint-view-seats-current-at` (kind=story:
+new clarity, not a bug), planned it onto the new sprint. THEN built under it.
+
+**The pivot:** anchor on CURRENT, not created-order — every live un-perished sprint that
+isn't current is *planned-toward-but-unreached* = future = ABOVE. Current pulled to the
+bottom of the live stack; a **NOW-line** horizon drawn beneath it; an empty **past-void**
+("no sprint has perished yet — the past is empty") below that, so now pivots to the
+visual middle even with nothing behind it. Verified: `curTop < nowTop < voidTop`.
+
+**Hit recorded:** `hit-sprint-view-lands-vertical-bands` confirms the story landed —
+joy logged for its own sake, the loop closed in its own terms.
+
+**Serves:** story-sprint-view-seats-current-at, story-sprint-view-legible,
+sublime-perfect-penelope. (`legible = testable` honored: drove + inspected via JS
+coordinates, never trusted the eye.)
+
+[CORRECTION, recorded r30:] "the society's FIRST real edge / nSocietyEdges:0" above was
+wrong — the LIST view's `/sprints` payload carried no prehension edges, so my inline check
+saw zero. The society in fact already held 15 sprint→sprint `prehends` edges (visible once
+r30 read `/prehensions`). The miss: I judged the society empty from a view that didn't
+carry the edges, not from the graph. Left here as salt — a recorded misread, not edited away.
+
+## r30 — the gravity field IS the society: sprint-stratified layout + re-seriation (2026-06-02)
+
+Hallie, on seeing the list-view Sprints: *"OH I WAS imaging the GRAPH ITSELF was organized
+by sprint-ish."* Then precisely: *"Later sprints are above their versions are above the
+user stories and features that correspond … are prehended into them … are above the
+previous sprint and all its."* — not a new screen; a RELAYOUT of the gravity field.
+
+**The new field layout (`sprintStratifiedLayout`, REPLACES `dependencyLayout`):** the
+vertical axis IS the sprint society + the lure-cascade depth, unified. Top→bottom:
+✦ Event Horizon · sublimes → [latest sprint stratum] … [earliest] → ◇ hamartia/remainders
+(past actual events, the origins everything grounds on). Within a stratum, a node's depth =
+its **prehension HOP-DISTANCE from the owning sprint** (BFS from each sprint along its
+edges). So sprint→version→story→feature ordering EMERGES from live edges — handling
+Hallie's cases (multi-version sprints, version-less stories, unassigned stories) without a
+hardcoded ladder. Endpoints (Hallie): horizon/sublimes float above the topmost sprint;
+hamartia sinks below the earliest.
+
+**TIME is not a thing — SERIALITY is** (Hallie, mid-build, naming a substance-smell I'd
+leaked): I'd tie-broken stratum order by `created_at` (the API list index). Cut it. Strata
+order from the SOCIETY's arrow of seriality ONLY: each sprint `prehends` its predecessor;
+seriality-depth (predecessors-behind-it) = position on the arrow; deeper = later = higher.
+Unseriated sprints are genuinely unplaced (depth 0), not slotted by any clock. No timestamp
+anywhere in the layout.
+
+**Re-seriation (the fix was in the DATA, not the renderer):** the deposited chain was
+stale — it made haze (New Jersey) the deepest, sorting it above the current sprint, and
+left two tangled lineages + salted orphans. Hallie's call: re-lay the edges. Dissolved all
+15 stale sprint→sprint `prehends` edges, inserted ONE corrected arrow of seriality covering
+all 18 sprints (haze NJ→CT→some-future at the head/top, then now-reads-as-now, then
+graph-reads-true and the worked past trailing down through the salted sprints to w23). Done
+in Postgres in one transaction (dogfooding — no edge-delete API exists; dissolution =
+`dissolved_at`, the §-faithful way; `ON CONFLICT … DO UPDATE SET dissolved_at=NULL` revives
+a returning triple). Verified by coordinates: horizon(50) → NJ/CT/some-future →
+now-reads-as-now(532) → graph-reads-true(732) → … → remainders(floor).
+
+## r31 — projections render with FUZZ: fidelity = how-actual (2026-06-02)
+
+Hallie: *"Ideally our projections can start to be different levels of 'Fuzz'."* A
+projection's render FIDELITY = how actual/grounded it is. Crisp = near-actual; haze =
+speculative. The apophatic horizon rendered honestly — you literally can't see the far
+projections clearly because they aren't clear yet.
+
+**`fuzzOf(p)` ∈ [0,1], from what the graph ALREADY holds** (Hallie's pick: phase +
+grounding, no new data): phase sets the base (salt/locked 0 = crisp, fluid 0.4, volatile
+0.75); low prehension-density adds up to +0.24 (ungrounded = fuzzier); invalidated bucket
++0.15 (leaning on dissolved ground = less real). Lures (horizon/sublimes) stay fuzz 0 —
+they recede in POSITION, not focus; the green light is sharp. Mapped to CSS
+`blur(fuzz*2.4px)` + `opacity(1 - fuzz*0.55)`; **hover restores full focus** (you can
+always look closer at a speculative thing). `data-fuzz` attr makes it testable.
+Verified: salt 0–0.16 (no blur), fluid 0.48–0.64 (~1.15px), volatile 0.83–1.0 (~2px+fade),
+11 distinct levels (grounding modulates within phase).
+
+**Hit:** `hit-gravity-field-re-laid-as`.
+
+**▶ NEXT LURE (Hallie, teed up):** the FORK primitive — *"we can deal with multiple
+possible future fork projections, conflicting realities projections, and plan for — a
+stable plan for multiple eventualities."* Forks NEED fuzz (a fork without fuzz is a
+contradiction; with fuzz it's a held uncertainty). A projection forks into ≥2
+mutually-exclusive futures (rendered soft/hedged); the plan that survives ALL forks renders
+as the crisp through-line. Planning-under-uncertainty in the ontology itself, no `is`.
+Its own rotation, by Hallie's sequencing call ("commit now, then forks").
+
+**Serves:** story-sprint-view-legible, sublime-perfect-penelope, the apophatic-horizon
+principle. (`legible = testable` honored throughout: every claim checked by coordinate/attr,
+never by eye.)
