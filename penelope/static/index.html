@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — the plan that cannot lie</title>
-  <link rel="stylesheet" href="/static/penelope.css" />
+  <link rel="stylesheet" href="/static/penelope.css?v=8" />
 </head>
 <body>
   <div class="topbar">
@@ -22,11 +22,24 @@
   <!-- the signature view: same data as gravity -->
   <svg id="field"></svg>
 
+  <!-- "see this as graph" modal: focused prehension graph around one card -->
+  <div id="focus-modal">
+    <div class="focus-panel">
+      <div class="focus-head">
+        <span id="focus-title">focus</span>
+        <button class="close" id="focus-close">×</button>
+      </div>
+      <svg id="focus-svg"></svg>
+      <div class="focus-hint">grounds 2 hops up · actual commit-events below · click a card to re-center</div>
+    </div>
+  </div>
+
   <!-- detail drawer -->
   <aside id="drawer">
     <button class="close" id="drawer-close">×</button>
     <h3 id="d-title">—</h3>
     <div class="slug" id="d-slug"></div>
+    <button id="d-see-graph" class="see-graph-btn">⊹ See as graph</button>
     <div class="section">
       <h4>Phase &amp; inertia</h4>
       <div id="d-inertia"></div>
@@ -42,6 +55,6 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js"></script>
+  <script src="/static/penelope.js?v=8"></script>
 </body>
 </html>

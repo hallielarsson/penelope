@@ -1,0 +1,116 @@
+"""Focused graph around one card — "see this as graph" (r7).
+
+A card centered, with:
+  - UP, 2 hops: what it prehends, and what those prehend (its grounds — the
+    things it leans on toward satisfaction).
+  - DOWN, to the actual events: the commit-perishings that served this card
+    (§5 — a commit IS an actual event/occasion; git history ⇄ graph are one
+    record). These are drawn as event-nodes carrying their remainder text.
+
+So the focus view unifies the prehension graph and the perishing record in one
+picture: where a card came FROM (commits below) and what it leans ON (grounds
+above). Click any neighbor to re-center — the graph is walkable.
+
+Pure read. No `is`.
+"""
+from __future__ import annotations
+
+import psycopg
+
+
+def _up_grounds(conn: psycopg.Connection, slug: str, hops: int = 2) -> tuple[list[dict], list[dict]]:
+    """Walk UP `hops` levels of what `slug` (transitively) prehends. Returns
+    (nodes, edges) where edges are {source, predicate, target} prehensions.
+    Live prehensions only; cycle-safe within the bounded hop count."""
+    node_slugs: set[str] = set()
+    edges: list[dict] = []
+    frontier = {slug}
+    with conn.cursor() as cur:
+        for _ in range(hops):
+            if not frontier:
+                break
+            cur.execute(
+                "SELECT subject, predicate, object FROM live_prehension WHERE subject = ANY(%s)",
+                (list(frontier),),
+            )
+            nxt: set[str] = set()
+            for subj, pred, obj in cur.fetchall():
+                edges.append({"source": subj, "predicate": pred, "target": obj})
+                if obj not in node_slugs and obj != slug:
+                    nxt.add(obj)
+                node_slugs.add(obj)
+            frontier = nxt
+        # hydrate the ground nodes
+        nodes: list[dict] = []
+        if node_slugs:
+            cur.execute(
+                """
+                SELECT p.slug, p.content, p.kind, p.phase,
+                       COALESCE(d.density, 0) AS density
+                  FROM proposition p
+                  LEFT JOIN prehension_density d ON d.slug = p.slug
+                 WHERE p.slug = ANY(%s)
+                """,
+                (list(node_slugs),),
+            )
+            cols = [c.name for c in cur.description]
+            nodes = [dict(zip(cols, r)) for r in cur.fetchall()]
+    return nodes, edges
+
+
+def _down_events(conn: psycopg.Connection, slug: str) -> tuple[list[dict], list[dict]]:
+    """The actual events below the card: commits that perished serving it (§5).
+    Returns (event_nodes, edges) where each event-node is a commit and the edge
+    is the card --perished-from--> commit lineage."""
+    events: list[dict] = []
+    edges: list[dict] = []
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT commit_sha, rotation_tag, remainder, locus, perished_at
+              FROM perishing
+             WHERE serves_slug = %s
+             ORDER BY perished_at DESC
+            """,
+            (slug,),
+        )
+        for sha, tag, remainder, locus, perished_at in cur.fetchall():
+            ev_id = f"commit:{sha[:8]}"
+            events.append({
+                "id": ev_id, "commit_sha": sha, "rotation_tag": tag,
+                "remainder": remainder, "locus": locus,
+                "perished_at": perished_at.isoformat() if perished_at else None,
+            })
+            edges.append({"source": slug, "predicate": "perished-from", "target": ev_id})
+    return events, edges
+
+
+def focus(conn: psycopg.Connection, slug: str, *, up_hops: int = 2) -> dict:
+    """The focused graph around `slug`: itself centered, grounds 2 hops up, actual
+    commit-events down. Raises KeyError if the slug isn't a proposition."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT p.slug, p.content, p.kind, p.phase,
+                   COALESCE(d.density, 0) AS density
+              FROM proposition p
+              LEFT JOIN prehension_density d ON d.slug = p.slug
+             WHERE p.slug = %s
+            """,
+            (slug,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise KeyError(f"no proposition: {slug}")
+        cols = [c.name for c in cur.description]
+        center = dict(zip(cols, row))
+
+    grounds, up_edges = _up_grounds(conn, slug, hops=up_hops)
+    events, down_edges = _down_events(conn, slug)
+
+    return {
+        "center": center,
+        "grounds": grounds,      # proposition nodes, up to 2 hops up
+        "events": events,        # commit-perishing event-nodes, down
+        "edges": up_edges + down_edges,
+    }

@@ -94,13 +94,35 @@ function renderLanes() {
     return cardEl(s, diss ? `<span class="dissolved">leaned on ✕ ${diss}</span>` : "");
   }));
 
-  // the raw-remainder lane, with a composer to drop "this doesn't work right"
+  // the raw-remainder lane: a composer to record "this doesn't work right", and
+  // per-remainder carry-forward actions so a miss isn't forgotten (remainder #2/#3).
   const remLane = laneEl("remainder", "Remainders (raw misses)", STATE.remainders,
     rem => {
       const el = document.createElement("div");
       el.className = "card";
+      const tier = rem.backlog ? `<div class="backlog-tag backlog-${rem.backlog}"></div>` : "";
       el.innerHTML = `<div class="title">${escapeHtml(rem.content)}</div>`
-        + `<div class="meta"><span>${rem.reported_by || "anon"}</span></div>`;
+        + tier
+        + `<div class="meta"><span>${rem.reported_by || "anon"}</span></div>`
+        + `<div class="rem-actions">`
+        +   `<button class="promote">Promote → bugfix</button>`
+        +   `<button class="defer">Defer → New Jersey</button>`
+        + `</div>`;
+      el.querySelector(".promote").onclick = async (e) => {
+        e.stopPropagation();
+        await api(`/remainders/${rem.slug}/promote`, {
+          method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+        });
+        load();
+      };
+      el.querySelector(".defer").onclick = async (e) => {
+        e.stopPropagation();
+        await api(`/remainders/${rem.slug}/defer`, {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ tier: "elder", snooze_days: 14 }),
+        });
+        load();
+      };
       return el;
     });
   remLane.querySelector(".cards").appendChild(composer());
@@ -110,7 +132,8 @@ function renderLanes() {
 function composer() {
   const wrap = document.createElement("div");
   wrap.className = "composer";
-  wrap.innerHTML = `<textarea placeholder="this doesn't work right…"></textarea><button>Drop remainder</button>`;
+  // "Drop remainder" read as discard (remainder #3). It RECORDS the miss.
+  wrap.innerHTML = `<textarea placeholder="this doesn't work right…"></textarea><button>Record this miss</button>`;
   const ta = wrap.querySelector("textarea");
   wrap.querySelector("button").onclick = async () => {
     const content = ta.value.trim();
@@ -141,40 +164,49 @@ function renderField() {
   (r.concrescing || []).forEach(s => bucketOf[s.slug] = "concresce");
   (r.invalidated || []).forEach(s => bucketOf[s.slug] = "invalid");
 
+  const isHorizon = p => p.kind === "sublime";
   const nodes = Object.values(STATE.props).map(p => ({
     slug: p.slug, content: p.content, phase: p.phase, kind: p.kind,
-    mass: (p.prehension_density ?? 0) + 1,
+    mass: isHorizon(p) ? Infinity : (p.prehension_density ?? 0) + 1,   // horizon = ∞ mass
+    horizon: isHorizon(p),
     bucket: bucketOf[p.slug],
-    w: CARD_W, h: cardHeight((p.prehension_density ?? 0) + 1),
+    w: isHorizon(p) ? 280 : CARD_W,
+    h: isHorizon(p) ? 34 : cardHeight((p.prehension_density ?? 0) + 1),
   }));
   const byslug = Object.fromEntries(nodes.map(n => [n.slug, n]));
   const links = (STATE.prehensions || [])
     .filter(e => byslug[e.subject] && byslug[e.object])
     .map(e => ({ source: e.subject, target: e.object, predicate: e.predicate }));
 
-  const maxMass = Math.max(1, ...nodes.map(n => n.mass));
+  // pin the Event Horizon to the top edge, out of the gravity center (remainder #4).
+  nodes.filter(n => n.horizon).forEach(n => { n.fx = W / 2; n.fy = 26; });
+
+  const finite = nodes.filter(n => isFinite(n.mass));
+  const maxMass = Math.max(1, ...finite.map(n => n.mass));
   const sim = d3.forceSimulation(nodes)
     .force("link", d3.forceLink(links).id(d => d.slug).distance(170).strength(0.4))
     .force("charge", d3.forceManyBody().strength(-900))      // boxes are big; push apart hard
     .force("center", d3.forceCenter(W / 2, H / 2))
-    .force("x", d3.forceX(W / 2).strength(0.05))
-    .force("y", d3.forceY(d =>                                // heavier = lower (gravity)
-        H * 0.22 + (d.mass / maxMass) * H * 0.55).strength(0.16))
+    .force("x", d3.forceX(W / 2).strength(d => d.horizon ? 0 : 0.05))
+    .force("y", d3.forceY(d => d.horizon ? 26                // horizon hangs at the top
+        : H * 0.30 + (d.mass / maxMass) * H * 0.5)           // others: heavier = lower (gravity)
+      .strength(d => d.horizon ? 1 : 0.16))
     .force("collide", d3.forceCollide(d => Math.hypot(d.w, d.h) / 2 + 14))
     .alpha(1).alphaDecay(0.018);
 
-  // arrowhead marker (UML association direction: subject → object)
+  // The arrow of CAUSALITY. The arc runs subject → object (prehender → prehended),
+  // but the ARROWHEAD points back at the SUBJECT — the direction of ABSORPTION:
+  // the prehended datum flows INTO the occasion that gathers it (Whitehead). So a
+  // person reads "this flows into that" — the `--<` shape. marker-START, not -end.
   const defs = svg.append("defs");
-  defs.append("marker").attr("id", "arrow").attr("viewBox", "0 -5 10 10")
-    .attr("refX", 9).attr("refY", 0).attr("markerWidth", 6).attr("markerHeight", 6)
-    .attr("orient", "auto").append("path").attr("d", "M0,-5L10,0L0,5").attr("fill", "rgba(255,255,255,.55)");
+  appendAbsorptionMarker(defs, "arrowAbsorb", "rgba(255,255,255,.7)");
 
   const g = svg.append("g");
 
   const link = g.append("g").selectAll("g.link").data(links).join("g").attr("class", "link");
   link.append("line")
     .attr("stroke", "rgba(255,255,255,.45)").attr("stroke-width", 1.5)
-    .attr("marker-end", "url(#arrow)");
+    .attr("marker-start", "url(#arrowAbsorb)");   // head at the subject = absorbs into
   link.append("text").attr("class", "edge-label")
     .attr("fill", "rgba(255,255,255,.8)").attr("font-size", 9).attr("text-anchor", "middle")
     .text(d => d.predicate);
@@ -190,6 +222,10 @@ function renderField() {
       .on("end", (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
 
   node.html(d => {
+    if (d.horizon) {
+      return `<div class="fld-horizon">Event Horizon
+        <span class="sub">the bounds of the known · ∞ mass · the lure, never reached</span></div>`;
+    }
     const cls = d.bucket === "doable" ? "fld-doable" : d.bucket === "invalid" ? "fld-invalid" : "";
     return `<div class="fld-card ${cls}" data-phase="${d.phase}">
         <div class="fld-kind">${d.kind || "proposition"}</div>
@@ -201,12 +237,120 @@ function renderField() {
   sim.on("tick", () => {
     const cx = d => Math.max(d.w / 2, Math.min(W - d.w / 2, d.x));
     const cy = d => Math.max(d.h / 2, Math.min(H - d.h / 2, d.y));
-    link.select("line")
-      .attr("x1", d => cx(d.source)).attr("y1", d => cy(d.source))
-      .attr("x2", d => cx(d.target)).attr("y2", d => cy(d.target));
-    link.select("text")
-      .attr("x", d => (cx(d.source) + cx(d.target)) / 2)
-      .attr("y", d => (cy(d.source) + cy(d.target)) / 2 - 3);
+    link.each(function (d) {
+      // clip the segment to each box's edge so the arrowhead sits in OPEN SPACE
+      // beside the card, not hidden under it (Hallie: "arrowheads hidden by cards").
+      const [sx, sy] = clipToBox(d.source, cx, cy, d.target);
+      const [tx, ty] = clipToBox(d.target, cx, cy, d.source);
+      const sel = d3.select(this);
+      sel.select("line").attr("x1", sx).attr("y1", sy).attr("x2", tx).attr("y2", ty);
+      sel.select("text").attr("x", (sx + tx) / 2).attr("y", (sy + ty) / 2 - 3);
+    });
+    node.attr("x", d => cx(d) - d.w / 2).attr("y", d => cy(d) - d.h / 2);
+  });
+}
+
+// the absorption arrowhead: a filled head used as marker-START, so it points back
+// at the subject (prehender) — "absorbs into". Reused by both field and focus.
+function appendAbsorptionMarker(defs, id, fill) {
+  defs.append("marker").attr("id", id).attr("viewBox", "0 -5 10 10")
+    .attr("refX", 1).attr("refY", 0).attr("markerWidth", 7).attr("markerHeight", 7)
+    .attr("orient", "auto-start-reverse")
+    .append("path").attr("d", "M10,-5L0,0L10,5").attr("fill", fill);
+}
+
+// clip the line from node `n` toward `toward` to n's box edge (a small gap), so
+// the arrowhead lands beside the card rather than under it.
+function clipToBox(n, cx, cy, toward) {
+  const nx = cx(n), ny = cy(n), tx = cx(toward), ty = cy(toward);
+  const dx = tx - nx, dy = ty - ny;
+  if (dx === 0 && dy === 0) return [nx, ny];
+  const halfW = n.w / 2 + 6, halfH = n.h / 2 + 6;   // box half-extents + gap
+  // scale to the box boundary along the line direction
+  const scale = Math.min(
+    dx !== 0 ? halfW / Math.abs(dx) : Infinity,
+    dy !== 0 ? halfH / Math.abs(dy) : Infinity
+  );
+  return [nx + dx * scale, ny + dy * scale];
+}
+
+// ── "see this as graph" — focused graph: card centered, grounds 2 hops UP,
+//    actual commit-events DOWN. Click a card to re-center; the graph is walkable.
+let FOCUS_SLUG = null;
+async function renderFocus(slug) {
+  FOCUS_SLUG = slug;
+  const modal = document.getElementById("focus-modal");
+  modal.classList.add("open");
+  document.getElementById("focus-title").textContent = `focus: ${slug}`;
+  const data = await api(`/focus/${slug}`).catch(() => null);
+  const svg = d3.select("#focus-svg");
+  svg.selectAll("*").remove();
+  if (!data) return;
+  const W = svg.node().clientWidth, H = svg.node().clientHeight;
+
+  // build node set: center + grounds (up) + commit-events (down)
+  const center = { ...data.center, id: data.center.slug, role: "center", w: 180, h: 52 };
+  const grounds = data.grounds.map(g => ({ ...g, id: g.slug, role: "ground", w: 168, h: 46 }));
+  const events = data.events.map(e => ({ ...e, role: "event", w: 168, h: 50 }));
+  const nodes = [center, ...grounds, ...events];
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const links = data.edges.filter(e => byId[e.source] && byId[e.target])
+    .map(e => ({ source: e.source, target: e.target, predicate: e.predicate }));
+
+  // grounds float UP (toward top), events sink DOWN (toward bottom), center mid.
+  const yFor = d => d.role === "ground" ? H * 0.22 : d.role === "event" ? H * 0.80 : H * 0.5;
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d => d.id).distance(130).strength(0.5))
+    .force("charge", d3.forceManyBody().strength(-700))
+    .force("x", d3.forceX(W / 2).strength(0.08))
+    .force("y", d3.forceY(yFor).strength(0.5))
+    .force("collide", d3.forceCollide(d => Math.hypot(d.w, d.h) / 2 + 12))
+    .alpha(1).alphaDecay(0.03);
+
+  const defs = svg.append("defs");
+  appendAbsorptionMarker(defs, "fAbsorb", "rgba(255,255,255,.75)");
+
+  const g = svg.append("g");
+  const link = g.append("g").selectAll("g.link").data(links).join("g");
+  // arrow of causality / absorption: for `prehends`, the head sits at the SUBJECT
+  // (the prehended flows INTO the prehender). For `perished-from` lineage, the head
+  // points from the commit-event UP into the card it served (the event gave rise to it).
+  link.append("line").attr("stroke", "rgba(255,255,255,.5)").attr("stroke-width", 1.5)
+    .attr("marker-start", d => d.predicate === "perished-from" ? null : "url(#fAbsorb)")
+    .attr("marker-end", d => d.predicate === "perished-from" ? "url(#fAbsorb)" : null);
+  link.append("text").attr("class", "edge-label").attr("text-anchor", "middle")
+    .text(d => d.predicate);
+
+  const node = g.append("g").selectAll("foreignObject").data(nodes).join("foreignObject")
+    .attr("width", d => d.w).attr("height", d => d.h).style("overflow", "visible")
+    .style("cursor", d => d.role === "event" ? "default" : "pointer")
+    .on("click", (e, d) => { if (d.role !== "event") renderFocus(d.slug); });  // re-center on a card
+
+  node.html(d => {
+    if (d.role === "event") {
+      return `<div class="evt-node">
+          <div class="evt-sha">◆ ${(d.commit_sha || "").slice(0, 8)}</div>
+          <div class="evt-tag">${d.rotation_tag || "(untagged)"}</div>
+          ${d.remainder ? `<div class="evt-rem">remainder: ${escapeHtml(d.remainder.slice(0, 70))}</div>` : ""}
+        </div>`;
+    }
+    const ring = d.role === "center" ? "box-shadow:0 0 0 2px #fff,0 0 18px rgba(255,255,255,.5);" : "";
+    return `<div class="fld-card" data-phase="${d.phase}" style="${ring}">
+        <div class="fld-kind">${d.kind || "proposition"}</div>
+        <div class="fld-title">${escapeHtml((d.content || d.slug).slice(0, 56))}</div>
+      </div>`;
+  });
+
+  sim.on("tick", () => {
+    const cx = d => Math.max(d.w / 2, Math.min(W - d.w / 2, d.x));
+    const cy = d => Math.max(d.h / 2, Math.min(H - d.h / 2, d.y));
+    link.each(function (d) {
+      const [sx, sy] = clipToBox(d.source, cx, cy, d.target);
+      const [tx, ty] = clipToBox(d.target, cx, cy, d.source);
+      const sel = d3.select(this);
+      sel.select("line").attr("x1", sx).attr("y1", sy).attr("x2", tx).attr("y2", ty);
+      sel.select("text").attr("x", (sx + tx) / 2).attr("y", (sy + ty) / 2 - 3);
+    });
     node.attr("x", d => cx(d) - d.w / 2).attr("y", d => cy(d) - d.h / 2);
   });
 }
@@ -262,5 +406,16 @@ document.getElementById("view-field").onclick = (e) => {
 };
 document.getElementById("refresh").onclick = load;
 document.getElementById("drawer-close").onclick = () => document.getElementById("drawer").classList.remove("open");
+
+// "See as graph" — focus on the card the drawer is showing
+document.getElementById("d-see-graph").onclick = () => {
+  const slug = document.getElementById("d-slug").textContent;
+  if (slug) renderFocus(slug);
+};
+document.getElementById("focus-close").onclick = () =>
+  document.getElementById("focus-modal").classList.remove("open");
+document.getElementById("focus-modal").onclick = (e) => {  // click backdrop to close
+  if (e.target.id === "focus-modal") e.currentTarget.classList.remove("open");
+};
 
 load();

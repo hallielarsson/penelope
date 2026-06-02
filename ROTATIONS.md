@@ -303,3 +303,62 @@ primitive (Hallie holds the lure — the one act the AI can't do) OR wiring the 
 remainder → user-story/bugfix *prehension* edge so resolving a remainder shows up
 in the graph, not just a column. Also still open: `docker compose up` unverified
 (no Docker here), MCP surface, the skill, `pulse` on a tick.
+
+## r7 — "see this as graph" + carry-forward + the arrow of causality (2026-06-02)
+
+Hallie kept building WITH the tool — and dropped four reframes THROUGH it (raw
+remainders in the UI: the tool caught its own spec). r7 is dense.
+
+**Did:**
+- **"See this as graph"** (`penelope/focus.py`, `GET /focus/{slug}`, modal in the
+  web view): a focused graph around one card — itself centered, **grounds 2 hops
+  UP** (what it prehends, transitively), and the **actual commit-events DOWN** (§5:
+  a commit IS an actual event; drawn with their remainder text). Click a card to
+  re-center — walkable. Git history ⇄ graph in one picture.
+- **The arrow of CAUSALITY** (Hallie's distinction): the arc runs prehender→prehended
+  (subject→object), but the **arrowhead points back at the SUBJECT** — the direction
+  of *absorption* (the prehended datum flows INTO the occasion that gathers it,
+  Whitehead). The `--<` shape. Also: lines now CLIP to each box edge so the
+  arrowhead sits in open space beside the card, not hidden under it (Hallie:
+  "arrowheads hidden by the cards").
+- **Carry-forward for remainders** (remainder #2 — "too easy to forget; prehend it
+  into a future sprint"): **Promote → bugfix** (`promote()`: creates a bugfix
+  user-story, records `bugfix --prehends--> remainder`, rests the remainder — the
+  §5.2 'divides into' path, one click) and **Defer → New Jersey** (`defer()` to a
+  backlog tier).
+- **Two-tier backlog** (Hallie's sprint vocabulary): **Connecticut** (younger/near,
+  surfaced) and **New Jersey** (elder, the unseen future — deferred, hidden until
+  snoozed long enough). `tick()` is the time mechanism — elder items past their
+  `surface_at` kick back to Connecticut. Schema: `remainder.backlog`/`surface_at`
+  (idempotent migration), `surfaced_remainders` view. `POST /tick`.
+- **The Event Horizon** (remainder #4 — "the Sublime is in the middle, weird;
+  rename it, ∞ mass, out of the way"): the sublime node renders as a glowing bar
+  pinned at the TOP edge of the field, ∞ mass, out of the gravity center. Named
+  **"Event Horizon"** (ties to the §10 Hawking-radiation metaphor — the boundary
+  the new-knowns radiate off of). The `the-sublime` content/slug can be retitled
+  later; the field already renders it as the horizon.
+- **The composer button** "Drop remainder" → **"Record this miss"** (remainder #3 —
+  "Drop" read like discard; it records).
+- Static assets cache-busted (`?v=8`) — a real dev-loop fix; the browser had been
+  serving stale JS/CSS.
+
+**Verified BY EYE (browser, real Postgres, no console errors):** the gravity field
+with the Event Horizon bar at top + UML card-boxes + `prehends` labels; the "See as
+graph" focus modal (2-hops-up grounds → Sublime via held-alive-by, causal
+arrowheads in open space); Promote→bugfix end-to-end ("Fix the promote test" story
+appeared in Concrescing); the Connecticut/New Jersey tags; the renamed composer.
+Backend cycles (promote/defer/tick/focus) verified against Postgres before the UI.
+
+**Remainder of r7 (logged):** the focus-modal layout is functional but a touch
+cramped (grounds cluster near the center); and a card with NO commit-events shows
+an empty "below" half (correct, but a first-time viewer might expect events). Minor
+— re-aim if it bothers the eye. Not blocking.
+
+**Serves:** story-gravity-answers, story-nontechnical-user, story-watch-rerack,
+  the raw-remainder primitive, best-possible-penelope-version, story-penelope-builds-penelope.
+
+**Heaviest do-able-now for r8:** the human-only `lock`/`unlock` primitive (Hallie
+holds the lure — the one act the AI can't do; the salt boundary). Then `pulse` on a
+real tick (so New Jersey actually kicks back over wall-clock time, not just manual
+`/tick`), the MCP surface, the skill. Still unverified: `docker compose up` (no
+Docker here).

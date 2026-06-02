@@ -150,10 +150,40 @@ CREATE TABLE IF NOT EXISTS remainder (
     -- where it went once theorized: the slug it was prehended into (a user-story
     -- or bugfix proposition). NULL while still raw/un-rested.
     resolved_into TEXT REFERENCES proposition(slug),
-    resolved_at   TIMESTAMPTZ
+    resolved_at   TIMESTAMPTZ,
+    -- the two-tier backlog (Hallie's sprint vocabulary). A remainder you don't
+    -- want to lose but don't want to SEE now goes to 'elder' ("New Jersey", the
+    -- unseen future). When it has been snoozed past `surface_at`, a pulse/tick
+    -- kicks it back to 'younger' (the seen/near backlog) so it resurfaces.
+    --   NULL backlog  = on the board now (raw, in your face)
+    --   'younger'     = near backlog, seen
+    --   'elder'       = deep storage, unseen, has a surface_at
+    backlog       TEXT CHECK (backlog IN ('younger','elder')),
+    surface_at    TIMESTAMPTZ                    -- when the elder kicks it back to younger
 );
 
+-- carry the two-tier columns onto DBs created before r7 (idempotent).
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_name='remainder' AND column_name='backlog') THEN
+        ALTER TABLE remainder ADD COLUMN backlog TEXT CHECK (backlog IN ('younger','elder'));
+        ALTER TABLE remainder ADD COLUMN surface_at TIMESTAMPTZ;
+    END IF;
+END $$;
+
 CREATE INDEX IF NOT EXISTS idx_remainder_open ON remainder(reported_at) WHERE resolved_into IS NULL;
+CREATE INDEX IF NOT EXISTS idx_remainder_elder ON remainder(surface_at) WHERE backlog = 'elder' AND resolved_into IS NULL;
+
+-- surfaced_remainders: the misses you should SEE right now — open, and either on
+-- the board (no backlog) or in the younger backlog. Elder ones are hidden until
+-- their surface_at passes (a tick promotes them — see remainders.tick()).
+CREATE OR REPLACE VIEW surfaced_remainders AS
+    SELECT slug, content, reported_by, reported_at, backlog
+      FROM remainder
+     WHERE resolved_into IS NULL
+       AND (backlog IS NULL OR backlog = 'younger')
+     ORDER BY reported_at;
 
 -- open_remainders: the raw misses still un-rested — grief in the plan, rendered.
 CREATE OR REPLACE VIEW open_remainders AS

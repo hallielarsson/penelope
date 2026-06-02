@@ -140,7 +140,7 @@ html, body {
   box-shadow: 0 1px 0 rgba(9,30,66,.25), 0 0 0 1px rgba(255,139,0,.2);
 }
 
-/* the "drop a remainder" composer at the bottom of the remainder lane */
+/* the remainder composer at the bottom of the remainder lane */
 .composer { padding: 4px 2px 2px; }
 .composer textarea {
   width: 100%; border: none; border-radius: 6px; resize: vertical;
@@ -152,6 +152,22 @@ html, body {
   background: var(--remainder); color: #fff; font-weight: 600;
   padding: 6px 12px; font-size: 13px;
 }
+
+/* per-remainder carry-forward actions (promote / defer) — remainder #2 & #3:
+   the button no longer reads as "discard"; it records, and these carry it forward */
+.rem-actions { display: flex; gap: 6px; margin-top: 7px; }
+.rem-actions button {
+  border: none; border-radius: 3px; cursor: pointer; font-size: 11px;
+  padding: 3px 8px; font-weight: 600;
+}
+.rem-actions .promote { background: var(--phase-salt); color: #fff; }
+.rem-actions .defer   { background: rgba(9,30,66,.1); color: var(--ink); }
+.rem-actions .defer:hover { background: rgba(9,30,66,.18); }
+.card .backlog-tag {
+  font-size: 10px; font-style: italic; color: var(--ink-soft);
+}
+.card .backlog-elder::before  { content: "🌙 New Jersey (deferred) · "; }
+.card .backlog-younger::before { content: "↩ Connecticut (near) · "; }
 
 /* ── gravity field (the signature view) — nodes are Trello/UML card boxes ── */
 #field { width: 100%; height: calc(100% - 56px); display: none; }
@@ -196,3 +212,50 @@ body.field-mode #field { display: block; }
 #drawer .remainder-text { font-size: 12px; color: var(--invalid); white-space: pre-wrap; }
 #drawer .close { position: absolute; top: 12px; right: 14px; cursor: pointer; border: none; background: none; font-size: 20px; color: var(--ink-soft); }
 .empty { color: var(--ink-soft); font-size: 12px; padding: 8px 6px; font-style: italic; }
+
+.see-graph-btn {
+  margin-top: 10px; width: 100%; border: none; border-radius: 4px; cursor: pointer;
+  background: var(--board-bg-2); color: #fff; font-weight: 600; font-size: 13px; padding: 8px;
+}
+.see-graph-btn:hover { background: var(--board-bg); }
+
+/* ── "see this as graph" modal ───────────────────────────────────────────── */
+#focus-modal {
+  position: fixed; inset: 0; background: rgba(9,30,66,.55);
+  display: none; align-items: center; justify-content: center; z-index: 50;
+}
+#focus-modal.open { display: flex; }
+.focus-panel {
+  width: min(90vw, 1100px); height: min(85vh, 720px);
+  background: linear-gradient(135deg, var(--board-bg), var(--board-bg-2));
+  border-radius: 10px; box-shadow: 0 12px 40px rgba(9,30,66,.5);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.focus-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; color: #fff; font-weight: 600; background: rgba(0,0,0,.2);
+}
+.focus-head .close { border: none; background: none; color: #fff; font-size: 22px; cursor: pointer; }
+#focus-svg { flex: 1; width: 100%; }
+.focus-hint { padding: 8px 16px; color: rgba(255,255,255,.75); font-size: 11px; text-align: center; }
+#focus-svg .edge-label { fill: rgba(255,255,255,.8); font-size: 9px; font-style: italic; pointer-events: none; }
+
+/* commit-event nodes in the focus graph — the "actual events" below the card */
+.evt-node {
+  background: #172b4d; color: #fff; border-radius: 5px; padding: 5px 8px;
+  border-left: 4px solid var(--phase-salt); font-family: ui-monospace, monospace;
+}
+.evt-node .evt-sha { font-size: 11px; font-weight: 700; }
+.evt-node .evt-tag { font-size: 9px; color: #8fd19e; }
+.evt-node .evt-rem { font-size: 9px; color: #ff8b8b; font-family: inherit; margin-top: 2px; max-width: 150px; }
+
+/* ── the Event Horizon — the lure, ∞ mass, a bar across the TOP, out of the
+      gravity center (remainder #4). Renamed from "the Sublime". ──────────── */
+.fld-horizon {
+  background: linear-gradient(90deg, rgba(195,119,224,.25), rgba(195,119,224,.55), rgba(195,119,224,.25));
+  border: 1px solid rgba(195,119,224,.7);
+  border-radius: 4px; color: #fff; text-align: center;
+  padding: 4px 10px; font-weight: 700; letter-spacing: .4px;
+  box-shadow: 0 0 24px rgba(195,119,224,.5);
+}
+.fld-horizon .sub { display: block; font-size: 9px; font-weight: 400; opacity: .85; }

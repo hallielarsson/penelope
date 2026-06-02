@@ -58,27 +58,41 @@ def drop(conn: psycopg.Connection, content: str, reported_by: str | None = None)
     return slug
 
 
-def list_all(conn: psycopg.Connection, include_resolved: bool = False) -> list[dict]:
-    """The remainders. Open ones first (the grief still un-rested); resolved ones
-    only when asked, showing what divided into each."""
+def list_all(conn: psycopg.Connection, include_resolved: bool = False,
+             surfaced_only: bool = False) -> list[dict]:
+    """The remainders, with their backlog tier.
+    - default: every OPEN remainder (on-board + younger + elder).
+    - surfaced_only: only the ones you should SEE now (on-board + younger; the
+      elder/'New Jersey' ones are hidden until a tick kicks them back).
+    - include_resolved: also the rested ones, showing what divided into each."""
     with conn.cursor() as cur:
         if include_resolved:
             cur.execute(
                 """
                 SELECT slug, content, reported_by, reported_at,
-                       resolved_into, resolved_at
+                       resolved_into, resolved_at, backlog, surface_at
                   FROM remainder
                  ORDER BY (resolved_into IS NOT NULL), reported_at
+                """
+            )
+        elif surfaced_only:
+            cur.execute(
+                """
+                SELECT slug, content, reported_by, reported_at,
+                       NULL AS resolved_into, NULL AS resolved_at, backlog, surface_at
+                  FROM remainder
+                 WHERE resolved_into IS NULL AND (backlog IS NULL OR backlog = 'younger')
+                 ORDER BY reported_at
                 """
             )
         else:
             cur.execute(
                 """
                 SELECT slug, content, reported_by, reported_at,
-                       NULL AS resolved_into, NULL AS resolved_at
+                       NULL AS resolved_into, NULL AS resolved_at, backlog, surface_at
                   FROM remainder
                  WHERE resolved_into IS NULL
-                 ORDER BY reported_at
+                 ORDER BY (backlog = 'elder'), reported_at
                 """
             )
         cols = [c.name for c in cur.description]
@@ -102,3 +116,109 @@ def resolve(conn: psycopg.Connection, slug: str, into_slug: str) -> bool:
         affected = cur.rowcount
         conn.commit()
     return affected == 1
+
+
+def promote(conn: psycopg.Connection, slug: str, *,
+            title: str | None = None, reported_by: str | None = None) -> str | None:
+    """Promote a raw remainder into a tracked BUGFIX story — the §5.2 'divides into'
+    path, one click. Creates a user-story (the bugfix), records the prehension
+    `bugfix --prehends--> remainder-as-proposition`, and rests the remainder into
+    it. So the miss isn't forgotten: its child is now live in the lanes/rerack,
+    re-tested each rotation. Returns the new bugfix slug, or None if no open
+    remainder by that slug."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT content FROM remainder WHERE slug = %s AND resolved_into IS NULL",
+            (slug,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return None
+        content = row[0]
+        bugfix_slug = f"bugfix-{slug[4:]}" if slug.startswith("rem-") else f"bugfix-{slug}"
+        bugfix_slug = bugfix_slug[:60]
+        # the bugfix story (a tidy user-story). confidence low — it's just opened.
+        cur.execute(
+            """
+            INSERT INTO proposition (slug, content, kind, phase, confidence)
+            VALUES (%s, %s, 'user-story', 'volatile', 0.4)
+            ON CONFLICT (slug) DO NOTHING
+            """,
+            (bugfix_slug, title or f"Fix: {content}"),
+        )
+        # we also need the remainder to exist AS a proposition so the prehension is
+        # walkable in the graph (a remainder held open IS a proposition, §5.2).
+        cur.execute(
+            """
+            INSERT INTO proposition (slug, content, kind, phase, confidence)
+            VALUES (%s, %s, 'proposition', 'volatile', 0.3)
+            ON CONFLICT (slug) DO NOTHING
+            """,
+            (slug, content),
+        )
+        # bugfix --prehends--> the remainder (the bugfix gathers the miss into itself)
+        cur.execute(
+            """
+            INSERT INTO prehension (subject, predicate, object)
+            VALUES (%s, 'prehends', %s)
+            ON CONFLICT DO NOTHING
+            """,
+            (bugfix_slug, slug),
+        )
+        # rest the remainder into the bugfix
+        cur.execute(
+            "UPDATE remainder SET resolved_into = %s, resolved_at = now() WHERE slug = %s",
+            (bugfix_slug, slug),
+        )
+        conn.commit()
+    return bugfix_slug
+
+
+def defer(conn: psycopg.Connection, slug: str, *, tier: str, snooze_days: int = 14) -> bool:
+    """Send an open remainder to a backlog tier without authoring a story.
+    - tier='younger': the near/seen backlog (off the board, still in the list).
+    - tier='elder':  'New Jersey' / the unseen future — hidden, with a surface_at
+      `snooze_days` out. A tick() past that date kicks it back to 'younger'.
+    Returns False if there was no open remainder by that slug."""
+    if tier not in ("younger", "elder"):
+        raise ValueError(f"tier must be younger|elder, got {tier!r}")
+    with conn.cursor() as cur:
+        if tier == "elder":
+            cur.execute(
+                """
+                UPDATE remainder
+                   SET backlog = 'elder', surface_at = now() + (%s || ' days')::interval
+                 WHERE slug = %s AND resolved_into IS NULL
+                """,
+                (snooze_days, slug),
+            )
+        else:
+            cur.execute(
+                """
+                UPDATE remainder SET backlog = 'younger', surface_at = NULL
+                 WHERE slug = %s AND resolved_into IS NULL
+                """,
+                (slug,),
+            )
+        affected = cur.rowcount
+        conn.commit()
+    return affected == 1
+
+
+def tick(conn: psycopg.Connection) -> list[str]:
+    """The clock advances: any elder ('New Jersey') remainder whose surface_at has
+    passed is KICKED BACK to the younger backlog so it resurfaces for another look.
+    (The time mechanism behind 'snoozed long enough'. Meant to be called on a pulse
+    tick.) Returns the slugs that just kicked back."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE remainder
+               SET backlog = 'younger', surface_at = NULL
+             WHERE backlog = 'elder' AND resolved_into IS NULL AND surface_at <= now()
+            RETURNING slug
+            """
+        )
+        kicked = [r[0] for r in cur.fetchall()]
+        conn.commit()
+    return kicked

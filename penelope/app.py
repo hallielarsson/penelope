@@ -23,6 +23,7 @@ from . import inertia as inertia_engine
 from . import perishing as perishing_engine
 from . import rerack as rerack_engine
 from . import remainders as remainder_engine
+from . import focus as focus_engine
 
 _STATIC = pathlib.Path(__file__).resolve().parent / "static"
 
@@ -172,9 +173,18 @@ class ResolveIn(BaseModel):
     into_slug: str                     # the user-story / bugfix the remainder was divided into
 
 
+class PromoteIn(BaseModel):
+    title: str | None = None           # optional title for the bugfix story (defaults to "Fix: <content>")
+
+
+class DeferIn(BaseModel):
+    tier: str = "elder"                # 'elder' (New Jersey, unseen) | 'younger' (near backlog)
+    snooze_days: int = 14              # for elder: how long until it kicks back to younger
+
+
 @app.post("/remainders")
 def drop_remainder(body: RemainderIn) -> dict:
-    """Drop a raw 'this doesn't work right' into the graph. No story required —
+    """Record a raw 'this doesn't work right' into the graph. No story required —
     the structure grows toward it later. Returns the slug it landed under."""
     with db.connect() as conn:
         slug = remainder_engine.drop(conn, body.content, body.reported_by)
@@ -182,11 +192,14 @@ def drop_remainder(body: RemainderIn) -> dict:
 
 
 @app.get("/remainders")
-def list_remainders(include_resolved: bool = False) -> list[dict]:
+def list_remainders(include_resolved: bool = False, surfaced_only: bool = False) -> list[dict]:
     """The open remainders — raw misses still un-rested. Grief in the plan,
-    rendered, not hidden. (?include_resolved=true to see what divided into what.)"""
+    rendered, not hidden. Includes each one's backlog tier (younger/elder/none).
+    ?surfaced_only=true hides the elder ('New Jersey') ones until a tick surfaces
+    them; ?include_resolved=true also shows what divided into what."""
     with db.connect() as conn:
-        return remainder_engine.list_all(conn, include_resolved=include_resolved)
+        return remainder_engine.list_all(
+            conn, include_resolved=include_resolved, surfaced_only=surfaced_only)
 
 
 @app.post("/remainders/{slug}/resolve")
@@ -202,6 +215,58 @@ def resolve_remainder(slug: str, body: ResolveIn) -> dict:
         if not ok:
             raise HTTPException(404, f"no open remainder: {slug}")
     return {"slug": slug, "resolved_into": body.into_slug, "status": "rested"}
+
+
+@app.post("/remainders/{slug}/promote")
+def promote_remainder(slug: str, body: PromoteIn) -> dict:
+    """Promote a raw remainder into a tracked BUGFIX story (the §5.2 'divides into'
+    path, one click). Creates the bugfix, records bugfix --prehends--> remainder,
+    and rests the remainder — so the miss isn't forgotten; its child is now live in
+    the rerack. Returns the new bugfix slug."""
+    with db.connect() as conn:
+        bugfix = remainder_engine.promote(conn, slug, title=body.title)
+        if bugfix is None:
+            raise HTTPException(404, f"no open remainder: {slug}")
+    return {"slug": slug, "promoted_to": bugfix, "status": "rested"}
+
+
+@app.post("/remainders/{slug}/defer")
+def defer_remainder(slug: str, body: DeferIn) -> dict:
+    """Send a remainder to a backlog tier without authoring a story. 'elder' = the
+    unseen future ('New Jersey'), hidden until snoozed long enough then kicked back
+    to 'younger' (the near backlog) by a tick. So it isn't lost, just out of sight."""
+    try:
+        ok = False
+        with db.connect() as conn:
+            ok = remainder_engine.defer(conn, slug, tier=body.tier, snooze_days=body.snooze_days)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    if not ok:
+        raise HTTPException(404, f"no open remainder: {slug}")
+    return {"slug": slug, "backlog": body.tier, "status": "deferred"}
+
+
+@app.post("/tick")
+def tick() -> dict:
+    """Advance the clock: elder ('New Jersey') remainders snoozed long enough kick
+    back to the younger backlog to resurface. (The time mechanism; a pulse calls
+    this.) Returns the slugs that just surfaced."""
+    with db.connect() as conn:
+        kicked = remainder_engine.tick(conn)
+    return {"kicked_back": kicked, "count": len(kicked)}
+
+
+@app.get("/focus/{slug}")
+def focus(slug: str) -> dict:
+    """'See this as graph' — the focused prehension graph around one card: itself
+    centered, its grounds 2 hops UP (what it leans on), and the actual commit-events
+    DOWN (what perished toward it, with their remainders). Click a neighbor to
+    re-center. Git history ⇄ graph, in one picture."""
+    with db.connect() as conn:
+        try:
+            return focus_engine.focus(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no proposition: {slug}")
 
 
 # ── the read the human SEES (r6) ───────────────────────────────────────────
