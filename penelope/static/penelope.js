@@ -550,19 +550,30 @@ const EDGE = {
     defs.append("marker").attr("id", "edgeDot").attr("viewBox", "-5 -5 10 10")
       .attr("refX", 0).attr("refY", 0).attr("markerWidth", 5).attr("markerHeight", 5)
       .attr("orient", "auto").append("circle").attr("r", 3).attr("fill", "rgba(255,255,255,.7)");
-    // BACK-pointing triangle: tip at x=0 (back along the line, toward the source);
-    // refX=0 anchors that tip at the head end. So on the projection the head points
-    // BACK down the edge = the direction of the lure/movement (Hallie).
-    defs.append("marker").attr("id", "edgeTri").attr("viewBox", "0 -5 10 10")
-      .attr("refX", 0).attr("refY", 0).attr("markerWidth", 7).attr("markerHeight", 7)
-      .attr("orient", "auto").append("path").attr("d", "M10,-5L0,0L10,5").attr("fill", "rgba(255,255,255,.7)");
+    // THE HOOK (spicy, Hallie): a literal fishing hook at the object end — barb-point
+    // at x=0 pointing BACK toward the subject-lure, with a curved shank. The point is
+    // pushed further out from the card (refX negative) so the barb reads clearly. The
+    // dual-glyph still works without it, but the hook teaches the lure metaphor in the
+    // mark itself. orient=auto so it rides the line.
+    const hook = defs.append("marker").attr("id", "edgeTri").attr("viewBox", "-4 -7 22 16")
+      .attr("refX", -3).attr("refY", 0).attr("markerWidth", 16).attr("markerHeight", 12)
+      .attr("orient", "auto");
+    // barb (the triangle point, back-pointing)
+    hook.append("path").attr("d", "M9,-4L0,0L9,4").attr("fill", "rgba(255,255,255,.85)");
+    // curved shank trailing off the point (the hook's bend)
+    hook.append("path").attr("d", "M0,0 Q9,1 13,5 Q15,7 12,8")
+      .attr("fill", "none").attr("stroke", "rgba(255,255,255,.7)").attr("stroke-width", 1.4);
     return defs;
   },
-  // canonical flip: subject/object → drawn movement-direction. perished-from kept.
+  // THE FISHING-LURE model (Hallie): the luring entity (SUBJECT) casts a line toward
+  // the thing it lures (OBJECT). Line runs subject → object (the cast — NOT flipped).
+  // DOT at the subject (the caster/rod). TRIANGLE = the HOOK at the object end,
+  // pointing BACK toward the subject-lure (the barb). ●────◁
   flip(e) {
+    // keep subject→object as drawn; perished-from already flows commit→story.
     return e.predicate === "perished-from"
       ? { source: e.source, target: e.target, predicate: e.predicate }
-      : { source: e.object ?? e.target, target: e.subject ?? e.source, predicate: e.predicate };
+      : { source: e.subject ?? e.source, target: e.object ?? e.target, predicate: e.predicate };
   },
   draw(g, links) {
     const link = g.append("g").selectAll("g.link").data(links).join("g").attr("class", "link");

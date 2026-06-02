@@ -943,3 +943,24 @@ the r16/r17 drift pattern one level up (edges unified r18, layouts not). Port fo
 the shared layout to close it.
 
 **Serves:** story-sprint-view-legible, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r26 — the fishing-lure: arrow direction settled (+ the hook) (2026-06-02)
+
+Hallie smelled the prehension arrows still wrong (after ~6 flips across r16-r19). The
+metaphor that settled it: a FISHING LURE. The luring SUBJECT casts a line toward the
+OBJECT it lures; DOT at the caster (subject); the TRIANGLE is the HOOK at the object
+end, pointing BACK toward the lure (subject). ●────◁
+
+**Did:** EDGE.flip now draws subject→object (NOT inverted — the cast); dot at subject,
+back-pointing hook at object. Added a literal fishing-hook glyph (barb + curved shank,
+point pushed out — "spicy"). Verified BY COORDINATES via JS: the Event Horizon (object
+of lures-toward) is at the HOOK end with the hook pointing back at the story-caster —
+the opposite of the pre-fix dot-on-horizon. Reasoned + data-verified, not guessed.
+Two Event Horizons pinned top (the-sublime + sublime-least-code), society chains down,
+no console errors. Rested the arrow-opposite-lure remainder.
+
+**This closes the long arrow-direction saga** (r16 back-triangle, r17 A/B flip, r18
+unify, r19, r25 smell) — the fishing-lure is the stable mental model, and JS-coordinate
+verification (legible=testable) replaced guess-and-flip.
+
+**Serves:** story-sprint-view-legible, story-penelope-builds-penelope, best-possible-penelope-version.
