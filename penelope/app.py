@@ -28,6 +28,7 @@ from . import sprints as sprint_engine
 from . import assignment as assign_engine
 from . import hits as hit_engine
 from . import users as user_engine
+from . import retro as retro_engine
 
 _STATIC = pathlib.Path(__file__).resolve().parent / "static"
 
@@ -523,6 +524,28 @@ def record_hit(body: HitIn) -> dict:
         slug = hit_engine.record(conn, body.content,
                                  perceived_by=body.perceived_by, confirms=body.confirms)
     return {"slug": slug, "kind": "hit"}
+
+
+# ── retrospective interface (r14) ──────────────────────────────────────────
+@app.get("/retro")
+def retro_overview() -> list[dict]:
+    """One-line retro summary per sprint (stories / hits / open misses), newest
+    first — pick a sprint to review. The entry to Hallie's Sprint Retro Protocol."""
+    with db.connect() as conn:
+        return retro_engine.overview(conn)
+
+
+@app.get("/retro/{sprint_slug}")
+def retro_for_sprint(sprint_slug: str) -> dict:
+    """A sprint's retrospective ledger: what went well (Hits), what could have gone
+    better (open Remainders), and the work that perished (commits). A pure read of
+    accrued evidence for a stakes-having entity to review."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, sprint_slug)
+        except KeyError:
+            raise HTTPException(404, f"no sprint: {sprint_slug}")
+        return retro_engine.for_sprint(conn, sprint_slug)
 
 
 @app.get("/focus/{slug}")

@@ -606,3 +606,40 @@ fixity decision or when continuing would pile eye-unverified UI. The remainders 
 the signal, all in the tool, attributed, wired to their sprints.
 
 **Serves:** sprint-board-truth, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r14 — the retrospective interface + the subject/object correction (2026-06-02)
+
+Hallie back, driving. "Commit and push, we're doing it honestly; we need a
+retrospective interface for review." Pushed r6–r13 to origin (branch + 8 tags).
+
+**Did:**
+- **Retrospective interface** (`penelope/retro.py`, `GET /retro`, `GET /retro/{sprint}`):
+  a pure read over a sprint's accrued evidence, mapped onto Hallie's Sprint Retro
+  Protocol — Hits = "what went well", open Remainders = "what could have gone
+  better", commits = the work that perished. `overview()` gives per-sprint counts;
+  `for_sprint()` the full ledger. (UI surface left for Hallie's eye; backend verified.)
+- **BLOCKED-bug fix → subject/object correction** (Hallie caught it): promoted
+  stories were reading as "blocked" on the very remainder they prehend. First fix
+  (exclude remainder-targets) was right outcome, WRONG reason. Hallie corrected:
+  "remainders ARE salt... kindof... they are Objects... measurements/observations."
+  A remainder is an OBJECT — an objectively-immortal datum, salt-by-having-been-
+  OBSERVED (you can't un-observe an observation; §4's "being-tested is the fact"
+  generalized). So `_target_met` now returns true for kind='remainder': prehending
+  an observation is MET-by-being-already-real, never a blocker. The clean line:
+  OBSERVATIONS are salt (object-pole); CLAIMS are fluid (subject-pole, the live aim
+  a story waits on). (`remainder-is-an-object-salt`, `...because measurements`.)
+
+**Verified (real Postgres):** a story prehending only its origin-remainder shows the
+remainder in `met` → do-able (born-from-a-miss, nothing unsatisfied — correct);
+s-doable still do-able on real grounds; s-invalid still invalidated on a real
+dissolved ground (that path untouched). Retro overview returns per-sprint
+stories/hits/open-misses/commits. Recorded a Hit.
+
+**Remainders of r14:** the retro UI (the actual review screen) is unbuilt — only the
+backend ledger + endpoints exist; needs Hallie's eye for the felt review surface.
+Hits aren't yet shown in the retro's object-pole the way remainders are (hits are
+listed but not modeled as prehendable objects in rerack — symmetric treatment
+deferred).
+
+**Serves:** story-reconcile-reflow, sprint-grief-structure, story-penelope-builds-penelope,
+  best-possible-penelope-version. (retro serves the Sprint-Retro-Protocol story.)

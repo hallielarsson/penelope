@@ -37,11 +37,20 @@ class Rerack:
     invalidated: list[StoryState]       # leaned on something dissolved
 
 
-# A prehension target counts as MET when it is settled: phase salt/locked, or a
-# commit has perished for it (git history is salt — PHILOSOPHY §5).
+# A prehension target counts as MET when it is settled — already REAL, an object a
+# story can lean on:
+#   · phase salt/locked (precipitated / declared), OR
+#   · a commit has perished for it (git history is salt — §5), OR
+#   · it is an OBSERVATION (kind='remainder' — and hits): a measurement is an
+#     object, salt-by-having-been-observed (you can't un-observe it). A story that
+#     prehends a remainder leans on it as ORIGIN/evidence — already real, so MET,
+#     never a thing it "waits on" (Hallie: remainders ARE salt / are Objects /
+#     are measurements). object-pole = met; subject-pole (a still-concrescing
+#     projection/feature) = the live aim a story actually waits on.
 _MET_TARGET_SQL = """
     SELECT 1 FROM proposition tgt
-     WHERE tgt.slug = %(target)s AND tgt.phase IN ('salt','locked')
+     WHERE tgt.slug = %(target)s
+       AND (tgt.phase IN ('salt','locked') OR tgt.kind = 'remainder')
     UNION
     SELECT 1 FROM perishing WHERE serves_slug = %(target)s
     LIMIT 1
@@ -88,15 +97,20 @@ def rerack(conn: psycopg.Connection) -> Rerack:
     do_able, concrescing, invalidated = [], [], []
     for slug, content in _open_stories(conn):
         with conn.cursor() as cur:
-            # the story's live prehensions (what it's gathering toward satisfaction)
+            # the story's live prehension targets. A remainder it prehends IS counted
+            # (it's an object — a measurement, salt-by-being-observed — and _target_met
+            # returns true for it, so it adds NO distance: met-by-being-already-real,
+            # not a blocker). We only drop internal completion-event slugs (assignment
+            # plumbing, not grounds at all).
             cur.execute(
-                "SELECT DISTINCT object FROM live_prehension WHERE subject = %s",
+                "SELECT DISTINCT object FROM live_prehension "
+                "WHERE subject = %s AND object NOT LIKE 'complete-%%'",
                 (slug,),
             )
             targets = [r[0] for r in cur.fetchall()]
-            # and any targets it ONCE prehended that are now fully dissolved
             cur.execute(
-                "SELECT DISTINCT object FROM prehension WHERE subject = %s",
+                "SELECT DISTINCT object FROM prehension "
+                "WHERE subject = %s AND object NOT LIKE 'complete-%%'",
                 (slug,),
             )
             ever = [r[0] for r in cur.fetchall()]
