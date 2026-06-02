@@ -38,6 +38,16 @@ CREATE TABLE IF NOT EXISTS proposition (
                    CHECK (kind IN ('sublime','projection','user-frame','user-story',
                                    'version','artifact','proposition',
                                    'remainder',
+                                   -- the Event Horizon: the bound of the knowable.
+                                   -- It does not only LURE (cast toward a green-light
+                                   -- sublime); it also DREADS — prehends a FEARED future
+                                   -- and pulls AWAY from it. A `dread` is the photographic
+                                   -- negative of a `sublime`: same future-tense origin,
+                                   -- opposite sign. (Hallie: "our FEARED futures can also
+                                   -- be prehended by the Event Horizon.") A negative
+                                   -- prehension at cosmic scale: the future held precisely
+                                   -- in the mode of steering-from.
+                                   'event-horizon','dread',
                                    -- a SPRINT is a society of the PROCESS (a time-window
                                    -- of work); a VERSION is a society of the PRODUCT (a
                                    -- cut of the built thing). They intersect — a sprint

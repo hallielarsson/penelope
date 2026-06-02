@@ -862,33 +862,32 @@ function sprintStratifiedLayout(nodes, prehensions, byslug, W, sprintList) {
     frontier = next;
   }
 
-  // assign a global RANK to every node:
-  //   horizon = 0, sublimes = 1, then sprint strata interleaved by hop, then past at the floor.
-  // Each stratum reserves a block of rank-rows = (1 sprint row + maxHop rows). To keep it
-  // simple and legible we give every stratum the SAME height budget (1 + globalMaxHop).
-  let globalMaxHop = 0;
-  Object.values(hop).forEach(h => { if (h > globalMaxHop) globalMaxHop = h; });
-  const stratumHeight = 1 + globalMaxHop;            // sprint row + its deepest descendants
-  const SUBLIME_ROWS = 2;                            // rank 0 = horizon, rank 1 = sublimes
-
-  const PAST_RANK = SUBLIME_ROWS + nStrata * stratumHeight;  // everything past sinks here
+  // assign a global RANK: ONE band per sprint stratum (r38 — the tall-ribbon fix).
+  // Before, a sprint's owned nodes spread across hop-indexed SUB-ranks, so each sprint
+  // ate 2-3 vertical rows and the field was a 7.6:1 ribbon. Now the sprint AND all its
+  // owned stories share ONE rank — they flow left→right across the full width (the
+  // placement loop already wraps a rank to fit W). ~70 ranks collapse to ~24 bands.
+  //   horizon = 0, sublimes = 1, sprint strata = 2+stratumIndex, past at the floor.
+  const SUBLIME_ROWS = 2;
+  const PAST_RANK = SUBLIME_ROWS + nStrata + 1;      // everything past sinks here
   function rankOf(n) {
     if (n.kind === "event-horizon") return 0;
     if (n.kind === "sublime") return 1;
     if (isPast(n.slug)) return PAST_RANK;
     const s = owner[n.slug];
-    if (s == null) {
-      // unowned, non-past node (no sprint reaches it) — park it just above the past floor
-      return PAST_RANK - 1;
-    }
-    return SUBLIME_ROWS + stratumOf[s] * stratumHeight + (hop[n.slug] || 0);
+    if (s == null) return PAST_RANK - 1;             // unowned non-past — just above the floor
+    return SUBLIME_ROWS + stratumOf[s];              // the sprint + its stories share this rank
   }
 
   const bands = {};
   nodes.forEach(n => { const r = rankOf(n); (bands[r] ??= []).push(n); });
+  // within a band, the SPRINT leads (left), then its owned stories by hop-distance, so
+  // the row reads sprint → its near work → its deeper work, left to right.
+  Object.values(bands).forEach(row => row.sort((a, b) =>
+    (a.kind === "sprint" ? 0 : 1) - (b.kind === "sprint" ? 0 : 1)
+    || (hop[a.slug] || 0) - (hop[b.slug] || 0)));
 
-  // ── place ranks top→bottom, wrapping each rank to fit W, scroll vertically
-  // (identical placement to dependencyLayout — only the ranks changed). ──────────
+  // ── place ranks top→bottom, wrapping each rank to fit W, scroll vertically. ──────
   const ranks = Object.keys(bands).map(Number).sort((a, b) => a - b);
   const gapX = 24, gapY = 34, pad = 24;
   let y = 50;
