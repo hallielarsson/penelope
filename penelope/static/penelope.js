@@ -423,6 +423,8 @@ function renderField() {
     h: isHorizon(p) ? 34 : cardHeight((p.prehension_density ?? 0) + 1),
   }));
   const byslug = Object.fromEntries(nodes.map(n => [n.slug, n]));
+  // line runs subject → object (the action of prehension); dot at subject, triangle
+  // at object (Hallie's s-<o dual-glyph).
   const links = (STATE.prehensions || [])
     .filter(e => byslug[e.subject] && byslug[e.object])
     .map(e => ({ source: e.subject, target: e.object, predicate: e.predicate }));
@@ -448,14 +450,15 @@ function renderField() {
   // the prehended datum flows INTO the occasion that gathers it (Whitehead). So a
   // person reads "this flows into that" — the `--<` shape. marker-START, not -end.
   const defs = svg.append("defs");
-  appendAbsorptionMarker(defs, "arrowAbsorb", "rgba(255,255,255,.7)");
+  appendPrehensionMarkers(defs, "preDot", "preTri", "rgba(255,255,255,.7)");
 
   const g = svg.append("g");
 
   const link = g.append("g").selectAll("g.link").data(links).join("g").attr("class", "link");
   link.append("line")
     .attr("stroke", "rgba(255,255,255,.45)").attr("stroke-width", 1.5)
-    .attr("marker-start", "url(#arrowAbsorb)");   // head at the subject = absorbs into
+    .attr("marker-start", "url(#preDot)")    // dot at subject (action starts here)
+    .attr("marker-end", "url(#preTri)");     // triangle at object (what's grasped)
   link.append("text").attr("class", "edge-label")
     .attr("fill", "rgba(255,255,255,.8)").attr("font-size", 9).attr("text-anchor", "middle")
     .text(d => d.predicate);
@@ -499,12 +502,25 @@ function renderField() {
   });
 }
 
-// the absorption arrowhead: a filled head used as marker-START, so it points back
-// at the subject (prehender) — "absorbs into". Reused by both field and focus.
-function appendAbsorptionMarker(defs, id, fill) {
-  defs.append("marker").attr("id", id).attr("viewBox", "0 -5 10 10")
+// DUAL-GLYPH prehension edge (Hallie's "s-<o", with THE TRICK): the line runs
+// subject → object (the ACTION of prehension). A DOT marks the SUBJECT end (grasping
+// starts "from here"); a TRIANGLE marks the OBJECT end. BUT the triangle POINTS
+// OPPOSITE the body — back toward the subject. So one mark carries both opposed
+// directions: its PLACEMENT (dot→triangle) = direction of action (toward the object);
+// its POINTING = direction of movement (the datum flows BACK into the prehender).
+// ●─────◀  : body advances, head recoils. Action and movement are opposed on a
+// prehension, and this renders that opposition literally.
+function appendPrehensionMarkers(defs, idDot, idTri, fill) {
+  // dot at the source (subject) — the action's origin
+  defs.append("marker").attr("id", idDot).attr("viewBox", "-5 -5 10 10")
+    .attr("refX", 0).attr("refY", 0).attr("markerWidth", 5).attr("markerHeight", 5)
+    .attr("orient", "auto")
+    .append("circle").attr("r", 3).attr("fill", fill);
+  // triangle at the target (object) but POINTING BACK toward the subject (movement).
+  // path tip at x=10 (the source-facing side); refX=1 anchors it at the object end.
+  defs.append("marker").attr("id", idTri).attr("viewBox", "0 -5 10 10")
     .attr("refX", 1).attr("refY", 0).attr("markerWidth", 7).attr("markerHeight", 7)
-    .attr("orient", "auto-start-reverse")
+    .attr("orient", "auto")
     .append("path").attr("d", "M10,-5L0,0L10,5").attr("fill", fill);
 }
 
@@ -569,7 +585,12 @@ async function renderFocus(slug) {
     .alpha(1).alphaDecay(0.03);
 
   const defs = svg.append("defs");
-  appendAbsorptionMarker(defs, "fAbsorb", "rgba(255,255,255,.75)");
+  appendPrehensionMarkers(defs, "fpreDot", "fpreTri", "rgba(255,255,255,.75)");
+  // plain forward head for `perished-from` lineage (a movement, not a prehension):
+  // the commit-event feeds the story it served — head points at the story.
+  defs.append("marker").attr("id", "fLineage").attr("viewBox", "0 -5 10 10")
+    .attr("refX", 9).attr("refY", 0).attr("markerWidth", 7).attr("markerHeight", 7)
+    .attr("orient", "auto").append("path").attr("d", "M0,-5L10,0L0,5").attr("fill", "rgba(255,255,255,.75)");
 
   const g = svg.append("g");
   // axis labels — the standing convention, so position is self-explaining
@@ -581,12 +602,12 @@ async function renderFocus(slug) {
     .text("↓ origin · past · the actual (what it came from)");
 
   const link = g.append("g").selectAll("g.link").data(links).join("g");
-  // arrow of causality / absorption: for `prehends`, the head sits at the SUBJECT
-  // (the prehended flows INTO the prehender). For `perished-from` lineage, the head
-  // points from the commit-event UP into the card it served (the event gave rise to it).
+  // prehends: dual-glyph (dot at subject, back-pointing triangle at object — body
+  // advances/action, head recoils/movement). perished-from: plain forward arrow
+  // (the commit-event feeds the story it served).
   link.append("line").attr("stroke", "rgba(255,255,255,.5)").attr("stroke-width", 1.5)
-    .attr("marker-start", d => d.predicate === "perished-from" ? null : "url(#fAbsorb)")
-    .attr("marker-end", d => d.predicate === "perished-from" ? "url(#fAbsorb)" : null);
+    .attr("marker-start", d => d.predicate === "perished-from" ? null : "url(#fpreDot)")
+    .attr("marker-end", d => d.predicate === "perished-from" ? "url(#fLineage)" : "url(#fpreTri)");
   link.append("text").attr("class", "edge-label").attr("text-anchor", "middle")
     .text(d => d.predicate);
 

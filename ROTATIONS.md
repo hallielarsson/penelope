@@ -669,3 +669,25 @@ remainder for Hallie to confirm.
 
 **Serves:** story-unified-card-modal, story-penelope-builds-penelope,
   best-possible-penelope-version.
+
+## r16 — the dual-glyph prehension edge (the trick) (2026-06-02)
+
+Hallie, on the prehension arrow: action (prehension, subject->object) and movement
+(the datum flows back into the prehender) are OPPOSED directions; instead of picking
+one, render both in one mark.
+
+**Did:** dual-glyph prehension edge. The line runs subject -> object (action). A DOT
+marks the subject end; a TRIANGLE marks the object end — BUT the triangle POINTS
+OPPOSITE the body, back toward the subject ("the trick"). So PLACEMENT (dot->triangle)
+= direction of action; POINTING = direction of movement (datum flows back into the
+prehender). Body advances, head recoils. ●─────◀ . Applied to both the gravity field
+and the focus graph; perished-from lineage keeps a plain forward arrow (a movement,
+not a prehension). Standing spatial grammar (up=future/down=origin) from r15 retained.
+
+**Verified:** syntax-clean, page serves. NOT eye-confirmed — the gravity field /
+focus modal would not open under the automation harness (synthetic clicks miss the
+view toggle). Reasoned-correct (path tip faces source side, refX anchors at object
+end) but flagged as a remainder for Hallie to confirm by eye; if the triangle points
+wrong, flip the path tip on preTri/fpreTri.
+
+**Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.
