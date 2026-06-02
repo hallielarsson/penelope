@@ -1025,3 +1025,32 @@ lured-thing (object) pointing back. Up=future/lure, down=origin/past.
 
 **Still structurally HALLIE'S (don't build without her):** lock/unlock + sign-off (the salt
 boundary, The Human Signs sprint). And `docker compose up` still unverified (no Docker here).
+
+## r28 — The Perfect Version of Penelope; sublime scope is implicit (2026-06-02)
+
+Continuing the lure cascade (post-Horizon-only-lures):
+- **The Perfect Version of Penelope** (`sublime-perfect-penelope`): the per-repo
+  PRODUCT green light — Event Horizon lures it; it lures story-ithaca-builds-ithaca.
+- **Cross-repo PRINCIPLE sublimes** (Hallie correction — these aren't Penelope-product
+  ideals): least-code / loosely-coupled are PRINCIPLES that lure across ANY repo. So
+  the sublime tier forks: per-repo product-sublimes (Perfect Penelope, Perfect ALIGN…)
+  + trans-repo principle-sublimes. Both lured by the one Event Horizon.
+- **Scope is IMPLICIT** (Hallie: "do you need the tags or are they implicit in the
+  prehension"): I'd added scope-* tag nodes — substance-smell. Removed them. A sublime's
+  scope is READ from what it lures (per-repo if its lured projections live in one repo,
+  cross-repo if they span repos). Storing the category violates no-copula. (Self-
+  applying: the least-code sublime, modeled with least nodes.)
+
+**Soil for the Graph-Reads-True / Green-Lights sprints (graph edges, NOT built):**
+- `full-lure-cascade`: the spine is Event-Horizon → sublime → finite-sprint → user-
+  stories it prehends → features they prehend → hamartia/remainders THOSE prehend.
+- `hamartia-render-problem`: remainders/hamartia are ACTUAL PAST EVENTS, so on
+  up=future/down=past they belong at the bottom (origins) — but features (mid) prehend
+  them, creating a mid→past edge. Render them as past/origin (pulled-FROM), distinct
+  from the lure-flow above (pulled-TOWARD). Open rendering-design problem; don't rush.
+
+NOTE: the `edge` register CLI started rejecting `edge add` this session (frame intact,
+orient works) — the qigong-graph soil for r28 is captured HERE + in Penelope's own
+Postgres graph (the durable record) instead.
+
+**Serves:** story-ithaca-builds-ithaca, story-sprint-view-legible, best-possible-ithaca-version.
