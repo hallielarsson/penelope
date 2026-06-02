@@ -988,3 +988,40 @@ sublime; the sublime IS the lure." It should ONLY lure (outgoing), never be preh
 
 **Serves:** story-penelope-builds-penelope, story-sprint-view-legible (a Green-Lights
 preview), best-possible-penelope-version.
+
+---
+
+## ▶ NEXT SESSION STARTS HERE (landing pad, written 2026-06-02 pre-compaction)
+
+**Resume:** open the app (`PENELOPE_DATABASE_URL=postgresql://penelope:penelope@localhost:5432/penelope`,
+`uvicorn penelope.app:app --port 8011`), then **`GET /rerack` + `GET /retro`** to read the
+live plan — the graph IS the memory. Branch `penelope-r6-web-view-and-renames` (r6→r27,
+all tagged, pushed). NOT merged to main yet.
+
+**Verification trick that works (legible=testable):** the harness can't reliably *click*
+the graph views, but `mcp__claude-in-chrome__javascript_tool` can drive + inspect them
+(`document.getElementById('view-field').click()`, read SVG dims/markers/coords). The
+field must be WIDTH-BOUNDED (≤ viewport) or it renders off-screen — that was the whole
+"doesn't render" false-negative. Verify by coordinates, not feel.
+
+**Current sprint = The Graph Reads True.** Keystone (story-sprint-view-legible) largely
+landed. Open do-able-now, all precisely diagnosed in the graph:
+1. **sprint-toggle-no-change** — the aim board (renderAimBoard / `/board`) buckets by the
+   CURRENT sprint and IGNORES the per-sprint LENS; only the lanes view respects it. Make
+   the board respect LENS.sprint.
+2. **split-layout-engines hamartia** (Hallie) — field uses deterministic `dependencyLayout`,
+   focus still uses d3-force + renders only `sublime` (not `event-horizon`). Port focus to
+   the shared layout so they can't drift (r18 unified EDGE; layout still split).
+3. **card-modal / gravity-click-detail**.
+
+**The society (process):** graph-reads-true(CURRENT) → human-signs-2 → confirm-the-chain →
+green-lights → many-worlds-2 → new-primitives → some-future → connecticut → new-jersey.
+sprint≠version (kind='sprint' vs 'version'); CT/NJ ARE sprints (a remainder reaches a sprint
+only through its solution-story).
+
+**The lure cascade (r27):** ONE event-horizon (top, only lures) → sublimes (green stars,
+mid-level) → finite projections. Arrow = fishing-lure: dot at caster (subject), hook at the
+lured-thing (object) pointing back. Up=future/lure, down=origin/past.
+
+**Still structurally HALLIE'S (don't build without her):** lock/unlock + sign-off (the salt
+boundary, The Human Signs sprint). And `docker compose up` still unverified (no Docker here).
