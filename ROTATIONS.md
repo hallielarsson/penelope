@@ -643,3 +643,29 @@ deferred).
 
 **Serves:** story-reconcile-reflow, sprint-grief-structure, story-penelope-builds-penelope,
   best-possible-penelope-version. (retro serves the Sprint-Retro-Protocol story.)
+
+## r15 — the standing spatial grammar (up=future, down=origin) (2026-06-02)
+
+Hallie, reading the focus graph: "the arrow is misleading; I expect the top of the
+screen to be the future/ideal." Then the deeper thread: a remainder can ALSO prehend
+a FORMER story it observed, which perishes into a new story — the remainder is the
+HINGE of the perishing (s5: remainder/hamartia on the supersedes transition).
+(`remainder-is-hinge-of-perishing`.)
+
+**Did:**
+- **Standing spatial grammar** (focus view): UP = future / ideal / the lure; DOWN =
+  origin / past / the actual. Position reads the story, not the arrows. A prehended
+  node is placed by what it IS to the story — a LURE it aims at (sublime/horizon,
+  version/Best-Possible, a feature it needs) floats UP; an ORIGIN it came from (a
+  remainder it was born from — an observation, the past) sinks DOWN with the
+  commit-events. Axis labels added ("↑ future · the lure" / "↓ origin · the actual").
+  Matches the gravity field convention (heavy/past sinks, lure rises).
+
+**Verified (eye + Postgres):** the rerack/badge fixes from r14 confirmed on the
+board (promote-prehends-remainder stories read ▶ ready, not blocked; blocked badges
+read human content). **NOT eye-confirmed:** the focus modal rendering the new axis
+(automated click on See-as-graph missed after a board re-render) — left as a
+remainder for Hallie to confirm.
+
+**Serves:** story-unified-card-modal, story-penelope-builds-penelope,
+  best-possible-penelope-version.

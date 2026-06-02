@@ -537,17 +537,29 @@ async function renderFocus(slug) {
   if (!data) return;
   const W = svg.node().clientWidth, H = svg.node().clientHeight;
 
-  // build node set: center + grounds (up) + commit-events (down)
+  // STANDING SPATIAL GRAMMAR (Hallie): UP = future / ideal / the lure; DOWN = past /
+  // origin / the actual. Position reads the story, not the arrows. So a prehended
+  // node is placed by WHAT IT IS to the story:
+  //   · a LURE it aims at (sublime/horizon, version/Best-Possible, an artifact/
+  //     feature it still needs) floats UP;
+  //   · an ORIGIN it came from (a remainder it was born from — an observation, the
+  //     past) sinks DOWN, alongside the commit-events.
+  const isOrigin = n => n.kind === "remainder";
   const center = { ...data.center, id: data.center.slug, role: "center", w: 180, h: 52 };
-  const grounds = data.grounds.map(g => ({ ...g, id: g.slug, role: "ground", w: 168, h: 46 }));
+  const related = data.grounds.map(g => ({
+    ...g, id: g.slug, w: 168, h: 46,
+    role: isOrigin(g) ? "origin" : "lure",
+  }));
   const events = data.events.map(e => ({ ...e, role: "event", w: 168, h: 50 }));
-  const nodes = [center, ...grounds, ...events];
+  const nodes = [center, ...related, ...events];
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
   const links = data.edges.filter(e => byId[e.source] && byId[e.target])
     .map(e => ({ source: e.source, target: e.target, predicate: e.predicate }));
 
-  // grounds float UP (toward top), events sink DOWN (toward bottom), center mid.
-  const yFor = d => d.role === "ground" ? H * 0.22 : d.role === "event" ? H * 0.80 : H * 0.5;
+  // up = lure (future/ideal), down = origin + events (past/actual), center mid.
+  const yFor = d => d.role === "lure" ? H * 0.16
+    : (d.role === "origin" || d.role === "event") ? H * 0.84
+    : H * 0.5;
   const sim = d3.forceSimulation(nodes)
     .force("link", d3.forceLink(links).id(d => d.id).distance(130).strength(0.5))
     .force("charge", d3.forceManyBody().strength(-700))
@@ -560,6 +572,14 @@ async function renderFocus(slug) {
   appendAbsorptionMarker(defs, "fAbsorb", "rgba(255,255,255,.75)");
 
   const g = svg.append("g");
+  // axis labels — the standing convention, so position is self-explaining
+  g.append("text").attr("x", W / 2).attr("y", 16).attr("text-anchor", "middle")
+    .attr("fill", "rgba(255,255,255,.5)").attr("font-size", 11).attr("font-style", "italic")
+    .text("↑ future · ideal · the lure");
+  g.append("text").attr("x", W / 2).attr("y", H - 8).attr("text-anchor", "middle")
+    .attr("fill", "rgba(255,255,255,.5)").attr("font-size", 11).attr("font-style", "italic")
+    .text("↓ origin · past · the actual (what it came from)");
+
   const link = g.append("g").selectAll("g.link").data(links).join("g");
   // arrow of causality / absorption: for `prehends`, the head sits at the SUBJECT
   // (the prehended flows INTO the prehender). For `perished-from` lineage, the head
