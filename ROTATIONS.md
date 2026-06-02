@@ -773,3 +773,23 @@ the graph views; HALLIE'S eye closes it. focus-modal SVG scroll is best-effort C
 also unconfirmed.
 
 **Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r20 — deterministic tiered layout for the field (force may not be the vibe) (2026-06-02)
+
+Hallie: "THIS method of force direction may not be the vibe" + the working note that
+talking-through-a-prototype-via-remainders (recoverable error, less preamble) gets
+there quicker. So: stop asking, just build the plausible thing, let her react live.
+
+**Did:** replaced the gravity-field d3-force sim with a DETERMINISTIC tiered layout
+(`tierLayout`/`tierRank`). Nodes rank onto the future↔past axis — sublime/green-stars
+(top) → versions → user-stories → artifacts → bare propositions → remainders &
+commit-events (bottom) — and lay in stable horizontal bands, centered, spaced. Position
+MEANS something (the standing grammar), stable, no jitter/escaping/tuning. Edges drawn
+once via the shared EDGE (no animation loop). SVG height grows to fit; page scrolls.
+(Patched the prior force escape first — range-capped charge + firm centering — then
+swapped to tiers.) Focus sub-view still force for now; port if the tiers read right.
+
+**Verified:** syntax-clean, serves. The layout vibe is HALLIE'S eye (harness won't open
+the field). Recoverable — git is the undo if tiers aren't it.
+
+**Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.

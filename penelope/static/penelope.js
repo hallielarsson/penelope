@@ -409,8 +409,8 @@ function renderField() {
   // and SCROLL to see it all (Hallie: don't force it into an on-screen box). Sized to
   // node count so dense graphs get more room.
   const n = Object.keys(STATE.props).length;
-  const W = Math.max(svg.node().clientWidth, 900 + n * 60);
-  const H = Math.max(svg.node().clientHeight, 600 + n * 30);
+  const W = Math.max(svg.node().clientWidth, 700 + n * 28);
+  const H = Math.max(svg.node().clientHeight, 520 + n * 16);
   svg.attr("width", W).attr("height", H).attr("viewBox", null);
 
   const bucketOf = {};
@@ -437,38 +437,23 @@ function renderField() {
   // pin the Event Horizon to the top edge, out of the gravity center (remainder #4).
   nodes.filter(n => n.horizon).forEach(n => { n.fx = W / 2; n.fy = 30; });
 
-  const finite = nodes.filter(n => isFinite(n.mass));
-  const maxMass = Math.max(1, ...finite.map(n => n.mass));
-  // gentler positional forces + RECTANGULAR collision sized to the actual cards (so
-  // wide boxes don't overlap) + a large virtual canvas → the graph breathes instead
-  // of being crushed into the viewport (Hallie's three layout remainders).
-  const sim = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d => d.slug).distance(190).strength(0.25))
-    .force("charge", d3.forceManyBody().strength(-500))
-    .force("x", d3.forceX(W / 2).strength(d => d.horizon ? 0 : 0.03))
-    .force("y", d3.forceY(d => d.horizon ? 30
-        : H * 0.30 + (d.mass / maxMass) * H * 0.5)
-      .strength(d => d.horizon ? 1 : 0.1))
-    .force("rect", rectCollide(18))                          // real box collision, not a circle
-    .alpha(1).alphaDecay(0.015);
+  // DETERMINISTIC TIERED LAYOUT (Hallie: force-direction "may not be the vibe" — it
+  // randomizes position, but the grammar wants position to MEAN something). Rank each
+  // node into a band on the future↔past axis and lay tiers top→bottom; stable, no
+  // escaping, no physics tuning. (Trying it live against the force version — git is undo.)
+  tierLayout(nodes, links, W);
+  const H2 = Math.max(H, Math.max(...nodes.map(n => n.y + n.h)) + 60);
+  svg.attr("height", H2);
 
-  // The arrow of CAUSALITY. The arc runs subject → object (prehender → prehended),
-  // but the ARROWHEAD points back at the SUBJECT — the direction of ABSORPTION:
-  // the prehended datum flows INTO the occasion that gathers it (Whitehead). So a
-  // person reads "this flows into that" — the `--<` shape. marker-START, not -end.
   EDGE.defs(svg);
   const g = svg.append("g");
   const link = EDGE.draw(g, links);
 
-  // nodes as foreignObject Trello/UML cards (reuse the .card look)
   const node = g.append("g").selectAll("foreignObject").data(nodes).join("foreignObject")
     .attr("width", d => d.w).attr("height", d => d.h)
     .style("overflow", "visible").style("cursor", "pointer")
-    .on("click", (e, d) => openDrawer(d.slug))
-    .call(d3.drag()
-      .on("start", (e, d) => { if (!e.active) sim.alphaTarget(0.2).restart(); d.fx = d.x; d.fy = d.y; })
-      .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; })
-      .on("end", (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+    .attr("x", d => d.x - d.w / 2).attr("y", d => d.y - d.h / 2)
+    .on("click", (e, d) => openDrawer(d.slug));
 
   node.html(d => {
     if (d.horizon) {
@@ -490,9 +475,33 @@ function renderField() {
       </div>`;
   });
 
-  sim.on("tick", () => {
-    EDGE.tick(link);
-    node.attr("x", d => d.x - d.w / 2).attr("y", d => d.y - d.h / 2);  // no clamp — scrollable canvas
+  // static: positions are fixed by tierLayout, so draw edges once (no animation loop).
+  EDGE.tick(link);
+}
+
+// DETERMINISTIC tiered layout — rank nodes onto the future↔past axis and lay them in
+// horizontal bands, spaced within each band. Position MEANS something (the standing
+// grammar), and it's stable (no force jitter, no escaping). Mutates n.x / n.y.
+function tierRank(n) {
+  if (n.kind === "sublime") return 0;                 // the lure / green light — top
+  if (n.kind === "version") return 1;                 // sprints / best-possible cuts
+  if (n.kind === "user-story") return 2;              // the live claims
+  if (n.kind === "artifact") return 3;                // what stories lean on
+  if (n.kind === "remainder") return 5;               // origins / observations — bottom
+  if (n.role === "event") return 5;                   // commit-events — past, bottom
+  return 4;                                           // bare propositions
+}
+function tierLayout(nodes, links, W) {
+  const bands = {};
+  nodes.forEach(n => { (bands[tierRank(n)] ??= []).push(n); });
+  const ranks = Object.keys(bands).map(Number).sort((a, b) => a - b);
+  const rowGap = 130;
+  ranks.forEach((rank, ri) => {
+    const row = bands[rank];
+    const totalW = row.reduce((s, n) => s + n.w + 28, 0);
+    let x = Math.max(20, (W - totalW) / 2) + 0;
+    const y = 60 + ri * rowGap;
+    row.forEach(n => { n.x = x + n.w / 2; n.y = y + n.h / 2; x += n.w + 28; });
   });
 }
 
@@ -635,12 +644,12 @@ async function renderFocus(slug) {
     : (d.role === "origin" || d.role === "event") ? H * 0.84
     : H * 0.5;
   const sim = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d => d.id).distance(150).strength(0.3))
-    .force("charge", d3.forceManyBody().strength(-500))
-    .force("x", d3.forceX(W / 2).strength(0.05))
-    .force("y", d3.forceY(yFor).strength(0.4))
-    .force("rect", rectCollide(16))                  // real box collision (shared)
-    .alpha(1).alphaDecay(0.02);
+    .force("link", d3.forceLink(links).id(d => d.id).distance(130).strength(0.3))
+    .force("charge", d3.forceManyBody().strength(-120).distanceMax(240))  // local nudge, not a blast
+    .force("x", d3.forceX(W / 2).strength(0.15))     // firm centering so nodes don't escape
+    .force("y", d3.forceY(yFor).strength(0.45))
+    .force("rect", rectCollide(16))                  // real box collision (shared) — does separation
+    .alpha(1).alphaDecay(0.025);
 
   EDGE.defs(svg);
   const g = svg.append("g");
