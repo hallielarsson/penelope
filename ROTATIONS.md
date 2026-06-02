@@ -822,3 +822,33 @@ accrued Hits/Remainders across sprints and re-rack. (sprint-bar-mess remainder
 converges here — the bar is how you navigate the plan.)
 
 **Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r22 — RETROSPECTIVE + re-rack the society from real grief (2026-06-02)
+
+Hallie: "after this, retrospective and think through the sprint plan." Ran the retro
+(read /retro + Hits + 31 open Remainders), then re-racked — because the r9 society was
+theorized before nearly all the real contact.
+
+**Retro read:** 17 Hits (the ontology kept paying out; the practice ran itself —
+remainder-discipline, hit-for-its-own-sake). The misses CLUSTER hard in graph-view
+legibility (force/layout/arrows/sprint-bar) + an honesty gap (the harness won't open
+the graph views, so 'built-unconfirmed' remainders piled up). Backend solid; visual
+feel is where the grief is.
+
+**Re-racked (in the tool):** superseded the 5 stale r9 sprints (perished to salt),
+created a fresh 6-sprint SOCIETY from the 31 real remainders, each prehending its
+predecessor, and WIRED all 31 remainders to their new sprint (story prehends
+remainder). Society:
+  1. The Graph Reads True   (CURRENT — the dominant ~17-remainder cluster:
+     deterministic layout vibe, sprint bar, card-modal, gravity legibility, drag/toggle)
+  2. The Human Signs        (lock/unlock + sign-off + accounts/login — the salt boundary)
+  3. Confirm the Chain      (make remainders-perished-into-features visible/provable)
+  4. Mid-level Green Lights (features lure toward feature-level Sublimes, not the one Horizon)
+  5. Many Worlds            (projects-as-horizons; sprints cross-cut projects)
+  6. New Primitives         (Worry = a projection of a remainder to avoid; reflow reconciliations)
+
+**Verified:** the re-rack is in Postgres (fresh society, 31 wired, current set);
+recorded the retro as a Hit. The plan rearranged itself from observed misses —
+story-penelope-builds-penelope, literally.
+
+**Serves:** story-penelope-builds-penelope, best-possible-penelope-version, the fresh society.
