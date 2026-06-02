@@ -793,3 +793,32 @@ swapped to tiers.) Focus sub-view still force for now; port if the tiers read ri
 the field). Recoverable — git is the undo if tiers aren't it.
 
 **Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r21 — dependency-graph layout + the practice running itself (2026-06-02)
+
+Hallie: "think: dependency graph" — and two meta-Hits about HOW we're working.
+
+**Did:** replaced the kind-based tiers (and the escaping force sim) with a real
+DEPENDENCY-GRAPH layout (`dependencyLayout`): rank each node by dependency depth
+(longest path along prehension), lay ranks as rows that FIT THE WIDTH (wrapping a
+rank if it overflows), grow height + scroll vertically. Deterministic one-shot solve;
+position means the dependency axis (= future↔past); sublime pinned to the top rank.
+Fixed the missing-arrows bug (resolve link endpoints to node objects — no force sim
+to do it). Edges drawn once via the shared EDGE.
+
+**Two Hits about the practice itself** (the joy-engine apropos of nothing but the
+good perceived):
+- When the sprint bar looked a mess mid-task, Claude dropped it as a REMAINDER (the
+  backlog-equivalent) instead of yanking off the current aim — the tool's discipline
+  become the working muscle. (`hit-the-system-working`)
+- The Hit system got used purely because a good thing was perceived, no feature/test
+  justifying it — the grief-engine's true inverse, noticing-the-good for its own
+  sake. A ledger with a soul. (`hit-and-the-hit-system-got`)
+
+**Verified:** syntax-clean, serves. Dependency layout vibe is HALLIE'S eye.
+
+**Next (Hallie's call):** RETROSPECTIVE + re-think the sprint plan — read the
+accrued Hits/Remainders across sprints and re-rack. (sprint-bar-mess remainder
+converges here — the bar is how you navigate the plan.)
+
+**Serves:** story-unified-card-modal, story-penelope-builds-penelope, best-possible-penelope-version.

@@ -429,21 +429,21 @@ function renderField() {
     h: isHorizon(p) ? 34 : cardHeight((p.prehension_density ?? 0) + 1),
   }));
   const byslug = Object.fromEntries(nodes.map(n => [n.slug, n]));
-  // edges via the ONE shared renderer (EDGE.flip), so field + focus can't diverge.
+  // edges via the ONE shared renderer (EDGE.flip). RESOLVE endpoints to node objects
+  // (no force sim to do it for us — without this the lines have no coords = no arrows).
   const links = (STATE.prehensions || [])
     .filter(e => byslug[e.subject] && byslug[e.object])
-    .map(e => EDGE.flip(e));
+    .map(e => EDGE.flip(e))
+    .map(l => ({ source: byslug[l.source], target: byslug[l.target], predicate: l.predicate }));
 
-  // pin the Event Horizon to the top edge, out of the gravity center (remainder #4).
-  nodes.filter(n => n.horizon).forEach(n => { n.fx = W / 2; n.fy = 30; });
-
-  // DETERMINISTIC TIERED LAYOUT (Hallie: force-direction "may not be the vibe" — it
-  // randomizes position, but the grammar wants position to MEAN something). Rank each
-  // node into a band on the future↔past axis and lay tiers top→bottom; stable, no
-  // escaping, no physics tuning. (Trying it live against the force version — git is undo.)
-  tierLayout(nodes, links, W);
-  const H2 = Math.max(H, Math.max(...nodes.map(n => n.y + n.h)) + 60);
-  svg.attr("height", H2);
+  // DEPENDENCY-GRAPH layout (Hallie: "think: dependency graph"). A layered DAG: rank
+  // each node by dependency depth (longest path along prehension), lay ranks as rows
+  // that FIT THE WIDTH, scroll vertically. Deterministic one-shot solve — position
+  // MEANS something (the dependency axis = future↔past), stable, no force jitter.
+  const W2 = svg.node().clientWidth || W;             // fit to the real viewport width
+  dependencyLayout(nodes, STATE.prehensions || [], byslug, W2);
+  const H2 = Math.max(svg.node().clientHeight || H, Math.max(...nodes.map(n => n.y + n.h / 2)) + 60);
+  svg.attr("width", W2).attr("height", H2);
 
   EDGE.defs(svg);
   const g = svg.append("g");
@@ -475,33 +475,60 @@ function renderField() {
       </div>`;
   });
 
-  // static: positions are fixed by tierLayout, so draw edges once (no animation loop).
+  // static: positions are fixed by dependencyLayout, so draw edges once (no loop).
   EDGE.tick(link);
 }
 
-// DETERMINISTIC tiered layout — rank nodes onto the future↔past axis and lay them in
-// horizontal bands, spaced within each band. Position MEANS something (the standing
-// grammar), and it's stable (no force jitter, no escaping). Mutates n.x / n.y.
-function tierRank(n) {
-  if (n.kind === "sublime") return 0;                 // the lure / green light — top
-  if (n.kind === "version") return 1;                 // sprints / best-possible cuts
-  if (n.kind === "user-story") return 2;              // the live claims
-  if (n.kind === "artifact") return 3;                // what stories lean on
-  if (n.kind === "remainder") return 5;               // origins / observations — bottom
-  if (n.role === "event") return 5;                   // commit-events — past, bottom
-  return 4;                                           // bare propositions
-}
-function tierLayout(nodes, links, W) {
+// DEPENDENCY-GRAPH layout — a layered DAG (Hallie: "think: dependency graph").
+// Rank each node by DEPENDENCY DEPTH (longest path along prehension: what you lure
+// toward is shallow/up, what you're built from is deep/down), lay ranks as rows that
+// FIT THE WIDTH (wrapping within a rank if a row overflows), scroll vertically.
+// Deterministic one-shot — position means the dependency axis (= future↔past).
+function dependencyLayout(nodes, prehensions, byslug, W) {
+  // outgoing prehension targets per node (what it depends on / leans toward)
+  const out = {};
+  nodes.forEach(n => { out[n.slug] = []; });
+  prehensions.forEach(e => {
+    if (byslug[e.subject] && byslug[e.object]) out[e.subject].push(e.object);
+  });
+  // longest dependency path = rank (memoized, cycle-safe)
+  const rankOf = {}, visiting = new Set();
+  function rank(slug) {
+    if (rankOf[slug] != null) return rankOf[slug];
+    if (visiting.has(slug)) return 0;
+    visiting.add(slug);
+    const deps = out[slug] || [];
+    const r = deps.length ? 1 + Math.max(...deps.map(rank)) : 0;
+    visiting.delete(slug);
+    return (rankOf[slug] = r);
+  }
+  nodes.forEach(n => rank(n.slug));
+  // sublime/horizon force to the TOP rank (the lure everything sails toward)
+  nodes.forEach(n => { if (n.kind === "sublime") rankOf[n.slug] = -1; });
+
+  const maxRank = Math.max(...nodes.map(n => rankOf[n.slug]));
+  // group by rank; deeper deps DOWN (invert so rank 0 = top), wrap each rank to width.
   const bands = {};
-  nodes.forEach(n => { (bands[tierRank(n)] ??= []).push(n); });
+  nodes.forEach(n => { const r = maxRank - rankOf[n.slug]; (bands[r] ??= []).push(n); });
   const ranks = Object.keys(bands).map(Number).sort((a, b) => a - b);
-  const rowGap = 130;
-  ranks.forEach((rank, ri) => {
-    const row = bands[rank];
-    const totalW = row.reduce((s, n) => s + n.w + 28, 0);
-    let x = Math.max(20, (W - totalW) / 2) + 0;
-    const y = 60 + ri * rowGap;
-    row.forEach(n => { n.x = x + n.w / 2; n.y = y + n.h / 2; x += n.w + 28; });
+  const gapX = 24, gapY = 34, pad = 24;
+  let y = 50;
+  ranks.forEach(r => {
+    const row = bands[r];
+    // wrap this rank into sub-rows that fit W
+    let lineW = pad, lines = [[]];
+    row.forEach(n => {
+      if (lineW + n.w + gapX > W - pad && lines[lines.length - 1].length) { lines.push([]); lineW = pad; }
+      lines[lines.length - 1].push(n); lineW += n.w + gapX;
+    });
+    lines.forEach(line => {
+      const total = line.reduce((s, n) => s + n.w + gapX, 0) - gapX;
+      let x = Math.max(pad, (W - total) / 2);
+      const rowH = Math.max(...line.map(n => n.h));
+      line.forEach(n => { n.x = x + n.w / 2; n.y = y + rowH / 2; x += n.w + gapX; });
+      y += rowH + gapY;
+    });
+    y += 18;  // a little extra between ranks
   });
 }
 
