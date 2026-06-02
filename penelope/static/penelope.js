@@ -419,10 +419,13 @@ function renderField() {
   (r.concrescing || []).forEach(s => bucketOf[s.slug] = "concresce");
   (r.invalidated || []).forEach(s => bucketOf[s.slug] = "invalid");
 
-  const isHorizon = p => p.kind === "sublime";
+  // the cascade: event-horizon (the one bound) renders as the wide bar; sublimes
+  // (mid-level green lights) render as green stars; both are ∞-mass lures.
+  const isHorizon = p => p.kind === "event-horizon";
+  const isLure = p => p.kind === "event-horizon" || p.kind === "sublime";
   const nodes = Object.values(STATE.props).map(p => ({
     slug: p.slug, content: p.content, phase: p.phase, kind: p.kind,
-    mass: isHorizon(p) ? Infinity : (p.prehension_density ?? 0) + 1,   // horizon = ∞ mass
+    mass: isLure(p) ? Infinity : (p.prehension_density ?? 0) + 1,   // lures = ∞ mass
     horizon: isHorizon(p),
     bucket: bucketOf[p.slug],
     w: isHorizon(p) ? 280 : CARD_W,
@@ -503,13 +506,16 @@ function dependencyLayout(nodes, prehensions, byslug, W) {
   }
   nodes.forEach(n => rank(n.slug));
   const maxRank = Math.max(...nodes.map(n => rankOf[n.slug]));
-  // group into bands; deeper deps go DOWN (invert so rank 0 = top). THEN force the
-  // sublime/Event Horizon to the TOP band — the bounds of the knowable lure ALL into
-  // it (Hallie: it sits at the top and everything sails toward it). Doing this AFTER
-  // the invert avoids the bug where a pre-invert pin gets flipped to the bottom.
+  // group into bands; deeper deps go DOWN (invert so rank 0 = top). The CASCADE OF
+  // LURES (Hallie): the one Event Horizon at the very top (band 0), then the sublimes
+  // it lures (band 1, the mid-level green lights), then everything else by dependency
+  // rank below. Horizon lures sublimes lure finite projections.
   const bands = {};
   nodes.forEach(n => {
-    const r = n.kind === "sublime" ? 0 : maxRank - rankOf[n.slug] + 1;  // sublime = band 0 (top)
+    let r;
+    if (n.kind === "event-horizon") r = 0;          // the one bound, top
+    else if (n.kind === "sublime") r = 1;           // mid-level green lights
+    else r = maxRank - rankOf[n.slug] + 2;          // projections below, by dep depth
     (bands[r] ??= []).push(n);
   });
   const ranks = Object.keys(bands).map(Number).sort((a, b) => a - b);

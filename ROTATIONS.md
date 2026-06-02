@@ -964,3 +964,27 @@ unify, r19, r25 smell) — the fishing-lure is the stable mental model, and JS-c
 verification (legible=testable) replaced guess-and-flip.
 
 **Serves:** story-sprint-view-legible, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r27 — the Horizon only lures; the cascade Event-Horizon → sublimes → projections (2026-06-02)
+
+Hallie, after the fishing-lure fix: the Horizon was still wrong — "you can't lure the
+sublime; the sublime IS the lure." It should ONLY lure (outgoing), never be prehended
+(§2, gathers nothing).
+
+**Did (ontology):**
+- Flipped every edge where a sublime was the OBJECT → sublime as SUBJECT. lures-toward
+  (story→sublime) became `sublime --lures--> story`; held-alive-by became
+  `sublime --holds-alive--> art`. Sublimes now have 0 incoming live edges (verified).
+- **The cascade of lures** (Hallie): minted ONE `event-horizon` (kind='event-horizon',
+  locked, ∞ — the singular bound of the knowable) at the top; it `--lures-->` the
+  SUBLIMES (the mid-level green lights, e.g. sublime-least-code, the-sublime); they
+  `--lures-->` the finite PROJECTIONS. Three tiers: Horizon (1) → sublimes (many) →
+  projections. **This answers the 'too many features point directly at the Event
+  Horizon' remainder** — features point at their nearer sublime now (rested it).
+- View: event-horizon = the bar (band 0, top); sublimes = green stars (band 1);
+  projections below by dependency depth. Verified by data (eventHorizonY=50 above
+  sublimes=136, ehAboveSublimes=true) and eye: one Horizon bar, two green-star sublimes
+  with `lures` edges hooking back up at it, society below. No console errors.
+
+**Serves:** story-penelope-builds-penelope, story-sprint-view-legible (a Green-Lights
+preview), best-possible-penelope-version.
