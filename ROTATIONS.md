@@ -913,3 +913,33 @@ lane styling (my gut, deferred — the width-bound dependency layout is legible 
 to land the keystone now).
 
 **Serves:** story-sprint-view-legible, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r25 — Graph Reads True, cont.: sprint bar + horizon-to-top (2026-06-02)
+
+Working the sprint via JS-inspect verification (legible=testable lets Claude confirm
+each fix). Three landings + two precise diagnoses:
+
+- **Sprint bar restored**: the r23 kind=sprint migration had silently broken /sprints
+  (sprints.py still filtered kind='version' → 0 chips). Fixed the 4 filters to
+  kind='sprint' AND excluded perished (salt) sprints → clean 9-sprint live society
+  renders (verified: 9 chips, the real chain). Closes the sprint-bar-mess (chips
+  render + clutter gone).
+- **Event Horizon hamartia** (Hallie): it sorted to the BOTTOM — everything prehends
+  INTO it (deepest rank), and the pre-invert sublime-pin got flipped. Fixed: pin
+  sublime to band 0 (top) AFTER the invert. Verified horizonY=50=topmost. Refinement:
+  the bounds-of-the-knowable lure ALL into it but IMPLICITLY — via position + transitive
+  edges, drawing only real lures-toward (114 edges / 113 nodes = signal not noise, not
+  one-line-from-everything). Mid-level-green-lights (later sprint) gives features
+  nearer lures.
+- **Diagnosed (not fixed)**: sprint-toggle-no-board-change — the aim board buckets via
+  /board by the CURRENT sprint and ignores the per-sprint LENS; only the lanes view
+  respects it. Recorded precisely for in-sprint fix.
+
+Rested: sublime-in-the-middle, sprint-bar-mess, vague toggle remainder. Recorded the Hits.
+
+**Hamartia logged (Hallie's word):** graph view + sub-graph use DIFFERENT layout
+engines (field=deterministic dependencyLayout, focus=d3-force) updated separately —
+the r16/r17 drift pattern one level up (edges unified r18, layouts not). Port focus to
+the shared layout to close it.
+
+**Serves:** story-sprint-view-legible, story-penelope-builds-penelope, best-possible-penelope-version.

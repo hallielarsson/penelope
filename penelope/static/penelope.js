@@ -502,13 +502,16 @@ function dependencyLayout(nodes, prehensions, byslug, W) {
     return (rankOf[slug] = r);
   }
   nodes.forEach(n => rank(n.slug));
-  // sublime/horizon force to the TOP rank (the lure everything sails toward)
-  nodes.forEach(n => { if (n.kind === "sublime") rankOf[n.slug] = -1; });
-
   const maxRank = Math.max(...nodes.map(n => rankOf[n.slug]));
-  // group by rank; deeper deps DOWN (invert so rank 0 = top), wrap each rank to width.
+  // group into bands; deeper deps go DOWN (invert so rank 0 = top). THEN force the
+  // sublime/Event Horizon to the TOP band — the bounds of the knowable lure ALL into
+  // it (Hallie: it sits at the top and everything sails toward it). Doing this AFTER
+  // the invert avoids the bug where a pre-invert pin gets flipped to the bottom.
   const bands = {};
-  nodes.forEach(n => { const r = maxRank - rankOf[n.slug]; (bands[r] ??= []).push(n); });
+  nodes.forEach(n => {
+    const r = n.kind === "sublime" ? 0 : maxRank - rankOf[n.slug] + 1;  // sublime = band 0 (top)
+    (bands[r] ??= []).push(n);
+  });
   const ranks = Object.keys(bands).map(Number).sort((a, b) => a - b);
   const gapX = 24, gapY = 34, pad = 24;
   let y = 50;

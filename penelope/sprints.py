@@ -107,7 +107,7 @@ def list_sprints(conn: psycopg.Connection) -> list[dict]:
                        AND r.content LIKE '%%' || p.slug || '%%'
                        AND r.content LIKE 'reflow:%%') AS grieving
               FROM proposition p
-             WHERE p.kind = 'version'
+             WHERE p.kind = 'sprint' AND p.phase <> 'salt'   -- live society only (perished sprints drop off the bar)
              ORDER BY p.created_at
             """
         )
@@ -135,7 +135,7 @@ def board_columns(conn: psycopg.Connection) -> dict:
             """
             SELECT p.slug, p.content, p.phase,
                    (SELECT lp.subject FROM live_prehension lp
-                      JOIN proposition sp ON sp.slug = lp.subject AND sp.kind = 'version'
+                      JOIN proposition sp ON sp.slug = lp.subject AND sp.kind = 'sprint'
                      WHERE lp.object = p.slug AND lp.predicate = 'plans'
                      ORDER BY (sp.is_current IS TRUE) DESC
                      LIMIT 1) AS aimed_by
@@ -246,7 +246,7 @@ def aim(conn: psycopg.Connection, story_slug: str, column: str) -> None:
             cur.execute(
                 """
                 SELECT slug FROM proposition
-                 WHERE kind='version' AND COALESCE(is_current,false) = false
+                 WHERE kind='sprint' AND COALESCE(is_current,false) = false
                  ORDER BY created_at DESC LIMIT 1
                 """
             )
@@ -277,7 +277,7 @@ def _downstream_sprints(conn: psycopg.Connection, sprint_slug: str) -> list[str]
                 """
                 SELECT lp.subject FROM live_prehension lp
                   JOIN proposition p ON p.slug = lp.subject
-                 WHERE lp.object = %s AND p.kind = 'version'
+                 WHERE lp.object = %s AND p.kind = 'sprint'
                 """,
                 (cur_slug,),
             )
