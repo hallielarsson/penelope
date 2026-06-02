@@ -617,7 +617,22 @@ function renderField() {
     if (bucketOf[p.slug] === "invalid") f += 0.15;  // leaning on dissolved ground → less real
     return Math.max(0, Math.min(1, f));
   }
-  const nodes = Object.values(STATE.props).map(p => ({
+
+  // DECLUTTER the ribbon (r37): the field was 8983px tall (7.7:1) because all 24 sprints
+  // — most of them SALTED past sprints with no live work — each claimed a stratum. A
+  // salted sprint that plans nothing live is perished history; drop it from the live
+  // field (same precedent as list_sprints dropping salt from the bar). The seriality
+  // arrow stays intact among the sprints that remain.
+  const sprintPlansLive = new Set();
+  (STATE.prehensions || []).forEach(e => {
+    if (e.predicate === "plans") {
+      const child = STATE.props[e.object];
+      if (child && child.phase !== "salt") sprintPlansLive.add(e.subject);
+    }
+  });
+  const dropSprint = p => p.kind === "sprint" && p.phase === "salt" && !sprintPlansLive.has(p.slug);
+
+  const nodes = Object.values(STATE.props).filter(p => !dropSprint(p)).map(p => ({
     slug: p.slug, content: p.content, phase: p.phase, kind: p.kind,
     mass: isLure(p) ? Infinity : (p.prehension_density ?? 0) + 1,   // lures = ∞ mass
     horizon: isHorizon(p),
@@ -691,9 +706,11 @@ function renderField() {
   };
   node.html(d => {
     if (d.horizon) {
-      // plain on its face ("the goal everything aims toward"), the philosophy in the title.
-      return `<div class="fld-horizon" title="The Event Horizon — the green light · ∞ mass · recedes as you near it">
-        ✦ The goal everything aims toward ✦</div>`;
+      // NOT teleological (Hallie r37: "The Goal Everything Aims Toward" smuggles telos
+      // back in). It's an apophatic BOUND — the limit of what can be foreseen — not a
+      // destiny. The philosophy (green light · ∞ mass · recedes) lives in the title.
+      return `<div class="fld-horizon" title="The Event Horizon — the apophatic bound · ∞ mass · recedes as you near it; not a goal, a limit">
+        ✦ The Event Horizon of the Knowable Future ✦</div>`;
     }
     // Sublime conceptions render as GREEN STARS (the receding green light / The Star
     // tarot) — a thing you sail toward that was never quite the true goal (Hallie).
