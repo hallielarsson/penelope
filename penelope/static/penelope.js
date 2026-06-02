@@ -548,7 +548,18 @@ function aimCard(c) {
 // ── gravity field (d3-force) — nodes are Trello-card / UML boxes, prehensions
 //    are UML association lines (predicate as the edge label). Heavy facts sink.
 const CARD_W = 168;
-function cardHeight(mass) { return 40 + Math.min(mass, 5) * 4; }  // mass adds a little height
+function cardHeight(mass) { return 40 + Math.min(mass, 5) * 4; }  // (legacy; kept for any callers)
+
+// CARD HEIGHT THAT FITS THE TEXT (r34): the old mass-derived height clipped long
+// titles ("…the never-reachable horizon of ma"). Estimate wrapped lines from the
+// (90-char-capped) content at the card's text width, so the box grows to hold it.
+function cardFitHeight(text, kind) {
+  const shown = (text || "").slice(0, 90);
+  const charsPerLine = 23;                       // ~152px text area at 11px font
+  const lines = Math.max(1, Math.min(5, Math.ceil(shown.length / charsPerLine)));
+  const KIND_BAR = 15, FOOT = 18, TITLE_LINE = 14, PAD = 6;
+  return KIND_BAR + PAD + lines * TITLE_LINE + FOOT;
+}
 
 function renderField() {
   const svg = d3.select("#field");
@@ -593,7 +604,7 @@ function renderField() {
     bucket: bucketOf[p.slug],
     fuzz: fuzzOf(p),
     w: isHorizon(p) ? 280 : CARD_W,
-    h: isHorizon(p) ? 34 : cardHeight((p.prehension_density ?? 0) + 1),
+    h: isHorizon(p) ? 40 : cardFitHeight(p.content || p.slug, p.kind),
   }));
   const byslug = Object.fromEntries(nodes.map(n => [n.slug, n]));
   // edges via the ONE shared renderer (EDGE.flip). RESOLVE endpoints to node objects
