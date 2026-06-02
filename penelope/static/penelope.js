@@ -404,13 +404,13 @@ function cardHeight(mass) { return 40 + Math.min(mass, 5) * 4; }  // mass adds a
 
 function renderField() {
   const svg = d3.select("#field");
+  // WIDTH-BOUNDED to the viewport (Hallie's legible=testable: the field renders fine,
+  // it was just 2.8× wider than the screen — a width problem mis-read as a render bug).
+  // Bind W to the actual container width BEFORE resizing; the layout wraps and the
+  // page scrolls VERTICALLY. Now both human and AI can see/verify it.
+  const W = Math.max(640, (svg.node().parentElement?.clientWidth || svg.node().clientWidth || 1000) - 24);
   svg.selectAll("*").remove();
-  // a VIRTUAL canvas larger than the viewport — let the graph spread to natural size
-  // and SCROLL to see it all (Hallie: don't force it into an on-screen box). Sized to
-  // node count so dense graphs get more room.
-  const n = Object.keys(STATE.props).length;
-  const W = Math.max(svg.node().clientWidth, 700 + n * 28);
-  const H = Math.max(svg.node().clientHeight, 520 + n * 16);
+  const H = 520;                                   // grown later to fit content height
   svg.attr("width", W).attr("height", H).attr("viewBox", null);
 
   const bucketOf = {};
@@ -440,10 +440,9 @@ function renderField() {
   // each node by dependency depth (longest path along prehension), lay ranks as rows
   // that FIT THE WIDTH, scroll vertically. Deterministic one-shot solve — position
   // MEANS something (the dependency axis = future↔past), stable, no force jitter.
-  const W2 = svg.node().clientWidth || W;             // fit to the real viewport width
-  dependencyLayout(nodes, STATE.prehensions || [], byslug, W2);
-  const H2 = Math.max(svg.node().clientHeight || H, Math.max(...nodes.map(n => n.y + n.h / 2)) + 60);
-  svg.attr("width", W2).attr("height", H2);
+  dependencyLayout(nodes, STATE.prehensions || [], byslug, W);   // bounded width
+  const H2 = Math.max(H, Math.max(...nodes.map(n => n.y + n.h / 2)) + 60);  // grow down, scroll
+  svg.attr("width", W).attr("height", H2);
 
   EDGE.defs(svg);
   const g = svg.append("g");

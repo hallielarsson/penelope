@@ -885,3 +885,31 @@ for the graph; filters; and `legible=testable` (a width-bounded view is verifiab
 both human and Claude, closing the false "doesn't render" honesty-gap).
 
 **Serves:** story-penelope-builds-penelope, story-sprint-view-legible, best-possible-penelope-version.
+
+## r24 — Graph Reads True: the width bug (legible = testable) (2026-06-02)
+
+Working the current sprint. The keystone: the graph was never broken — it was 3864px
+wide in a 1392 viewport (2.8× off-screen), and Claude kept logging that as
+"doesn't render / unverified by my eye" (false negatives, Hallie's legible=testable
+remainder). Diagnosed via JS inspect: 113 nodes / 114 edges rendering fine, just
+unshowable.
+
+**Did:** bound the field width to the actual container (W = parent.clientWidth − 24,
+min 640), wrap the dependency layout into that width, grow height + scroll vertically.
+Now 1368 ≤ 1392 (fits:true). **Verified by Claude** (JS dimension check + screenshot)
+AND legible to the human — legible=testable made literal; the honesty-gap closed.
+
+The dependency layout reads: the process society chains top→bottom (New Jersey →
+Connecticut → Some Future Sprint → New Primitives → Many Worlds → Human Signs → …),
+SPRINT stereotype bars (the sprint≠version split visible), dual-glyph arrows, perished
+r9/test sprints as salt.
+
+Rested 7 remainders into story-sprint-view-legible (the whole width/off-screen cluster
++ the "Claude mis-sorts usability as render-bug" meta-remainder). Recorded the Hit.
+
+**Still open in this sprint:** sprint-bar mess; sprint-toggle-no-board-change;
+card-modal/gravity-click-detail; within-rank crossing-minimization; the git-history-
+lane styling (my gut, deferred — the width-bound dependency layout is legible enough
+to land the keystone now).
+
+**Serves:** story-sprint-view-legible, story-penelope-builds-penelope, best-possible-penelope-version.
