@@ -1164,3 +1164,64 @@ Its own rotation, by Hallie's sequencing call ("commit now, then forks").
 **Serves:** story-sprint-view-legible, sublime-perfect-penelope, the apophatic-horizon
 principle. (`legible = testable` honored throughout: every claim checked by coordinate/attr,
 never by eye.)
+
+## r39 — the dogfood loop: Hallie directs Penelope WITH Penelope (2026-06-02)
+
+The thesis turned real. Hallie drove the build from inside the tool — dropping misses,
+handing user stories, catching process drift — and the loop metabolized it. Highlights:
+
+**Built (gravity field → newcomer-legible):**
+- r32 fixed the "Gravity field shows the board" bug (body-scoped CSS visibility); graph
+  owns the screen (chrome 1546px→48px); blur→shadow-edge.
+- r33 newcomer translation layer: Start-here legend, plain edge labels (aims at/planned
+  in/builds on), SPRINT/STORY chips.
+- r34 cards grow to fit text. r35 sublime sizing + word-boundary ellipsis.
+- r36 declogged the sprint selector (405px→79px, short names + horizontal scroll).
+- r37 **de-teleologized** the Event Horizon: "The Goal Everything Aims Toward" (telos
+  busting in like the Kool-Aid Man, per Hallie) → **"The Event Horizon of the Knowable
+  Future"** — an apophatic BOUND, not a destiny. + honest retraction of a misdiagnosed fix.
+- r38 one-band-per-sprint-stratum: ribbon 7.6:1 → 4.9:1 (sprint + its stories flow
+  left→right across the width).
+
+**Process landings (the real dogfood):**
+- "Ideally we don't add to the current sprint." A sprint in flight is a committed cut;
+  new misses seriate the NEXT sprint. Hallie caught me panic-doing + adding-to-current;
+  the recovery (planning four stories FORWARD onto dogfood-3, not building them) earned a
+  Hit — `hit-discipline-held-four-user-stories`. The rerack IS the dogfood working.
+- **Remainders are SALT** + **Remainders as OBJECTS**: a Miss is AXIOMATIC — presumed-true,
+  revisable, **of the truest class the board can represent** (firmer than a projection or a
+  volatile proposition; an observed miss is already-perished fact). So remainders ARE
+  propositions, kind=remainder, born phase=salt. The standalone `remainder` table was the
+  original sin — it exiled the truest node-class to a side-table edges can't reach (the FK
+  `prehension.object → proposition` blocks a story from prehending a remainder directly,
+  which is why the proposition-shadow kludge kept fighting). `hit-ontology-landed-a-miss`.
+
+**▶ NEXT SESSION — open lures (seriated, NOT built):**
+- `sprint-remainders-as-salt` → `story-remainders-are-salt-propositions`: migrate the
+  remainder table into `proposition` (kind=remainder, phase=salt); let stories prehend a
+  remainder-as-object DIRECTLY; fix `promote()` to stop stamping volatile. **Deliberate
+  migration, concurrent-writer-safe — do NOT do on a loop tick.** This unblocks the
+  miss-wiring below.
+- `sprint-dogfood-direct-3`: click-a-green-light → focus its lure-subgraph (easy in/out);
+  toggle sublime depth; **elide/group runs of sprints into expand/contract placeholders**
+  (the principled answer to the ribbon — user-controlled disclosure, not heuristic node-drop).
+- `sprint-dogfood-direct-2` open: **By-state view** — DIAGNOSED (`rem-by-state-view-diagnosed-not`):
+  it's a strictly-worse Board (dup lanes, not sprint-lensed, all-projects noise); its only
+  unique value is the 49 raw Remainders buried as col 4. Fix: make it the REMAINDERS/grief
+  inbox, OR lens to current sprint, OR fold it away.
+- Negative-valence futures: the Event Horizon also prehends **fears/anti-goals** you steer
+  AWAY from (`rem-the-event-horizon-also-prehends`, cf the Worry primitive). Needs a VALENCE
+  primitive (avoid-this glyph, lure-away).
+- Miss-wiring deferred to after remainders-as-salt: `story-elide-group-runs` should prehend
+  `rem-newcomer-delta-the-field-is` (real); re-sharpen `rem-graph-view-is-fine-ok` into a
+  precise FILTERS miss; DON'T wire to the internal misdiagnosis note.
+
+**TWO STRUCTURAL FORKS FOR HALLIE (the AI shouldn't decide solo):**
+1. **Single `is_current` collision.** Penelope and a CONCURRENT project (a Frankenstein/
+   ghost-MOOC grading tool) now share this graph and the one global current-sprint slot —
+   they keep flipping it from each other (147→160 props this session, all theirs). Should
+   "current" be per-project? Touches both codebases. See [[penelope-concurrent-writers]].
+2. The lock/sign-off (The Human Signs) remains **Hallie's to build, never the AI's** (§8).
+
+Loop stopped cleanly (cron d61d0d11 cancelled). The plan records what's done, what's open,
+and the open forks — no lies. `hit` for the graceful landing.
