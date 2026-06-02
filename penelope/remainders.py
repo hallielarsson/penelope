@@ -118,14 +118,19 @@ def resolve(conn: psycopg.Connection, slug: str, into_slug: str) -> bool:
     return affected == 1
 
 
-def promote(conn: psycopg.Connection, slug: str, *,
+def promote(conn: psycopg.Connection, slug: str, *, kind: str = "bugfix",
             title: str | None = None, reported_by: str | None = None) -> str | None:
-    """Promote a raw remainder into a tracked BUGFIX story — the §5.2 'divides into'
-    path, one click. Creates a user-story (the bugfix), records the prehension
-    `bugfix --prehends--> remainder-as-proposition`, and rests the remainder into
-    it. So the miss isn't forgotten: its child is now live in the lanes/rerack,
-    re-tested each rotation. Returns the new bugfix slug, or None if no open
-    remainder by that slug."""
+    """Promote a raw remainder into a tracked user-story — the §5.2 'divides into'
+    path, one click. `kind`:
+      - 'bugfix': a tidy fix-story (the miss was a defect).
+      - 'story':  a genuinely NEW user-story — a clarity that wasn't available
+        before the miss surfaced (Hallie's 11:09 remainder: promoting must capture
+        new understanding, not just collapse to a bug).
+    Either way: creates the user-story, records `story --prehends--> remainder`
+    (the story gathers the miss as its ORIGIN — the directional chain
+    remainder ← story ← feature-as-evidence), and rests the remainder into it.
+    Returns the new story slug, or None if no open remainder by that slug."""
+    prefix = "story" if kind == "story" else "bugfix"
     with conn.cursor() as cur:
         cur.execute(
             "SELECT content FROM remainder WHERE slug = %s AND resolved_into IS NULL",
@@ -135,43 +140,39 @@ def promote(conn: psycopg.Connection, slug: str, *,
         if row is None:
             return None
         content = row[0]
-        bugfix_slug = f"bugfix-{slug[4:]}" if slug.startswith("rem-") else f"bugfix-{slug}"
-        bugfix_slug = bugfix_slug[:60]
-        # the bugfix story (a tidy user-story). confidence low — it's just opened.
+        stem = slug[4:] if slug.startswith("rem-") else slug
+        new_slug = f"{prefix}-{stem}"[:60]
+        default_title = (f"Fix: {content}" if kind == "bugfix"
+                         else f"Story (new clarity): {content}")
         cur.execute(
             """
             INSERT INTO proposition (slug, content, kind, phase, confidence)
             VALUES (%s, %s, 'user-story', 'volatile', 0.4)
             ON CONFLICT (slug) DO NOTHING
             """,
-            (bugfix_slug, title or f"Fix: {content}"),
+            (new_slug, title or default_title),
         )
-        # we also need the remainder to exist AS a proposition so the prehension is
-        # walkable in the graph (a remainder held open IS a proposition, §5.2).
+        # the remainder must exist AS a proposition so the prehension is walkable
+        # (a remainder held open IS a proposition, §5.2).
         cur.execute(
             """
             INSERT INTO proposition (slug, content, kind, phase, confidence)
-            VALUES (%s, %s, 'proposition', 'volatile', 0.3)
+            VALUES (%s, %s, 'remainder', 'volatile', 0.3)
             ON CONFLICT (slug) DO NOTHING
             """,
             (slug, content),
         )
-        # bugfix --prehends--> the remainder (the bugfix gathers the miss into itself)
+        # story --prehends--> the remainder (the story gathers the miss as origin)
         cur.execute(
-            """
-            INSERT INTO prehension (subject, predicate, object)
-            VALUES (%s, 'prehends', %s)
-            ON CONFLICT DO NOTHING
-            """,
-            (bugfix_slug, slug),
+            "INSERT INTO prehension (subject, predicate, object) VALUES (%s,'prehends',%s) ON CONFLICT DO NOTHING",
+            (new_slug, slug),
         )
-        # rest the remainder into the bugfix
         cur.execute(
             "UPDATE remainder SET resolved_into = %s, resolved_at = now() WHERE slug = %s",
-            (bugfix_slug, slug),
+            (new_slug, slug),
         )
         conn.commit()
-    return bugfix_slug
+    return new_slug
 
 
 def defer(conn: psycopg.Connection, slug: str, *, tier: str, snooze_days: int = 14) -> bool:

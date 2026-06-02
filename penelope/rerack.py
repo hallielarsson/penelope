@@ -118,3 +118,33 @@ def rerack(conn: psycopg.Connection) -> Rerack:
 
     concrescing.sort(key=lambda s: s.distance)
     return Rerack(do_able_now=do_able, concrescing=concrescing, invalidated=invalidated)
+
+
+def emit_not_met(conn: psycopg.Connection, *, judged_by: str = "rerack") -> list[str]:
+    """A story found NOT MET (its ground dissolved → invalidated) auto-emits a
+    Remainder — rendered grief, not silent regression (§8). Held LIGHTLY (volatile,
+    never salted) and FRAME-ATTRIBUTED: the verdict is 'not met FROM THIS FRAME',
+    never an absolute claim about an external truth (situated coherence, not
+    correspondence — `progress-is-situated-not-correspondence`). Until a stakes-
+    having entity SIGNS OFF (deferred — that's the human-only lock act), it stays a
+    provisional, withdrawable perception. Idempotent: skips stories that already
+    have an open not-met remainder from this frame. Returns slugs newly emitted."""
+    from . import remainders as remainder_engine
+    r = rerack(conn)
+    newly: list[str] = []
+    for st in r.invalidated:
+        marker = f"not-met[{judged_by}]:{st.slug}"
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM remainder WHERE resolved_into IS NULL AND content LIKE %s",
+                (marker + "%",),
+            )
+            if cur.fetchone() is not None:
+                continue  # already grieving this story from this frame — don't pile on
+        grounds = ", ".join(st.invalidated_by) or "a dissolved ground"
+        content = (f"{marker} judged not-met from frame [{judged_by}]: leaned on "
+                   f"{grounds}, which dissolved. Held lightly (provisional, never "
+                   f"salted) until a stakes-having entity signs off. Re-aim or reconcile.")
+        remainder_engine.drop(conn, content, reported_by=judged_by)
+        newly.append(st.slug)
+    return newly

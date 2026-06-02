@@ -538,3 +538,42 @@ across Backlog/Up Next/In Progress; long cards collapse with working `more`. Res
 
 **Serves:** story-legible-state-badges, story-collapse-long-cards, sprint-board-truth,
   story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r12 — Grief Becomes Structure (2026-06-02, autonomous)
+
+**Did (the backend half of the Grief-Becomes-Structure sprint; stopped at sign-off,
+which is Hallie's):**
+- **Richer promote**: `promote(kind='bugfix'|'story')`. A remainder can become a
+  genuinely NEW user-story (a clarity that wasn't available before the miss
+  surfaced — Hallie's 11:09 remainder), not just collapse to a bugfix. Either way
+  records `story --prehends--> remainder` (the story gathers the miss as its
+  ORIGIN — the directional chain remainder ← story ← feature-as-evidence).
+- **not-met → volatile, frame-attributed Remainder** (`rerack.emit_not_met`,
+  `POST /rerack/emit-not-met`): a story whose ground dissolved (invalidated) auto-
+  emits a Remainder — rendered grief, not silent regression (§8). HELD LIGHTLY
+  (volatile, never salted) and FRAME-ATTRIBUTED ('not-met FROM THIS FRAME', not an
+  absolute claim — situated coherence, `progress-is-situated-not-correspondence`).
+  Stops short of sign-off — that's the deferred human-only lock act (Hallie's).
+  Idempotent per frame.
+
+**Verified (real Postgres):** promote-as-story mints a user-story + the
+story→remainder chain edge; not-met emits a volatile frame-attributed remainder for
+s-invalid, idempotent on re-run. Rested the 11:09 promote-clarity remainder →
+story-story-feature-remainder-chain. Recorded `hit-r12-grief-becomes-structure`.
+
+**Remainders of r12:** the not-met emitter only fires on the DISSOLVED/invalidated
+case (passive regression) — an explicit "test this story → false" path isn't built
+(deferred, per the r9b "both" plan); the chain's third link (`feature --prehends-->
+story` as evidence) is modeled by convention but has no dedicated UI/endpoint yet.
+**Sign-off/lock deliberately NOT built — Hallie's lure (The Human Signs sprint).**
+
+**Serves:** story-story-feature-remainder-chain, story-not-met-emits-remainder,
+  sprint-grief-structure, story-penelope-builds-penelope, best-possible-penelope-version.
+
+## NOTE for the next rotation (r13) — Hallie's live remainders while I ran
+She dropped (11:46–11:48, from driving the board): "Gravity view is waaaay
+illegible"; "Toggling between sprints shows no visible change in status in BOARD
+view" (likely a real bug — the sprint-bar lens may not drive the aim-board columns);
+"Past sprints may be appearing in the top." All board-legibility (Board-Tells-the-
+Truth, continued) — the 11:47 one is the most checkable; the gravity one needs an
+eye. Carried as open remainders, the signal for r13.

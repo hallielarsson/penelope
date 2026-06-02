@@ -184,7 +184,8 @@ class ResolveIn(BaseModel):
 
 
 class PromoteIn(BaseModel):
-    title: str | None = None           # optional title for the bugfix story (defaults to "Fix: <content>")
+    kind: str = "bugfix"               # 'bugfix' (a fix) | 'story' (a NEW clarity that wasn't there before)
+    title: str | None = None           # optional title (defaults from kind + content)
 
 
 class DeferIn(BaseModel):
@@ -229,15 +230,27 @@ def resolve_remainder(slug: str, body: ResolveIn) -> dict:
 
 @app.post("/remainders/{slug}/promote")
 def promote_remainder(slug: str, body: PromoteIn) -> dict:
-    """Promote a raw remainder into a tracked BUGFIX story (the §5.2 'divides into'
-    path, one click). Creates the bugfix, records bugfix --prehends--> remainder,
-    and rests the remainder — so the miss isn't forgotten; its child is now live in
-    the rerack. Returns the new bugfix slug."""
+    """Promote a raw remainder into a tracked user-story (the §5.2 'divides into'
+    path). kind='bugfix' (a fix) or kind='story' (a NEW clarity that wasn't there
+    before). Records `story --prehends--> remainder` (the story gathers the miss as
+    its origin) and rests the remainder. Returns the new story slug."""
     with db.connect() as conn:
-        bugfix = remainder_engine.promote(conn, slug, title=body.title)
-        if bugfix is None:
+        new_slug = remainder_engine.promote(conn, slug, kind=body.kind, title=body.title)
+        if new_slug is None:
             raise HTTPException(404, f"no open remainder: {slug}")
-    return {"slug": slug, "promoted_to": bugfix, "status": "rested"}
+    return {"slug": slug, "promoted_to": new_slug, "kind": body.kind, "status": "rested"}
+
+
+@app.post("/rerack/emit-not-met")
+def emit_not_met(judged_by: str = "rerack") -> dict:
+    """Stories found NOT MET (ground dissolved → invalidated) auto-emit a VOLATILE,
+    frame-attributed Remainder — rendered grief, held lightly, never salted until a
+    stakes-having entity signs off (the deferred human-only lock). The verdict is
+    'not met FROM THIS FRAME' (situated coherence), never absolute. Returns the
+    stories newly marked not-met."""
+    with db.connect() as conn:
+        newly = rerack_engine.emit_not_met(conn, judged_by=judged_by)
+    return {"judged_by": judged_by, "newly_not_met": newly, "count": len(newly)}
 
 
 @app.post("/remainders/{slug}/defer")
