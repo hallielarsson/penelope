@@ -269,6 +269,19 @@ function stateOf(slug) {
   return { kind: "open" };
 }
 
+// translate ground slugs to human text — never leak internal slugs (r11). A
+// completion-EVENT slug (complete-<who>-<story>) is backend plumbing, not a ground
+// a person should read; render it as the assignment it is, or drop it.
+function humanizeGround(slug) {
+  if (slug.startsWith("complete-")) return null;           // internal event — hide
+  const p = STATE.props[slug];
+  if (p && p.content) return p.content.length > 40 ? p.content.slice(0, 40) + "…" : p.content;
+  return slug.replace(/^(story|art|bugfix|rem)-/, "").replace(/-/g, " ");
+}
+function humanizeGrounds(list) {
+  return (list || []).map(humanizeGround).filter(Boolean);
+}
+
 function renderAimBoard() {
   const board = document.getElementById("aimboard");
   board.innerHTML = "";
@@ -322,12 +335,23 @@ function aimCard(c) {
     stateBadges += `<span class="st-active seat">⍟ ${escapeHtml(name)} <span class="x" data-person="${escapeHtml(name)}" title="unassign">×</span></span>`;
   });
   if (st.kind === "blocked") {
-    stateBadges += `<span class="st-blocked" title="computed — waiting on its grounds">⊘ blocked${st.waiting && st.waiting.length ? ": " + escapeHtml(st.waiting.join(", ")) : ""}</span>`;
+    const waits = humanizeGrounds(st.waiting);
+    stateBadges += `<span class="st-blocked" title="computed — waiting on its grounds">⊘ blocked${waits.length ? ": waiting on " + escapeHtml(waits.join(", ")) : ""}</span>`;
   } else if (st.kind === "doable") {
     stateBadges += `<span class="st-done" title="grounds met — ready (Done is earned when a commit perishes)">▶ ready</span>`;
   }
 
-  el.innerHTML = `<div class="title">${escapeHtml(c.content || c.slug)}</div>`
+  // collapse long content (r11 — the retro-protocol wall-of-text). Truncate with
+  // an expander so a long story doesn't dominate the column.
+  const full = c.content || c.slug;
+  const LIMIT = 160;
+  const isLong = full.length > LIMIT;
+  const titleHtml = isLong
+    ? `<div class="title" data-full="${escapeHtml(full)}">${escapeHtml(full.slice(0, LIMIT))}… `
+      + `<button class="more">more</button></div>`
+    : `<div class="title">${escapeHtml(full)}</div>`;
+
+  el.innerHTML = titleHtml
     + `<div class="state-row">${stateBadges}</div>`
     + `<div class="row-btns">`
     +   `<button class="assignb">＋ assign</button>`
@@ -336,6 +360,13 @@ function aimCard(c) {
 
   el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", c.slug); el.classList.add("dragging"); };
   el.ondragend = () => el.classList.remove("dragging");
+
+  const moreBtn = el.querySelector(".more");
+  if (moreBtn) moreBtn.onclick = (e) => {
+    e.stopPropagation();
+    const t = el.querySelector(".title");
+    t.textContent = t.dataset.full;   // expand to full content
+  };
 
   el.querySelectorAll(".st-active .x").forEach(x => {
     x.onclick = async (e) => {

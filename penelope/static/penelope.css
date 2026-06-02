@@ -125,7 +125,9 @@ body.board-mode #board, body.board-mode #field { display: none; }
 .aimcard[data-phase="salt"]  { border-left-color: var(--phase-salt); }
 .aimcard[data-phase="fluid"] { border-left-color: var(--phase-fluid); }
 .aimcard[data-phase="locked"]{ border-left-color: var(--phase-locked); }
-.aimcard .title { font-size: 13px; line-height: 1.35; color: var(--ink); }
+.aimcard .title { font-size: 13px; line-height: 1.35; color: var(--ink); white-space: pre-wrap; }
+.aimcard .title .more { border: none; background: rgba(9,30,66,.08); color: var(--board-bg-2); border-radius: 3px; font-size: 11px; padding: 0 6px; cursor: pointer; }
+.aimcard .title .more:hover { background: rgba(9,30,66,.16); }
 .aimcard .state-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; align-items: center; font-size: 11px; }
 /* computed state badges — NOT columns; appearance only */
 .st-active { background: var(--board-bg-2); color: #fff; border-radius: 10px; padding: 1px 8px; }

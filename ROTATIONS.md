@@ -508,3 +508,33 @@ the table exists, the columns don't reference it yet). Non-blocking; the floor i
 
 **Serves:** story-users-table, story-normalize-people, sprint-people-real,
   story-penelope-builds-penelope, best-possible-penelope-version.
+
+## r11 — The Board Tells the Truth Legibly (2026-06-02, autonomous)
+
+**Did (the headless-verifiable half of the Board-Tells-the-Truth sprint):**
+- **Legible blocked-badges**: `humanizeGround`/`humanizeGrounds` translate ground
+  slugs to their content text and DROP internal `complete-*` event slugs — no more
+  "blocked: complete-claude-s-doable" leaking backend plumbing. Now "⊘ blocked:
+  waiting on <human content>". (Tension with story-board-scaffolds resolved: the
+  scaffold hides the grammar, doesn't leak it.)
+- **Collapse long cards**: content over 160 chars truncates with a `more` expander,
+  so the Sprint-Retrospective-Protocol wall-of-text no longer dominates Up Next.
+
+**Verified BY EYE (browser, no console errors):** blocked badges read human content
+across Backlog/Up Next/In Progress; long cards collapse with working `more`. Rested
+`rem-blocked-badge-leaks` → story-legible-state-badges and `rem-long-content-cards`
+→ story-collapse-long-cards. Recorded `hit-r11-board-legibility`.
+
+**Remainders of r11 (left as signal — need Hallie's hands/eye, per the run rules):**
+- card-view-modal unification (one detail surface across board/gravity/focus) — UX
+  taste, hers.
+- drag-to-re-aim still unverified by eye (HTTP `aim` works; native HTML5 drag gesture
+  un-fired by the harness).
+- "I cant add a long file" only HALF met: cards collapse, but the document-attach
+  (long thing as a `document` node the story prehends) is unbuilt — left open.
+- NEW (Hallie, this rotation): **sprints cross-cut projects** — a sprint is a society
+  of per-project members sharing a time-window; shapes story-multiple-projects
+  (`rem-sprints-cross-cut-projects`, `sprint-is-a-cross-cutting-society`).
+
+**Serves:** story-legible-state-badges, story-collapse-long-cards, sprint-board-truth,
+  story-penelope-builds-penelope, best-possible-penelope-version.
