@@ -561,6 +561,13 @@ function cardFitHeight(text, kind) {
   return KIND_BAR + PAD + lines * TITLE_LINE + FOOT;
 }
 
+// sublime green-stars are a horizontal star+title flex (no kind bar / foot). Text area
+// is ~220px box − ~30px star − padding ≈ 175px ≈ 26 chars/line. Fit the phrase. (r35)
+function sublimeFitHeight(text) {
+  const lines = Math.max(1, Math.min(4, Math.ceil((text || "").slice(0, 90).length / 26)));
+  return 16 + lines * 16;
+}
+
 function renderField() {
   const svg = d3.select("#field");
   // WIDTH-BOUNDED to the viewport (Hallie's legible=testable: the field renders fine,
@@ -603,8 +610,13 @@ function renderField() {
     horizon: isHorizon(p),
     bucket: bucketOf[p.slug],
     fuzz: fuzzOf(p),
-    w: isHorizon(p) ? 280 : CARD_W,
-    h: isHorizon(p) ? 40 : cardFitHeight(p.content || p.slug, p.kind),
+    // sizing per kind: horizon = wide banner; sublime green-stars are wider (the star
+    // eats width + they read as one short phrase) and sized for their flex layout;
+    // everything else = standard card, height grows to fit its text.
+    w: isHorizon(p) ? 300 : p.kind === "sublime" ? 220 : CARD_W,
+    h: isHorizon(p) ? 40
+       : p.kind === "sublime" ? sublimeFitHeight(p.content || p.slug)
+       : cardFitHeight(p.content || p.slug, p.kind),
   }));
   const byslug = Object.fromEntries(nodes.map(n => [n.slug, n]));
   // edges via the ONE shared renderer (EDGE.flip). RESOLVE endpoints to node objects
@@ -649,6 +661,15 @@ function renderField() {
       : null)
     .on("click", (e, d) => openDrawer(d.slug));
 
+  // truncate at a WORD boundary with an ellipsis — never mid-word ("…horizon of ma").
+  // the full text is always in the card's title attr, so nothing is lost. (r35)
+  const clip = (s, n) => {
+    s = s || "";
+    if (s.length <= n) return s;
+    const cut = s.slice(0, n);
+    const sp = cut.lastIndexOf(" ");
+    return (sp > n * 0.6 ? cut.slice(0, sp) : cut).trimEnd() + "…";
+  };
   // plain-language KIND labels for the newcomer; the poetic meaning lives in the title attr.
   const KIND_LABEL = {
     "user-story": "story", "sprint": "sprint", "sublime": "goal",
@@ -664,14 +685,14 @@ function renderField() {
     // Sublime conceptions render as GREEN STARS (the receding green light / The Star
     // tarot) — a thing you sail toward that was never quite the true goal (Hallie).
     if (d.kind === "sublime") {
-      return `<div class="fld-greenstar" title="a Sublime — a guiding goal that recedes as you near it">
+      return `<div class="fld-greenstar" title="${escapeHtml(d.content || d.slug)} — a guiding goal that recedes as you near it">
         <span class="gs-star">✦</span>
-        <span class="gs-title">${escapeHtml((d.content || d.slug).slice(0, 90))}</span></div>`;
+        <span class="gs-title">${escapeHtml(clip(d.content || d.slug, 90))}</span></div>`;
     }
     const cls = d.bucket === "doable" ? "fld-doable" : d.bucket === "invalid" ? "fld-invalid" : "";
     return `<div class="fld-card ${cls}" data-phase="${d.phase}" title="${escapeHtml(d.content || d.slug)}">
         <div class="fld-kind">${KIND_LABEL[d.kind] || d.kind || "note"}</div>
-        <div class="fld-title">${escapeHtml((d.content || d.slug).slice(0, 90))}</div>
+        <div class="fld-title">${escapeHtml(clip(d.content || d.slug, 90))}</div>
         <div class="fld-foot"><span class="chip phase-${d.phase}">${d.phase}</span></div>
       </div>`;
   });

@@ -293,13 +293,13 @@ body.field-mode { overflow: auto; }
 
 /* Sublime conceptions = GREEN STARS (the receding green light / The Star tarot) */
 .fld-greenstar {
-  display: inline-flex; align-items: center; gap: 7px;
+  display: flex; align-items: flex-start; gap: 7px; height: 100%;
   background: linear-gradient(135deg, rgba(40,200,120,.22), rgba(40,200,120,.06));
   border: 1px solid rgba(60,220,140,.6); border-radius: 6px; padding: 6px 12px;
   color: #d6ffe9; box-shadow: 0 0 18px rgba(60,220,140,.4);
 }
-.fld-greenstar .gs-star { color: #5fffa8; font-size: 18px; text-shadow: 0 0 8px rgba(95,255,168,.9); }
-.fld-greenstar .gs-title { font-size: 12px; font-weight: 600; }
+.fld-greenstar .gs-star { flex: 0 0 auto; color: #5fffa8; font-size: 18px; line-height: 1.1; text-shadow: 0 0 8px rgba(95,255,168,.9); }
+.fld-greenstar .gs-title { font-size: 12px; font-weight: 600; line-height: 1.25; }
 
 /* a node in the field: a compact Trello card / UML class-box */
 .fld-card {
