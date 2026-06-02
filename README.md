@@ -1,6 +1,13 @@
 # Penelope
 
-A process-metaphysics planning tool: the plan that cannot lie.
+A process-metaphysics planning tool: **tracking process, sailing toward the goal.**
+
+(The earlier tagline — *"the plan that cannot lie"* — was retired: it *was* a lie.
+All plans lie; a plan is a projection in bounded language from a POV, and the lure
+is never reached by construction. A tool claiming it *cannot* lie would be the
+substance-lie wearing the anti-lie costume. The honest claim is the weaker, truer
+one: it tracks process and shows you where it's drifting — the not-lying is
+asymptotic, never achieved.)
 
 She weaves and unweaves the shroud each night — the plan that re-racks itself,
 faithful to a destination that has not yet arrived. Sibling to `odysseus` (the

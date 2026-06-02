@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Penelope — the plan that cannot lie</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=9" />
+  <title>Penelope — tracking process, sailing toward the goal</title>
+  <link rel="stylesheet" href="/static/penelope.css?v=11" />
 </head>
 <body>
   <div class="topbar">
     <h1>Penelope</h1>
-    <span class="tagline">the plan that cannot lie · she unweaves the shroud each night</span>
+    <span class="tagline">tracking process · sailing toward the goal</span>
     <span class="spacer"></span>
-    <button id="view-lanes" class="active">Lanes</button>
+    <button id="view-board" class="active">Board</button>
+    <button id="view-lanes">By state</button>
     <button id="view-field">Gravity field</button>
     <button id="refresh">↻ Rerack</button>
   </div>
@@ -29,7 +30,12 @@
     <button class="sb-lens" data-lens="current-assigned">My current-sprint work ▾</button>
   </div>
 
-  <!-- Trello-style lanes: the rerack buckets read as lists of cards -->
+  <!-- the AIM board (r9): columns = Backlog · Up Next · In Progress (drag to re-aim).
+       New Jersey is a banish action, not a column. State (Active/Blocked/Done) is
+       computed and shown ON each card, never a column you can drop a lie into. -->
+  <div id="aimboard"></div>
+
+  <!-- "By state": the rerack buckets read as lists of cards (computed, read-only) -->
   <div id="board"></div>
 
   <!-- the signature view: same data as gravity -->
@@ -68,6 +74,6 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=9"></script>
+  <script src="/static/penelope.js?v=11"></script>
 </body>
 </html>

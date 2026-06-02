@@ -114,6 +114,112 @@ def list_sprints(conn: psycopg.Connection) -> list[dict]:
         return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def board_columns(conn: psycopg.Connection) -> dict:
+    """Bucket open user-stories by AIM (the draggable axis), the Scrum-familiar face:
+      - In Progress: planned by the CURRENT sprint (the active lure)
+      - Up Next:     planned by some NON-current sprint (on deck)
+      - Backlog:     planned by no sprint yet (unaimed)
+    Stories banished to New Jersey (an open 'banish:<slug>' remainder) are OMITTED —
+    the outer darkness, out of sight until a tick returns them.
+
+    Aim is the axis you DRAG along (moving = re-planning, a real re-prehension).
+    Active/Blocked/Done are NOT columns — they're computed appearance returned per
+    card so the UI can render state without it ever being a stored, fakeable status.
+    """
+    from . import assignment as assign_engine  # local import avoids a cycle
+    cur_sprint = current(conn)
+    with conn.cursor() as cur:
+        # which sprint (if any) plans each open story, current-first
+        cur.execute(
+            """
+            SELECT p.slug, p.content, p.phase,
+                   (SELECT lp.subject FROM live_prehension lp
+                      JOIN proposition sp ON sp.slug = lp.subject AND sp.kind = 'version'
+                     WHERE lp.object = p.slug AND lp.predicate = 'plans'
+                     ORDER BY (sp.is_current IS TRUE) DESC
+                     LIMIT 1) AS aimed_by
+              FROM proposition p
+             WHERE p.kind = 'user-story' AND p.phase NOT IN ('salt','locked')
+             ORDER BY p.slug
+            """
+        )
+        rows = cur.fetchall()
+        # stories currently banished to New Jersey (out of sight)
+        cur.execute(
+            "SELECT content FROM remainder WHERE resolved_into IS NULL AND content LIKE 'banish:%%'"
+        )
+        banished = set()
+        for (content,) in cur.fetchall():
+            # content form: 'banish:<slug> ...'
+            banished.add(content.split(":", 1)[1].split()[0])
+
+    cols = {"backlog": [], "up_next": [], "in_progress": []}
+    for slug, content, phase, aimed_by in rows:
+        if slug in banished:
+            continue
+        assignees = assign_engine.assignees_of(conn, slug)
+        card = {"slug": slug, "content": content, "phase": phase,
+                "aimed_by": aimed_by, "assignees": assignees}
+        if aimed_by is None:
+            cols["backlog"].append(card)
+        elif aimed_by == cur_sprint:
+            cols["in_progress"].append(card)
+        else:
+            cols["up_next"].append(card)
+    return {"current_sprint": cur_sprint, "columns": cols}
+
+
+def banish(conn: psycopg.Connection, story_slug: str, *, snooze_days: int = 14) -> None:
+    """Send a story to New Jersey — the outer darkness, out of sight. Recorded as a
+    banish remainder with a surface_at; a tick returns it. (Reuses the remainder
+    two-tier defer machinery; the story simply drops off the board until then.)"""
+    from . import remainders as remainder_engine
+    rem_slug = remainder_engine.drop(
+        conn, f"banish:{story_slug} sent to New Jersey (out of sight)", reported_by="banish")
+    remainder_engine.defer(conn, rem_slug, tier="elder", snooze_days=snooze_days)
+
+
+def aim(conn: psycopg.Connection, story_slug: str, column: str) -> None:
+    """Re-aim a story to a board column by DRAG (a real re-prehension, not a status
+    set). 'in_progress' → plan into the current sprint; 'up_next' → plan into the
+    nearest non-current sprint; 'backlog' → unplan (dissolve its plans-edges)."""
+    cur_sprint = current(conn)
+    with conn.cursor() as cur:
+        if column == "backlog":
+            cur.execute(
+                "UPDATE prehension SET dissolved_at = now() "
+                "WHERE object = %s AND predicate = 'plans' AND dissolved_at IS NULL",
+                (story_slug,),
+            )
+            conn.commit()
+            return
+        target = None
+        if column == "in_progress":
+            target = cur_sprint
+        elif column == "up_next":
+            # nearest non-current sprint (latest created that isn't current)
+            cur.execute(
+                """
+                SELECT slug FROM proposition
+                 WHERE kind='version' AND COALESCE(is_current,false) = false
+                 ORDER BY created_at DESC LIMIT 1
+                """
+            )
+            r = cur.fetchone()
+            target = r[0] if r else None
+    if target is None:
+        raise ValueError(f"no sprint to aim '{column}' into (create one / set current first)")
+    # re-plan: dissolve old plans-edges, add the new one
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE prehension SET dissolved_at = now() "
+            "WHERE object = %s AND predicate = 'plans' AND dissolved_at IS NULL",
+            (story_slug,),
+        )
+        conn.commit()
+    plan(conn, target, story_slug)
+
+
 def _downstream_sprints(conn: psycopg.Connection, sprint_slug: str) -> list[str]:
     """The sprints that (transitively) prehend `sprint_slug` — the society members
     downstream of it. Reuses the same closure shape grief-cost walks. Cycle-safe."""

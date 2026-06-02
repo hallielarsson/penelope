@@ -31,6 +31,7 @@ async function load() {
   STATE.prehensions = prehensions;
   STATE.sprints = sprintData.sprints || [];
   STATE.currentSprint = sprintData.current;
+  STATE.board = await api("/board").catch(() => ({ columns: { backlog: [], up_next: [], in_progress: [] } }));
 
   // lens: which stories the board shows, and the assignee chips on cards.
   STATE.assignees = {};
@@ -46,6 +47,7 @@ async function load() {
   }
 
   renderSprintBar();
+  renderAimBoard();
   renderLanes();
   if (document.body.classList.contains("field-mode")) renderField();
 }
@@ -238,6 +240,130 @@ function composer() {
     load();
   };
   return wrap;
+}
+
+// ── the AIM board (r9): columns are aim (draggable = re-plan), state is computed
+//    appearance on the card. The Scrum-familiar face that scaffolds the process.
+const AIM_COLS = [
+  { key: "backlog",     label: "Backlog",
+    gloss: "Not aimed at any sprint yet. Drag a card onto a sprint to aim it.",
+    why: "This isn't a status — it's stories no sprint is luring toward yet." },
+  { key: "up_next",     label: "Up Next",
+    gloss: "Aimed at a future sprint (on deck).",
+    why: "‘Up Next’ = a card the next sprint plans. Dragging it here re-aims it — a real move, not a label." },
+  { key: "in_progress", label: "In Progress",
+    gloss: "Aimed at the current sprint (the active lure).",
+    why: "Columns are AIMS, not statuses. ‘In Progress’ = planned by the current sprint. Active/Blocked/Done are computed from what each card leans on — you can’t drag a card to ‘Done’; Done is earned when a commit perishes for it." },
+];
+
+// rerack-state of a story → the computed appearance (NOT a column, can't be faked)
+function stateOf(slug) {
+  const r = STATE.rerack || {};
+  if ((r.invalidated || []).some(s => s.slug === slug)) {
+    const inv = r.invalidated.find(s => s.slug === slug);
+    return { kind: "blocked", waiting: (inv.invalidated_by || inv.dissolved_ground || []) };
+  }
+  if ((r.do_able_now || []).some(s => s.slug === slug)) return { kind: "doable" };
+  const c = (r.concrescing || []).find(s => s.slug === slug);
+  if (c && c.distance > 0) return { kind: "blocked", waiting: c.unmet || [] };
+  return { kind: "open" };
+}
+
+function renderAimBoard() {
+  const board = document.getElementById("aimboard");
+  board.innerHTML = "";
+  const data = STATE.board || { columns: { backlog: [], up_next: [], in_progress: [] } };
+
+  AIM_COLS.forEach(col => {
+    const cards = data.columns[col.key] || [];
+    const el = document.createElement("div");
+    el.className = "aimcol";
+    el.dataset.col = col.key;
+    el.innerHTML = `<h2>${col.label}<span class="count">${cards.length}</span>`
+      + `<button class="why" title="why?">?</button></h2>`
+      + `<div class="col-gloss">${escapeHtml(col.gloss)} <em>${escapeHtml(col.why)}</em></div>`;
+    const cardsWrap = document.createElement("div");
+    cardsWrap.className = "cards";
+    cards.forEach(c => cardsWrap.appendChild(aimCard(c)));
+    el.appendChild(cardsWrap);
+
+    // the on-demand tell: click ? to reveal the process translation
+    el.querySelector(".why").onclick = (e) => { e.stopPropagation(); el.classList.toggle("show-why"); };
+
+    // drag target: dropping re-aims (a real re-plan)
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add("dragover"); };
+    el.ondragleave = () => el.classList.remove("dragover");
+    el.ondrop = async (e) => {
+      e.preventDefault(); el.classList.remove("dragover");
+      const slug = e.dataTransfer.getData("text/plain");
+      if (!slug) return;
+      await api(`/stories/${slug}/aim`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: col.key }),
+      }).catch(err => alert("Can't aim there: " + err.message));
+      load();
+    };
+    board.appendChild(el);
+  });
+}
+
+function aimCard(c) {
+  const st = stateOf(c.slug);
+  const el = document.createElement("div");
+  el.className = "aimcard" + (st.kind === "doable" && false ? "" : "");
+  el.dataset.phase = c.phase || "volatile";
+  el.dataset.slug = c.slug;
+  el.draggable = true;
+
+  let stateBadges = "";
+  // Active = has a live assignee (the projected completion-event exists)
+  (c.assignees || []).forEach(a => {
+    const name = a.replace(/^frame-/, "");
+    stateBadges += `<span class="st-active seat">⍟ ${escapeHtml(name)} <span class="x" data-person="${escapeHtml(name)}" title="unassign">×</span></span>`;
+  });
+  if (st.kind === "blocked") {
+    stateBadges += `<span class="st-blocked" title="computed — waiting on its grounds">⊘ blocked${st.waiting && st.waiting.length ? ": " + escapeHtml(st.waiting.join(", ")) : ""}</span>`;
+  } else if (st.kind === "doable") {
+    stateBadges += `<span class="st-done" title="grounds met — ready (Done is earned when a commit perishes)">▶ ready</span>`;
+  }
+
+  el.innerHTML = `<div class="title">${escapeHtml(c.content || c.slug)}</div>`
+    + `<div class="state-row">${stateBadges}</div>`
+    + `<div class="row-btns">`
+    +   `<button class="assignb">＋ assign</button>`
+    +   `<button class="banish" title="send to New Jersey — out of sight until it resurfaces">🌙 New Jersey</button>`
+    + `</div>`;
+
+  el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", c.slug); el.classList.add("dragging"); };
+  el.ondragend = () => el.classList.remove("dragging");
+
+  el.querySelectorAll(".st-active .x").forEach(x => {
+    x.onclick = async (e) => {
+      e.stopPropagation();
+      await api(`/stories/${c.slug}/unassign`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ person: x.dataset.person }),
+      });
+      load();
+    };
+  });
+  el.querySelector(".assignb").onclick = async (e) => {
+    e.stopPropagation();
+    const person = prompt("Assign to (name):");
+    if (!person || !person.trim()) return;
+    await api(`/stories/${c.slug}/assign`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ person: person.trim() }),
+    });
+    load();
+  };
+  el.querySelector(".banish").onclick = async (e) => {
+    e.stopPropagation();
+    await api(`/stories/${c.slug}/banish`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
+    load();
+  };
+  el.onclick = () => openDrawer(c.slug);
+  return el;
 }
 
 // ── gravity field (d3-force) — nodes are Trello-card / UML boxes, prehensions
@@ -487,15 +613,18 @@ function escapeHtml(s) {
 }
 
 // ── wiring ──────────────────────────────────────────────────────────────────
-document.getElementById("view-lanes").onclick = (e) => {
-  document.body.classList.remove("field-mode");
-  e.target.classList.add("active"); document.getElementById("view-field").classList.remove("active");
-};
-document.getElementById("view-field").onclick = (e) => {
-  document.body.classList.add("field-mode");
-  e.target.classList.add("active"); document.getElementById("view-lanes").classList.remove("active");
-  renderField();
-};
+function setView(mode) {  // mode: board | lanes | field
+  document.body.classList.toggle("board-mode", mode === "board");
+  document.body.classList.toggle("field-mode", mode === "field");
+  document.getElementById("view-board").classList.toggle("active", mode === "board");
+  document.getElementById("view-lanes").classList.toggle("active", mode === "lanes");
+  document.getElementById("view-field").classList.toggle("active", mode === "field");
+  if (mode === "field") renderField();
+}
+document.getElementById("view-board").onclick = () => setView("board");
+document.getElementById("view-lanes").onclick = () => setView("lanes");
+document.getElementById("view-field").onclick = () => setView("field");
+document.body.classList.add("board-mode");   // default to the aim board
 document.getElementById("refresh").onclick = load;
 document.getElementById("drawer-close").onclick = () => document.getElementById("drawer").classList.remove("open");
 

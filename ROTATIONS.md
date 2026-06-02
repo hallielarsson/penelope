@@ -414,3 +414,59 @@ Postgres first.
 unbuilt primitive — Hallie holds the lure). Then `pulse` on a real tick (New Jersey
 kicks back over wall-clock), the structured grieving-target fix, MCP surface, skill.
 Still unverified: `docker compose up` (no Docker here).
+
+## r9 — the aim board, the Hit, and the purge of "done" (2026-06-02)
+
+The session where the approach *paid off* — and Hallie recorded that payoff as an
+ACTUAL EVENT (a commit = a perishing-occasion carrying a Hit, §5).
+
+**Did:**
+- **The aim board** (r9a): columns = **Backlog · Up Next · In Progress** (the
+  Scrum-familiar *face*), but the columns are the AIM axis — dragging a card
+  between them = re-planning (a real re-prehension via `POST /stories/{slug}/aim`),
+  never a stored status. **Active/Blocked/Done are card APPEARANCE, computed from
+  rerack, not columns you can drop a lie into.** New Jersey is a 🌙 banish ACTION
+  (out of sight till a tick), not a column. Quiet tells + on-demand `?` that
+  translate substance→process. This is `story-board-scaffolds-substance-to-process`
+  made real — the ramp that answers the §11 grammar barrier.
+- **The Hit** (the symmetric inverse of the Remainder): a remainder records a MISS;
+  a hit records a LANDING — a perception that an aim struck true. `hit` table,
+  `penelope/hits.py`, `GET/POST /hits`. A hit perishes into salt the moment it's
+  perceived (already an actual event). **A passing test run is a Hit** (perceived_by
+  a test runner, confirms the tested story); a failing run is a Remainder — the §4
+  "a story isn't true, its being-tested is the fact," given two valences.
+- **PURGE OF "DONE"** (Hallie's keystone): there is no done-or-not-done. A story
+  ACCRUES Hit/Miss evidence; "done" is a live VERDICT read off that ledger
+  (well-attested / contested / unattested), and revising a "done" thing is GRIEF —
+  you grieve it into better shape (§5 perishing applied to completion), never a
+  toggle. The anti-lie guarantee (§7) reaching its final target: even completion
+  can't be a frozen snapshot. (`done-is-accrued-evidence-not-a-flag`.)
+- **Penelope planned its own next ~5 rotations USING Penelope**: distilled the 19
+  open remainders into a sprint SOCIETY — People Are Real (users table) ◀ Board
+  Tells the Truth ◀ Grief Becomes Structure ◀ Many Worlds ◀ The Human Signs — and
+  wired **every one of the 19 remainders** to the story that rests it
+  (`story --prehends--> remainder`). `story-penelope-builds-penelope` made literal.
+- **Many Worlds collapsed** (the payoff moment): a project isn't a container — it's
+  a top-level Best-Possible-Version LURE worked backwards from; multiple projects =
+  multiple horizons, scoped by view-by. Heavy machinery dissolved into an existing
+  primitive — §10's generative cycle as engineering leverage.
+
+**Verified BY EYE (browser, real Postgres, no console errors):** the aim board with
+Backlog/Up Next/In Progress, computed blocked/ready badges, assignee chips, banish
++ `?` tells; the proposed 5-sprint society laid out on the board; both inaugural
+Hits recorded (human payoff + machine test-run). Backend (board/aim/banish/hit)
+verified vs Postgres.
+
+**Remainders of r9 (dropped IN the tool, attributed to `claude`):** users-table
+needed; long-content cards dominate (need collapse + document-attach); blocked-badge
+leaks backend vocab; **drag-gesture unverified by eye** (HTTP `aim` verified, but the
+harness can't fire HTML5 drag — needs Hallie's hands in a browser); case-mismatched
+person frames. All wired to the Board-Tells-the-Truth / People-Are-Real sprints.
+
+**Serves:** story-board-scaffolds-substance-to-process, story-penelope-builds-penelope,
+  best-possible-penelope-version, story-sprint-planning.
+
+**Heaviest do-able-now for r10:** **People Are Real** (the users table) — the
+structural floor everything leans on (reported_by, assignment, locked_by, sign-off).
+It's the current sprint in the proposed society. Then the deferred sign-off/lock
+(stakes-having entity), which needs it.

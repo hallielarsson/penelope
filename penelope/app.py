@@ -26,6 +26,7 @@ from . import remainders as remainder_engine
 from . import focus as focus_engine
 from . import sprints as sprint_engine
 from . import assignment as assign_engine
+from . import hits as hit_engine
 
 _STATIC = pathlib.Path(__file__).resolve().parent / "static"
 
@@ -336,6 +337,48 @@ def reflow_sprint(slug: str, reason: str = "its plan changed") -> dict:
     return {"changed": slug, "now_grieving": newly, "count": len(newly)}
 
 
+class AimIn(BaseModel):
+    column: str                        # backlog | up_next | in_progress
+
+
+@app.get("/board")
+def board_columns() -> dict:
+    """The aim-axis board (r9): open stories bucketed Backlog · Up Next · In Progress
+    by which sprint plans them. Each card carries computed state (assignees → Active;
+    the UI derives Blocked/Done from rerack). Banished (New Jersey) stories omitted."""
+    with db.connect() as conn:
+        return sprint_engine.board_columns(conn)
+
+
+@app.post("/stories/{slug}/aim")
+def aim_story(slug: str, body: AimIn) -> dict:
+    """Re-aim a story to a column by drag — a real re-prehension (re-plan), NOT a
+    status set. backlog = unplan; up_next/in_progress = plan into that sprint."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no story: {slug}")
+        try:
+            sprint_engine.aim(conn, slug, body.column)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+    return {"story": slug, "aimed": body.column}
+
+
+@app.post("/stories/{slug}/banish")
+def banish_story(slug: str) -> dict:
+    """Send a story to New Jersey — the outer darkness, snoozed out of sight until a
+    tick returns it. Not deletion; banishment. (Drops off the board meanwhile.)"""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no story: {slug}")
+        sprint_engine.banish(conn, slug)
+    return {"story": slug, "banished_to": "new-jersey"}
+
+
 @app.get("/view/sprint/{slug}")
 def view_by_sprint(slug: str) -> dict:
     """View-by-sprint: the stories this sprint plans (lures toward). The first of
@@ -394,6 +437,32 @@ def unassign_story(slug: str, body: AssignIn) -> dict:
     with db.connect() as conn:
         ok = assign_engine.unassign(conn, slug, body.person)
     return {"unassigned": body.person, "from": slug, "was_live": ok}
+
+
+# ── hits: the symmetric inverse of remainders (r9) ─────────────────────────
+class HitIn(BaseModel):
+    content: str
+    perceived_by: str | None = None    # a human, or a test runner ("pytest", CI)
+    confirms: str | None = None        # the projection this hit confirms landed
+
+
+@app.get("/hits")
+def list_hits() -> list[dict]:
+    """The landings — aims that struck true. The joy in the plan, rendered alongside
+    grief. A passing test run records one of these (a failing run → a remainder)."""
+    with db.connect() as conn:
+        return hit_engine.list_all(conn)
+
+
+@app.post("/hits")
+def record_hit(body: HitIn) -> dict:
+    """Record a perceived landing — a human perception of progress, OR a machine
+    landing (a green test run, perceived_by='pytest', confirms=<tested story>). A
+    hit perishes into salt the moment it's perceived; it is already an actual event."""
+    with db.connect() as conn:
+        slug = hit_engine.record(conn, body.content,
+                                 perceived_by=body.perceived_by, confirms=body.confirms)
+    return {"slug": slug, "kind": "hit"}
 
 
 @app.get("/focus/{slug}")

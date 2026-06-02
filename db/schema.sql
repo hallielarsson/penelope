@@ -208,3 +208,34 @@ CREATE OR REPLACE VIEW open_remainders AS
       FROM remainder
      WHERE resolved_into IS NULL
      ORDER BY reported_at;
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- hit: the SYMMETRIC INVERSE of a remainder (r9). A remainder is the windage of
+-- a MISS — how an aim fell short. A hit is the perception that an aim LANDED
+-- TRUE: a promise kept, an arrival, forward progress felt. The grief engine
+-- needed a joy engine. Where a remainder sits as grief until something divides
+-- into it, a hit perishes into salt the moment it is perceived — it is already
+-- an actual event (a perception that happened, dated, with stakes). It is the
+-- positive analogue of "a perishing carries a remainder": a perishing can also
+-- carry a HIT — that the aim struck, and what it felt like to perceive it.
+-- (So a card is now one of three: a projection (aim), a remainder (miss), or a
+-- hit (landing). Aim → then grief or arrival.)
+-- ─────────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS hit (
+    id            BIGSERIAL PRIMARY KEY,
+    slug          TEXT UNIQUE NOT NULL,          -- stable handle, e.g. 'hit-approach-pays-off'
+    content       TEXT NOT NULL,                 -- full text of the perceived landing (never truncated)
+    perceived_by  TEXT,                          -- who perceived the aim land (human or AI)
+    perceived_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- the projection this hit confirms landed (optional — a hit can be a free
+    -- perception of progress, not tied to one aim). A walkable lineage edge.
+    confirms      TEXT REFERENCES proposition(slug)
+);
+
+CREATE INDEX IF NOT EXISTS idx_hit_confirms ON hit(confirms);
+
+-- hits: the landings, newest first — the joy in the plan, rendered alongside grief.
+CREATE OR REPLACE VIEW hits AS
+    SELECT slug, content, perceived_by, perceived_at, confirms
+      FROM hit
+     ORDER BY perceived_at DESC;
