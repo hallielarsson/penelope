@@ -468,3 +468,45 @@ body.field-mode { overflow: auto; }
   border: 1px dashed rgba(255,255,255,.25); border-radius: 10px;
   background: rgba(0,0,0,.08);
 }
+
+/* ── "Start here" legend (r33): the newcomer translation layer, floats over the
+   field. Only shown in field mode; dismissible (state kept in localStorage). ── */
+#field-legend { display: none; }
+body.field-mode #field-legend {
+  display: block; position: fixed; top: 60px; right: 16px; z-index: 40;
+  width: 320px; max-width: calc(100vw - 32px); background: #fff; color: var(--ink);
+  border-radius: 10px; box-shadow: 0 8px 30px rgba(9,30,66,.4);
+  padding: 14px 16px 12px; font-size: 13px; line-height: 1.45;
+}
+body.field-mode.legend-dismissed #field-legend { display: none; }
+.legend-close {
+  position: absolute; top: 8px; right: 10px; border: none; background: none;
+  font-size: 18px; color: var(--ink-soft); cursor: pointer; line-height: 1;
+}
+.legend-close:hover { color: var(--ink); }
+.legend-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.legend-body p { margin: 0 0 8px; }
+.legend-body ul { margin: 0 0 8px; padding-left: 0; list-style: none; }
+/* markers sit INLINE at the start of full-width text (a normal definition-list flow).
+   Two earlier attempts (flex+baseline, then a 2-col grid) both squeezed the text into
+   one-word-per-line columns — inline is the fix: the chip/icon floats with the words. */
+.legend-body li { margin: 7px 0; line-height: 1.5; }
+.legend-body li .lg-icon, .legend-body li .lg-chip { margin-right: 5px; }
+.legend-foot { color: var(--ink-soft); font-size: 12px; border-top: 1px solid #eee; padding-top: 8px; margin-top: 4px; }
+.lg-icon { font-weight: 700; }
+.lg-icon.star { color: var(--phase-salt); }
+.lg-icon.arrow { color: var(--ink-soft); }
+.lg-chip { display: inline-block; vertical-align: baseline; font-size: 9px; font-weight: 700; letter-spacing: .4px;
+  padding: 1px 5px; border-radius: 3px; color: #fff; }
+.lg-chip.sprint { background: var(--lane-header); }
+.lg-chip.story { background: #5e6c84; }
+.lg-fade { color: var(--ink-soft); font-style: italic; }
+
+/* a small "?" re-open button when the legend is dismissed (so it's recoverable) */
+#legend-reopen { display: none; }
+body.field-mode.legend-dismissed #legend-reopen {
+  display: flex; position: fixed; top: 60px; right: 16px; z-index: 40;
+  width: 30px; height: 30px; align-items: center; justify-content: center;
+  border-radius: 50%; border: none; cursor: pointer; font-weight: 700;
+  background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(9,30,66,.35);
+}

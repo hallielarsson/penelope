@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=26" />
+  <link rel="stylesheet" href="/static/penelope.css?v=30" />
 </head>
 <body>
   <div class="topbar">
@@ -57,6 +57,27 @@
   <!-- the signature view: same data as gravity -->
   <svg id="field"></svg>
 
+  <!-- "Start here" legend — the translation layer for a dev who doesn't know process
+       philosophy. Floats over the field; dismissible; explains the view in plain dev
+       language so a newcomer goes from "what is this" to "oh, it's my backlog as a map
+       of what-leads-to-what." (r33, the dogfood translation layer.) -->
+  <div id="field-legend">
+    <button class="legend-close" id="legend-close" title="dismiss">×</button>
+    <div class="legend-title">What am I looking at?</div>
+    <div class="legend-body">
+      <p>Your backlog as a <b>map of what leads to what</b> — read <b>top&nbsp;→&nbsp;bottom</b>.</p>
+      <ul>
+        <li><span class="lg-icon star">✦</span> <b>The goal</b> &amp; the big aims everything points toward (top).</li>
+        <li><span class="lg-chip sprint">SPRINT</span> <b>Sprints</b> — newest on top, older below.</li>
+        <li><span class="lg-chip story">STORY</span> <b>Stories &amp; fixes</b> nested under the sprint that plans them.</li>
+        <li><span class="lg-icon arrow">→</span> An <b>arrow</b> points at what a card <b>aims at / builds on</b>.</li>
+        <li><span class="lg-fade">faded&nbsp;＆&nbsp;soft-edged</span> = more <b>speculative</b>; <b>sharp</b> = settled/done.</li>
+      </ul>
+      <p class="legend-foot">Click any card for detail. New here? Try the <b>Board</b> view first.</p>
+    </div>
+  </div>
+  <button id="legend-reopen" title="what am I looking at?">?</button>
+
   <!-- "see this as graph" modal: focused prehension graph around one card -->
   <div id="focus-modal">
     <div class="focus-panel">
@@ -90,6 +111,6 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=26"></script>
+  <script src="/static/penelope.js?v=30"></script>
 </body>
 </html>

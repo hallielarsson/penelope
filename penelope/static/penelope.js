@@ -638,23 +638,30 @@ function renderField() {
       : null)
     .on("click", (e, d) => openDrawer(d.slug));
 
+  // plain-language KIND labels for the newcomer; the poetic meaning lives in the title attr.
+  const KIND_LABEL = {
+    "user-story": "story", "sprint": "sprint", "sublime": "goal",
+    "event-horizon": "goal", "remainder": "miss", "artifact": "artifact",
+    "projection": "plan", "proposition": "note", "user-frame": "person",
+  };
   node.html(d => {
     if (d.horizon) {
-      return `<div class="fld-horizon">✦ Event Horizon ✦
-        <span class="sub">the green light · ∞ mass · recedes as you near it</span></div>`;
+      // plain on its face ("the goal everything aims toward"), the philosophy in the title.
+      return `<div class="fld-horizon" title="The Event Horizon — the green light · ∞ mass · recedes as you near it">
+        ✦ The goal everything aims toward ✦</div>`;
     }
     // Sublime conceptions render as GREEN STARS (the receding green light / The Star
     // tarot) — a thing you sail toward that was never quite the true goal (Hallie).
     if (d.kind === "sublime") {
-      return `<div class="fld-greenstar" title="a Sublime conception — a green light that recedes">
+      return `<div class="fld-greenstar" title="a Sublime — a guiding goal that recedes as you near it">
         <span class="gs-star">✦</span>
-        <span class="gs-title">${escapeHtml((d.content || d.slug).slice(0, 60))}</span></div>`;
+        <span class="gs-title">${escapeHtml((d.content || d.slug).slice(0, 90))}</span></div>`;
     }
     const cls = d.bucket === "doable" ? "fld-doable" : d.bucket === "invalid" ? "fld-invalid" : "";
-    return `<div class="fld-card ${cls}" data-phase="${d.phase}">
-        <div class="fld-kind">${d.kind || "proposition"}</div>
-        <div class="fld-title">${escapeHtml((d.content || d.slug).slice(0, 60))}</div>
-        <div class="fld-foot"><span class="chip phase-${d.phase}">${d.phase}</span><span>mass ${d.mass - 1}</span></div>
+    return `<div class="fld-card ${cls}" data-phase="${d.phase}" title="${escapeHtml(d.content || d.slug)}">
+        <div class="fld-kind">${KIND_LABEL[d.kind] || d.kind || "note"}</div>
+        <div class="fld-title">${escapeHtml((d.content || d.slug).slice(0, 90))}</div>
+        <div class="fld-foot"><span class="chip phase-${d.phase}">${d.phase}</span></div>
       </div>`;
   });
 
@@ -888,9 +895,18 @@ const EDGE = {
       .attr("marker-start", "url(#edgeDot)")   // dot at the line's tail
       .attr("marker-end", "url(#edgeTri)");    // triangle at the line's head (the projection)
     link.append("text").attr("class", "edge-label").attr("fill", "rgba(255,255,255,.8)")
-      .attr("font-size", 9).attr("text-anchor", "middle").text(d => d.predicate);
+      .attr("font-size", 9).attr("text-anchor", "middle").text(d => EDGE.label(d.predicate));
     return link;
   },
+  // plain-language edge labels for a dev who doesn't speak Whitehead. The internal
+  // predicate is the truth; this is the translation shown on the line. (Hallie's
+  // dogfood goal: get a newcomer from "what is this jargon" to "oh, it aims at that".)
+  LABELS: {
+    lures: "aims at", plans: "planned in", prehends: "builds on",
+    "perished-from": "became", completes: "completes", answers: "answers",
+    "holds-alive": "keeps alive", "spoken-from": "framed by",
+  },
+  label(predicate) { return this.LABELS[predicate] || predicate; },
   tick(link) {
     // NO viewport clamp (Hallie: don't force the graph into an on-screen box — let
     // it spread to natural size; the container scrolls). Use raw node x/y.
@@ -1096,6 +1112,18 @@ document.getElementById("view-board").onclick = () => setView("board");
 document.getElementById("view-lanes").onclick = () => setView("lanes");
 document.getElementById("view-field").onclick = () => setView("field");
 document.getElementById("view-sprints").onclick = () => setView("sprints");
+
+// "Start here" legend (r33): dismiss is remembered; a "?" puck brings it back.
+if (localStorage.getItem("penelope-legend-dismissed") === "1")
+  document.body.classList.add("legend-dismissed");
+document.getElementById("legend-close")?.addEventListener("click", () => {
+  document.body.classList.add("legend-dismissed");
+  localStorage.setItem("penelope-legend-dismissed", "1");
+});
+document.getElementById("legend-reopen")?.addEventListener("click", () => {
+  document.body.classList.remove("legend-dismissed");
+  localStorage.removeItem("penelope-legend-dismissed");
+});
 document.body.classList.add("board-mode");   // default to the aim board
 document.getElementById("refresh").onclick = load;
 document.getElementById("drawer-close").onclick = () => document.getElementById("drawer").classList.remove("open");
