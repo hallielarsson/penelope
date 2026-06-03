@@ -189,19 +189,19 @@ function laneEl(key, label, stories, renderCard) {
 function renderLanes() {
   const board = document.getElementById("board");
   board.innerHTML = "";
-  const r = STATE.rerack || { do_able_now: [], concrescing: [], invalidated: [] };
 
-  board.appendChild(laneEl("doable", "Do-able now", applyLens(r.do_able_now), s => cardEl(s)));
-
-  board.appendChild(laneEl("concresce", "Concrescing", applyLens(r.concrescing), s => {
-    const unmet = (s.unmet || []).length;
-    return cardEl(s, `<span>distance ${s.distance ?? unmet}</span>`);
-  }));
-
-  board.appendChild(laneEl("invalid", "Invalidated", applyLens(r.invalidated), s => {
-    const diss = (s.dissolved_ground || s.invalidated_by || []).join(", ");
-    return cardEl(s, diss ? `<span class="dissolved">leaned on ✕ ${diss}</span>` : "");
-  }));
+  // THE GRIEF INBOX (rem-by-state-view, judged via stakeholder panel → option a). The old
+  // 4-lane "By state" duplicated the Board (Do-able/Concrescing/Invalidated) minus the
+  // useful aim-columns and buried the raw Remainders as a 4th column. Its real, UNIQUE job
+  // is the grief inbox: the raw misses, triageable (promote/defer). The redundant aim-lanes
+  // are dropped — that's what the Board is for. Grief made visible, with a place to act on it.
+  const head = document.createElement("div");
+  head.className = "grief-inbox-head";
+  const openCount = (STATE.remainders || []).length;
+  head.innerHTML = `<h2>🕯 Grief Inbox</h2>`
+    + `<p>The raw misses — “this doesn’t work right.” ${openCount} open. `
+    + `Promote a miss into a fix, or defer it to New Jersey. (Aims live on the <b>Board</b>.)</p>`;
+  board.appendChild(head);
 
   // the raw-remainder lane: a composer to record "this doesn't work right", and
   // per-remainder carry-forward actions so a miss isn't forgotten (remainder #2/#3).
