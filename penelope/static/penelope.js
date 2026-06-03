@@ -611,9 +611,21 @@ function cardFitHeight(text, kind) {
 
 // sublime green-stars are a horizontal star+title flex (no kind bar / foot). Text area
 // is ~220px box − ~30px star − padding ≈ 175px ≈ 26 chars/line. Fit the phrase. (r35)
+// Sublime green-stars: content-fit BOTH dimensions so short lures aren't over-wide and
+// long ones don't clip (rem-residual-green-star-sublime-cards). Clip text and the star
+// glyph eats ~22px; width fits the text up to a cap, height fits the wrapped lines AT
+// that width — width and height computed from the SAME char budget so they always agree.
+const SUBLIME_CLIP = 90, SUBLIME_CHARW = 7.0, SUBLIME_MINW = 140, SUBLIME_MAXW = 300;
+function sublimeFitWidth(text) {
+  const n = Math.min((text || "").length, SUBLIME_CLIP);
+  // one-line width for short lures; cap so long ones wrap instead of stretching
+  return Math.round(Math.max(SUBLIME_MINW, Math.min(SUBLIME_MAXW, 34 + n * SUBLIME_CHARW)));
+}
 function sublimeFitHeight(text) {
-  const lines = Math.max(1, Math.min(4, Math.ceil((text || "").slice(0, 90).length / 26)));
-  return 16 + lines * 16;
+  const n = Math.min((text || "").length, SUBLIME_CLIP);
+  const charsPerLine = Math.max(8, Math.floor((sublimeFitWidth(text) - 34) / SUBLIME_CHARW));
+  const lines = Math.max(1, Math.min(4, Math.ceil(n / charsPerLine)));
+  return 18 + lines * 17;
 }
 
 function renderField() {
@@ -683,7 +695,7 @@ function renderField() {
     // sizing per kind: horizon = wide banner; sublime green-stars are wider (the star
     // eats width + they read as one short phrase) and sized for their flex layout;
     // everything else = standard card, height grows to fit its text.
-    w: isHorizon(p) ? 300 : p.kind === "sublime" ? 220 : CARD_W,
+    w: isHorizon(p) ? 300 : p.kind === "sublime" ? sublimeFitWidth(p.content || p.slug) : CARD_W,
     h: isHorizon(p) ? 40
        : p.kind === "sublime" ? sublimeFitHeight(p.content || p.slug)
        : cardFitHeight(p.content || p.slug, p.kind),
