@@ -816,6 +816,15 @@ function renderField() {
 
   // static: positions are fixed by dependencyLayout, so draw edges once (no loop).
   EDGE.tick(link);
+
+  // land a newcomer on NOW, not the top of a tall ribbon (story-newcomer-delta mitigation
+  // while the layout rewrite is deferred). Scroll the current sprint into the middle.
+  // The current flag lives on STATE.sprints (list_sprints), not STATE.props.
+  const curSlug = (STATE.sprints || []).find(s => s.is_current)?.slug;
+  if (curSlug) requestAnimationFrame(() => {
+    const cur = svg.node()?.querySelector(`[role=treeitem][data-slug="${curSlug}"]`);
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "center", behavior: "auto" });
+  });
 }
 
 // DEPENDENCY-GRAPH layout — a layered DAG (Hallie: "think: dependency graph").
