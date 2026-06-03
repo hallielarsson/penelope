@@ -701,6 +701,14 @@ function renderField() {
   const H2 = Math.max(H, Math.max(...nodes.map(n => n.y + n.h / 2)) + 60);  // grow down, scroll
   svg.attr("width", W).attr("height", H2);
 
+  // ACCESSIBLE NAV (story-add-accessible-navigation): the field is a tree of lures.
+  // role/aria-label/tabindex make it navigable by a screen reader AND by a non-visual
+  // agent (DOM-queryable: [role=treeitem][data-slug] with a full aria-label). Also the
+  // honest fix for "the harness can't reliably click the svg" — you query, don't click.
+  svg.attr("role", "tree")
+     .attr("aria-label", `Gravity field — ${nodes.length} nodes, the dependency graph of lures (read top=future to bottom=past)`)
+     .attr("tabindex", "0");
+
   EDGE.defs(svg);
   const g = svg.append("g");
   const link = EDGE.draw(g, links);
@@ -721,7 +729,17 @@ function renderField() {
     .style("filter", d => d.fuzz > 0.05
       ? `drop-shadow(0 0 ${(1 + d.fuzz * 7).toFixed(1)}px rgba(0,0,0,${(0.15 + d.fuzz * 0.25).toFixed(2)}))`
       : null)
-    .on("click", (e, d) => openDrawer(d.slug));
+    .on("click", (e, d) => openDrawer(d.slug))
+    // accessible, DOM-queryable node: role + slug + a full-text aria-label + keyboard focus
+    .attr("role", "treeitem")
+    .attr("data-slug", d => d.slug)
+    .attr("data-kind", d => d.kind || "note")
+    .attr("data-phase", d => d.phase)
+    .attr("tabindex", "-1")
+    .attr("aria-label", d =>
+      `${d.kind || "note"}${d.is_current ? " (current)" : ""}: `
+      + `${d.content || d.slug} — phase ${d.phase}`)
+    .on("keydown", function (e, d) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(d.slug); } });
 
   // truncate at a WORD boundary with an ellipsis — never mid-word ("…horizon of ma").
   // the full text is always in the card's title attr, so nothing is lost. (r35)
