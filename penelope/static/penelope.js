@@ -16,6 +16,7 @@ const PHASE_ORDER = { volatile: 0, fluid: 1, salt: 2, locked: 3 };
 let STATE = { props: {}, rerack: null, remainders: [] };
 
 let LENS = { mode: "all", sprint: null };   // all | sprint | current-assigned
+let FIELD_FILTER = { showPast: false };      // field: hide shipped/perished (salt) by default for a birds-eye; toggle to reveal history
 
 async function load() {
   const [props, rerack, remainders, prehensions, sprintData] = await Promise.all([
@@ -665,8 +666,15 @@ function renderField() {
     }
   });
   const dropSprint = p => p.kind === "sprint" && p.phase === "salt" && !sprintPlansLive.has(p.slug);
+  // FIELD FILTER (rem-graph-view-is-fine-ok: filters to cut the tall ribbon down for a
+  // newcomer birds-eye). Default hides shipped/perished (salt) work-nodes — most of the
+  // 5000px height is past salt — leaving the LIVE field. Lures (∞ mass) always stay; the
+  // past is one toggle away, never deleted. (FIELD_FILTER.showPast flips it.)
+  const isPastSalt = p => p.phase === "salt" && !isLure(p)
+    && (p.kind === "user-story" || p.kind === "version" || p.kind === "proposition" || p.kind === "artifact");
+  const filtered = p => FIELD_FILTER.showPast || !isPastSalt(p);
 
-  const nodes = Object.values(STATE.props).filter(p => !dropSprint(p)).map(p => ({
+  const nodes = Object.values(STATE.props).filter(p => !dropSprint(p) && filtered(p)).map(p => ({
     slug: p.slug, content: p.content, phase: p.phase, kind: p.kind,
     mass: isLure(p) ? Infinity : (p.prehension_density ?? 0) + 1,   // lures = ∞ mass
     horizon: isHorizon(p),
@@ -708,6 +716,21 @@ function renderField() {
   svg.attr("role", "tree")
      .attr("aria-label", `Gravity field — ${nodes.length} nodes, the dependency graph of lures (read top=future to bottom=past)`)
      .attr("tabindex", "0");
+
+  // field filter toggle — hide/show shipped past (rem-graph-view-is-fine-ok). A floating
+  // control so a newcomer gets the live birds-eye, history one click away.
+  let fc = document.getElementById("field-filter");
+  if (!fc) {
+    fc = document.createElement("button");
+    fc.id = "field-filter";
+    fc.onclick = () => { FIELD_FILTER.showPast = !FIELD_FILTER.showPast; renderField(); };
+    document.body.appendChild(fc);
+  }
+  fc.className = "field-filter" + (FIELD_FILTER.showPast ? " showing-past" : "");
+  fc.textContent = FIELD_FILTER.showPast ? "✓ showing shipped past" : "◌ hiding shipped past";
+  fc.title = FIELD_FILTER.showPast
+    ? "click to hide perished/shipped (salt) nodes for a live birds-eye"
+    : "click to reveal the shipped/perished past (the full history)";
 
   EDGE.defs(svg);
   const g = svg.append("g");

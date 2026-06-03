@@ -518,3 +518,10 @@ body.field-mode.legend-dismissed #legend-reopen {
   border-radius: 50%; border: none; cursor: pointer; font-weight: 700;
   background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(9,30,66,.35);
 }
+
+/* r40: field filter toggle — hide/show shipped past for a newcomer birds-eye */
+.field-filter { position: fixed; right: 16px; bottom: 16px; z-index: 50;
+  background: #1b2330; color: #c8d2df; border: 1px solid #36404e; border-radius: 18px;
+  padding: 7px 14px; font-size: 12.5px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.field-filter:hover { border-color: #4a90d9; }
+.field-filter.showing-past { background: #14331f; border-color: #2e7d5b; color: #7fd6a0; }
