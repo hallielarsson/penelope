@@ -96,19 +96,24 @@ def planned_stories(conn: psycopg.Connection, sprint_slug: str) -> list[dict]:
 
 
 def list_sprints(conn: psycopg.Connection) -> list[dict]:
-    """All sprints (version-projections), with current flag and an open-grieving
-    count (reflow remainders not yet reconciled)."""
+    """The two live societies the board reads by: SPRINTS (the time axis — the
+    calendar window we stand in) and VERSIONS (the perfection axis — each project's
+    rung toward its horizon). Both carry their kind so the view can group by society
+    (sprint!=version). Salt (perished) drops off; haze (kind=proposition) is not a
+    society member. Each row carries current flag + open-grieving count (reflow owed)."""
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT p.slug, p.content, p.phase, COALESCE(p.is_current, false) AS is_current,
+            SELECT p.slug, p.content, p.phase, p.kind,
+                   COALESCE(p.is_current, false) AS is_current,
                    (SELECT count(*) FROM remainder r
                      WHERE r.resolved_into IS NULL
                        AND r.content LIKE '%%' || p.slug || '%%'
                        AND r.content LIKE 'reflow:%%') AS grieving
               FROM proposition p
-             WHERE p.kind = 'sprint' AND p.phase <> 'salt'   -- live society only (perished sprints drop off the bar)
-             ORDER BY p.created_at
+             WHERE (p.kind = 'sprint'  AND p.phase <> 'salt')   -- perished time-windows drop off
+                OR (p.kind = 'version')                          -- shipped (salt) versions stay: the ladder IS the history
+             ORDER BY p.kind, p.created_at
             """
         )
         cols = [c.name for c in cur.description]

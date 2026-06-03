@@ -287,27 +287,60 @@ function orderSprintBands() {
   return [...haze, ...future, ...(cur ? [cur] : [])];
 }
 
+// The two societies the view reads by (sprint!=version). SPRINTS = the time axis
+// (calendar windows + now-line). VERSIONS = the perfection axis (each project's
+// ladder; salt rungs are SHIPPED = past, kept visible because perished is
+// objectively-immortal — the ladder IS the history). Haze (kind=proposition) is
+// no longer a sprint, so it never reaches here.
+function bandsBySociety() {
+  const all = STATE.sprints || [];
+  const sprints = all.filter(s => (s.kind || "sprint") === "sprint");
+  const versions = all.filter(s => s.kind === "version");
+  const vIdx = Object.fromEntries(all.map((s, i) => [s.slug, i]));
+  // in-flight (volatile/fluid) above, shipped (salt) sinks to the bottom as past
+  versions.sort((a, b) =>
+    (PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase]) || (vIdx[b.slug] - vIdx[a.slug]));
+  return { sprints, versions };
+}
+
+function societyHeader(title, sub) {
+  const h = document.createElement("div");
+  h.className = "sv-society-head";
+  h.innerHTML = `<span class="sv-society-title">${escapeHtml(title)}</span>`
+    + `<span class="sv-society-sub">${escapeHtml(sub)}</span>`;
+  return h;
+}
+
 async function renderSprintView() {
   const root = document.getElementById("sprintview");
   if (!root) return;
   root.innerHTML = "<div class='sv-loading'>reading the society…</div>";
 
-  const bands = orderSprintBands();
-  // fetch each sprint's planned stories (small N; the society is short)
+  const { sprints, versions } = bandsBySociety();
+  const bands = [...sprints, ...versions];
+  // fetch each band's planned stories (small N; the societies are short)
   const planned = await Promise.all(bands.map(s =>
     api(`/view/sprint/${s.slug}`).then(v => v.stories || []).catch(() => [])));
 
   root.innerHTML = "";
   const curIdx = bands.findIndex(s => s.is_current);
+  const firstVersionIdx = sprints.length;   // where the version-society begins
 
   bands.forEach((sprint, i) => {
+    // society section headers — make the two axes legible (sprint!=version)
+    if (i === 0) root.appendChild(societyHeader("⏱ Sprints", "the time axis — calendar windows we stand in"));
+    if (i === firstVersionIdx) root.appendChild(societyHeader("✦ Versions", "the perfection axis — each project's ladder toward its horizon"));
+
     const stories = planned[i];
-    const isHaze = HAZE_SPRINTS.has(sprint.slug);
-    const isPast = curIdx >= 0 && i > curIdx && !isHaze;   // below the current band = past
+    const kind = sprint.kind || "sprint";
+    // a SHIPPED version (salt) is past — the perished rung the ladder is built from
+    const isShipped = kind === "version" && sprint.phase === "salt";
+    const isPast = isShipped || (kind === "sprint" && curIdx >= 0 && i > curIdx);
     const band = document.createElement("section");
     band.className = "sv-band"
       + (sprint.is_current ? " current" : "")
-      + (isHaze ? " haze" : "")
+      + (` society-${kind}`)
+      + (isShipped ? " shipped" : "")
       + (isPast ? " past" : "");
 
     // band header — the sprint as a lure, with its grieving candle if reflow is owed
@@ -315,7 +348,7 @@ async function renderSprintView() {
     head.className = "sv-head";
     head.innerHTML = `<span class="sv-name">${escapeHtml(sprint.content || sprint.slug)}</span>`
       + (sprint.is_current ? `<span class="sv-tag now">▸ standing here now</span>` : "")
-      + (isHaze ? `<span class="sv-tag haze-tag">the haze</span>` : "")
+      + (isShipped ? `<span class="sv-tag shipped-tag">✓ shipped</span>` : "")
       + (sprint.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯 reflow owed</span>` : "")
       + `<span class="sv-count">${stories.length}</span>`;
     // double-click the band header to make it the current lure (parity with the bar)
@@ -339,9 +372,9 @@ async function renderSprintView() {
     const body = document.createElement("div");
     body.className = "sv-body";
     if (!stories.length) {
-      body.innerHTML = isHaze
-        ? `<div class="sv-empty">nothing has coalesced out of the haze yet</div>`
-        : `<div class="sv-empty">this sprint lures toward nothing yet — aim a story at it</div>`;
+      body.innerHTML = isShipped
+        ? `<div class="sv-empty">shipped — its stories perished into it</div>`
+        : `<div class="sv-empty">this ${kind} lures toward nothing yet — aim a story at it</div>`;
     } else {
       const sub = (key, label, list, extra) => {
         if (!list.length) return;
@@ -368,7 +401,8 @@ async function renderSprintView() {
     // yet, render an empty past-region so CURRENT pivots to the visual middle
     // instead of sinking to the floor (story-sprint-view-seats-current-at).
     if (sprint.is_current) {
-      const pastBands = bands.slice(i + 1).filter(s => !HAZE_SPRINTS.has(s.slug));
+      // only sprint-society members count as past time-windows below the now-line
+      const pastBands = sprints.slice(i + 1);
       const line = document.createElement("div");
       line.className = "sv-nowline";
       line.innerHTML = `<span class="sv-nowline-label">▾ the present · below is the past ▾</span>`;
