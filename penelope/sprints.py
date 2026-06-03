@@ -64,11 +64,14 @@ def plan(conn: psycopg.Connection, sprint_slug: str, story_slug: str) -> None:
 
 def set_current(conn: psycopg.Connection, sprint_slug: str) -> None:
     """Declare which sprint is the active lure we stand under NOW. Human act. At
-    most one current at a time (the partial unique index enforces it)."""
+    most one current at a time (the partial unique index enforces it). A sprint
+    becoming current is a commit-point — snapshot the graph (best-effort, never blocks)."""
     with conn.cursor() as cur:
         cur.execute("UPDATE proposition SET is_current = NULL WHERE is_current = true")
         cur.execute("UPDATE proposition SET is_current = true WHERE slug = %s", (sprint_slug,))
         conn.commit()
+    from . import snapshot
+    snapshot.snapshot(f"current-{sprint_slug}")  # sprint-bound backup (rem-feature-...-db-backups)
 
 
 def current(conn: psycopg.Connection) -> str | None:
@@ -316,4 +319,7 @@ def reflow(conn: psycopg.Connection, sprint_slug: str, *, reason: str = "its pla
                    f"changed ({reason}). Reconcile into a new sprint plan.")
         remainder_engine.drop(conn, content, reported_by="reflow")
         newly.append(ds)
+    if newly:  # a reflow re-racked the society — snapshot the commit-point (best-effort)
+        from . import snapshot
+        snapshot.snapshot(f"reflow-{sprint_slug}")
     return newly
