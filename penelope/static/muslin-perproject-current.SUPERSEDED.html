@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MUSLIN — per-project "current" · two forks</title>
+  <style>
+    /* MUSLIN: rough fabric. Mock data only — touches NOTHING live. */
+    :root { --ink:#1d2129; --haze:#9aa3af; --sail:#2e7d5b; --line:#d6dbe2;
+            --warn:#b4612a; --pen:#3a6ea5; --ghost:#7a5ba5; --bg:#fbfcfd; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:14px/1.5 -apple-system,system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+    header { padding:14px 20px; border-bottom:1px solid var(--line); }
+    h1 { margin:0; font-size:17px; } .sub { color:var(--haze); font-size:12.5px; margin-top:2px; }
+    .muslin-tag { display:inline-block; background:#fff3e0; color:var(--warn); border:1px dashed var(--warn);
+                  border-radius:4px; padding:1px 7px; font-size:11px; font-weight:600; letter-spacing:.3px; vertical-align:middle; margin-left:8px;}
+    .forks { display:flex; gap:0; align-items:stretch; }
+    .fork { flex:1; padding:18px 20px; }
+    .fork + .fork { border-left:1px solid var(--line); }
+    .fork h2 { font-size:14px; margin:0 0 2px; }
+    .fork .gloss { color:var(--haze); font-size:12px; margin-bottom:14px; min-height:32px; }
+    .cost { font-size:11.5px; margin:10px 0 16px; padding:8px 10px; border-radius:6px; background:#fff; border:1px solid var(--line); }
+    .cost b { font-weight:600; }
+    .ok { color:var(--sail); } .risk { color:var(--warn); }
+
+    /* sprint bar mock */
+    .bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+    .lens-label { color:var(--haze); font-size:12px; margin-right:2px; }
+    .chip { border:1px solid var(--line); background:#fff; border-radius:14px; padding:3px 11px; font-size:12px; cursor:default; }
+    .chip.current { border-color:var(--sail); color:var(--sail); font-weight:600; background:#f0f8f4; }
+    .chip.pen { box-shadow: inset 3px 0 0 var(--pen); }
+    .chip.ghost { box-shadow: inset 3px 0 0 var(--ghost); }
+    .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+    .seg button { border:0; background:#fff; padding:4px 12px; font:inherit; font-size:12px; cursor:pointer; color:var(--ink); }
+    .seg button.on { background:var(--pen); color:#fff; }
+    .seg button.on.ghost { background:var(--ghost); }
+
+    /* band mock (the sprint view "standing here now") */
+    .bands { border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+    .band { padding:8px 12px; border-bottom:1px solid var(--line); font-size:12.5px; display:flex; align-items:center; gap:8px;}
+    .band:last-child { border-bottom:0; }
+    .band.haze { color:var(--haze); font-style:italic; }
+    .band.now { background:#f0f8f4; }
+    .band.now.ghost { background:#f5f0fa; }
+    .band.past { color:var(--haze); }
+    .now-tag { font-size:11px; color:var(--sail); font-weight:600; }
+    .now-tag.ghost { color:var(--ghost); }
+    .proj { font-size:10px; text-transform:uppercase; letter-spacing:.4px; padding:1px 5px; border-radius:3px; }
+    .proj.pen { background:#eaf1f8; color:var(--pen); } .proj.ghost { background:#f1eafa; color:var(--ghost); }
+    .nowline { height:0; border-top:2px solid var(--sail); position:relative; margin:0; }
+    .nowline span { position:absolute; right:8px; top:-9px; font-size:10px; background:var(--bg); padding:0 5px; color:var(--sail); }
+    .legend { margin-top:18px; font-size:11.5px; color:var(--haze); }
+    .legend b { color:var(--ink); }
+    footer { padding:14px 20px; border-top:1px solid var(--line); font-size:12px; color:var(--haze); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>“current” per project — two forks <span class="muslin-tag">MUSLIN · mock data · touches nothing live</span></h1>
+    <div class="sub">Today there is ONE global <code>is_current</code> slot (a partial-unique index). Penelope &amp; the ghost-MOOC project share it and flip it off each other. The story <code>story-multiple-projects</code> says: each project is its own horizon. Two ways to honor that:</div>
+  </header>
+
+  <div class="forks">
+    <!-- ───────────── FORK A ───────────── -->
+    <div class="fork">
+      <h2>Fork A · One current, the <i>view</i> lenses by project</h2>
+      <div class="gloss">Schema unchanged — still one global “standing here now.” You pick which project-horizon you’re reading by; the board/field filter to it. Reuses the existing LENS + view-by/iam machinery the story points at.</div>
+
+      <div class="bar">
+        <span class="lens-label">Horizon:</span>
+        <span class="seg">
+          <button class="on">Penelope</button>
+          <button class="ghost">Ghost-MOOC</button>
+        </span>
+        <span class="lens-label" style="margin-left:10px;">Lens:</span>
+        <span class="chip current">Many Worlds ▸ current</span>
+        <span class="chip">Graph Reads True</span>
+      </div>
+
+      <div class="bands">
+        <div class="band haze">… Some Future Sprint (the near haze)</div>
+        <div class="band">Remainders Are Salt &nbsp;<span class="proj pen">penelope</span></div>
+        <div class="band now"><span class="now-tag">▸ standing here now</span> Many Worlds &nbsp;<span class="proj pen">penelope</span></div>
+        <div class="nowline"><span>now</span></div>
+        <div class="band past">Graph Reads True &nbsp;<span class="proj pen">penelope</span></div>
+        <div class="band past">The Human Signs &nbsp;<span class="proj pen">penelope</span></div>
+      </div>
+      <div class="cost">
+        <span class="ok">✓ no migration</span> on the shared live graph · <span class="ok">✓ reversible</span> (it’s a view filter) · <span class="ok">✓ cheap</span><br>
+        <span class="risk">▲ “current” is still singular</span> — switching horizon doesn’t mean two projects are each <i>truly</i> standing-now; it’s a reading choice, not a fact. Cross-cutting sprints (W23 spans both) need extra modeling on top.
+      </div>
+      <div class="legend"><b>Feel:</b> a toggle at the top re-points the whole board to one project’s horizon. One “now,” many readings.</div>
+    </div>
+
+    <!-- ───────────── FORK B ───────────── -->
+    <div class="fork">
+      <h2>Fork B · Per-project current — two “now”s at once</h2>
+      <div class="gloss">Each project-horizon holds its OWN current sprint. Drop the global-unique index; scope uniqueness per project. Two bands can each say “standing here now.”</div>
+
+      <div class="bar">
+        <span class="lens-label">Showing:</span>
+        <span class="chip pen current">Penelope ▸ Many Worlds</span>
+        <span class="chip ghost current">Ghost-MOOC ▸ Grading Bar</span>
+      </div>
+
+      <div class="bands">
+        <div class="band haze">… Some Future Sprint</div>
+        <div class="band now"><span class="now-tag">▸ now</span> Many Worlds &nbsp;<span class="proj pen">penelope</span></div>
+        <div class="band now ghost"><span class="now-tag ghost">▸ now</span> The Grading Bar Is Visible &nbsp;<span class="proj ghost">ghost-mooc</span></div>
+        <div class="nowline"><span>now (×2)</span></div>
+        <div class="band past">Graph Reads True &nbsp;<span class="proj pen">penelope</span></div>
+        <div class="band past">The Anchor Reads True &nbsp;<span class="proj ghost">ghost-mooc</span></div>
+      </div>
+      <div class="cost">
+        <span class="ok">✓ honest</span> — two projects genuinely each have a now · <span class="ok">✓</span> models cross-cutting sprints naturally (each is a per-project member of a shared window)<br>
+        <span class="risk">▲ live-schema migration</span> on the graph <b>ghost-MOOC shares</b> — drop <code>uq_one_current_sprint</code>, add a project dimension, backfill 160 props. <span class="risk">Concurrent-writer-unsafe on a loop tick.</span> Needs your signature + a deliberate run. Also: what IS a project — a stored tag (substance-smell), or a horizon you prehend?
+      </div>
+      <div class="legend"><b>Feel:</b> the band stack interleaves both projects, each with its own “now” line. No toggling — you see all horizons standing where they each are.</div>
+    </div>
+  </div>
+
+  <footer>
+    The real decision underneath: <b>is “project” a stored category</b> (a column — the no-<code>is</code> substance-smell the retro warns against) <b>or a horizon a story prehends</b> (scope implicit in what it lures toward)?
+    Fork&nbsp;A can ship without answering that; Fork&nbsp;B forces it. — muslin for Hallie, {{tick}}
+  </footer>
+</body>
+</html>
