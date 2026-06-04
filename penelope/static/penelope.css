@@ -24,7 +24,7 @@
   --doable:    #61bd4f;       /* glows */
   --concresce: #ffab4a;
   --invalid:   #eb5a46;       /* Trello red — detached, must re-aim */
-  --remainder: #ff8b00;       /* the raw miss, un-rested */
+  --remainder: #de350b;       /* the raw miss, un-rested — RED: grief is its own thing (Hallie 6/4) */
 
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -258,10 +258,11 @@ body.field-mode #field { margin-top: 0; }
 
 /* remainder cards — raw, hand-written-sticky feel */
 .lane-remainder .card {
-  background: #fffbe6;
+  background: #fff5f3;                               /* faint red wash — a miss, not a caution */
   border-left-color: var(--remainder);
-  box-shadow: 0 1px 0 rgba(9,30,66,.25), 0 0 0 1px rgba(255,139,0,.2);
+  box-shadow: 0 1px 0 rgba(9,30,66,.25), 0 0 0 1px rgba(222,53,11,.25);
 }
+.lane-remainder .card .title { color: var(--remainder); }  /* the miss names itself in red — its own thing */
 
 /* the remainder composer at the bottom of the remainder lane */
 .composer { padding: 4px 2px 2px; }
