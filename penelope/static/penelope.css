@@ -526,3 +526,18 @@ body.field-mode.legend-dismissed #legend-reopen {
   padding: 7px 14px; font-size: 12.5px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 .field-filter:hover { border-color: #4a90d9; }
 .field-filter.showing-past { background: #14331f; border-color: #2e7d5b; color: #7fd6a0; }
+
+/* grief inbox — metabolized count (work done, not just backlog) + per-reporter seams */
+.grief-inbox-head .gi-done { color: var(--phase-salt); font-weight: 600; }
+.gi-group-head {
+  display: flex; align-items: center; gap: 8px;
+  margin: 14px 2px 6px; padding-bottom: 3px;
+  border-bottom: 1px solid rgba(9,30,66,.12);
+  font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #5e6c84;
+}
+.gi-group-head:first-child { margin-top: 4px; }
+.gi-reporter { font-weight: 700; }
+.gi-group-count {
+  background: rgba(9,30,66,.08); color: #5e6c84;
+  border-radius: 9px; padding: 1px 7px; font-size: 10.5px; font-weight: 600;
+}

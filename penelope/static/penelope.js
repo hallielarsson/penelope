@@ -5,6 +5,12 @@
      temperature, do-able-now glows. The signature view.
    Both are PURE READS of /rerack + /propositions — never a stored status (§7). */
 
+
+
+//MISS: Typescript would be more maintainable and legible and in line with the process metaphysics -> sublime: maintain, ->sublime: conways law
+//MISS: This is huge monofile -> sublime: maintain
+//HIT: IT WORKS
+//MISS: How can we make this into reusable components -> sublime: DRY -> sublime: maintain
 const api = (path, opts) => fetch(path, opts).then(r => {
   if (!r.ok) throw new Error(`${path} → ${r.status}`);
   return r.json();
@@ -19,16 +25,23 @@ let LENS = { mode: "all", sprint: null };   // all | sprint | current-assigned
 let FIELD_FILTER = { showPast: false };      // field: hide shipped/perished (salt) by default for a birds-eye; toggle to reveal history
 
 async function load() {
-  const [props, rerack, remainders, prehensions, sprintData] = await Promise.all([
+  const [props, rerack, remainders, prehensions, sprintData, remAll] = await Promise.all([
     api("/propositions"),
     api("/rerack"),
     api("/remainders").catch(() => []),       // tolerate older backends
     api("/prehensions").catch(() => []),      // tolerate older backends
     api("/sprints").catch(() => ({ current: null, sprints: [] })),
+    api("/remainders?include_resolved=true").catch(() => null),  // for the metabolized count
   ]);
   STATE.props = Object.fromEntries(props.map(p => [p.slug, p]));
+
   STATE.rerack = rerack;
   STATE.remainders = remainders;
+  // how many misses have ALREADY been metabolized (resolved into a fix) — so the grief
+  // inbox can show work DONE, not just the open backlog. Pure read, no backend change.
+  STATE.remainderStats = remAll
+    ? { resolved: remAll.filter(r => r.resolved_into).length }
+    : null;
   STATE.prehensions = prehensions;
   STATE.sprints = sprintData.sprints || [];
   STATE.currentSprint = sprintData.current;
@@ -130,6 +143,7 @@ function cardEl(story, extra) {
 
   // assign control — dead simple. Seats shown as chips; ＋ to assign. (Underneath
   // it's a projected completion-event the story prehends, but the UI never says so.)
+  // #MISS: mix of render and logic awkwardly
   if (story.kind === "user-story" || p.kind === "user-story") {
     const seats = (STATE.assignees && STATE.assignees[slug]) || story.assignees || [];
     const row = document.createElement("div");
@@ -186,6 +200,37 @@ function laneEl(key, label, stories, renderCard) {
   return lane;
 }
 
+// one raw-remainder card — the triageable miss (promote/defer). Pulled out of
+// renderLanes so the inbox can group cards by perceiving subject (reporter).
+function remainderCard(rem) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const tier = rem.backlog ? `<div class="backlog-tag backlog-${rem.backlog}"></div>` : "";
+  el.innerHTML = `<div class="title">${escapeHtml(rem.content)}</div>`
+    + tier
+    + `<div class="meta"><span>${rem.reported_by || "anon"}</span></div>`
+    + `<div class="rem-actions">`
+    +   `<button class="promote">Promote → bugfix</button>`
+    +   `<button class="defer">Defer → New Jersey</button>`
+    + `</div>`;
+  el.querySelector(".promote").onclick = async (e) => {
+    e.stopPropagation();
+    await api(`/remainders/${rem.slug}/promote`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+    });
+    load();
+  };
+  el.querySelector(".defer").onclick = async (e) => {
+    e.stopPropagation();
+    await api(`/remainders/${rem.slug}/defer`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tier: "elder", snooze_days: 14 }),
+    });
+    load();
+  };
+  return el;
+}
+
 function renderLanes() {
   const board = document.getElementById("board");
   board.innerHTML = "";
@@ -195,46 +240,53 @@ function renderLanes() {
   // useful aim-columns and buried the raw Remainders as a 4th column. Its real, UNIQUE job
   // is the grief inbox: the raw misses, triageable (promote/defer). The redundant aim-lanes
   // are dropped — that's what the Board is for. Grief made visible, with a place to act on it.
+  const rems = STATE.remainders || [];
+  const openCount = rems.length;
+  // the inbox returns only OPEN misses; resolved/metabolized ones are filtered out by the
+  // backend. Surface how many have ALREADY been metabolized so the inbox is honest about
+  // work DONE, not just the backlog wall (bugfix-grief-view-is-pretty-impenetrable).
+  const metabolized = (STATE.remainderStats && STATE.remainderStats.resolved) || null;
+
   const head = document.createElement("div");
   head.className = "grief-inbox-head";
-  const openCount = (STATE.remainders || []).length;
   head.innerHTML = `<h2>🕯 Grief Inbox</h2>`
-    + `<p>The raw misses — “this doesn’t work right.” ${openCount} open. `
-    + `Promote a miss into a fix, or defer it to New Jersey. (Aims live on the <b>Board</b>.)</p>`;
+    + `<p>The raw misses — “this doesn’t work right.” <b>${openCount} open</b>`
+    + (metabolized != null ? ` · <span class="gi-done">${metabolized} already metabolized</span>` : ``)
+    + `. Promote a miss into a fix, or defer it to New Jersey. (Aims live on the <b>Board</b>.)</p>`;
   board.appendChild(head);
 
-  // the raw-remainder lane: a composer to record "this doesn't work right", and
-  // per-remainder carry-forward actions so a miss isn't forgotten (remainder #2/#3).
-  const remLane = laneEl("remainder", "Remainders (raw misses)", STATE.remainders,
-    rem => {
-      const el = document.createElement("div");
-      el.className = "card";
-      const tier = rem.backlog ? `<div class="backlog-tag backlog-${rem.backlog}"></div>` : "";
-      el.innerHTML = `<div class="title">${escapeHtml(rem.content)}</div>`
-        + tier
-        + `<div class="meta"><span>${rem.reported_by || "anon"}</span></div>`
-        + `<div class="rem-actions">`
-        +   `<button class="promote">Promote → bugfix</button>`
-        +   `<button class="defer">Defer → New Jersey</button>`
-        + `</div>`;
-      el.querySelector(".promote").onclick = async (e) => {
-        e.stopPropagation();
-        await api(`/remainders/${rem.slug}/promote`, {
-          method: "POST", headers: { "content-type": "application/json" }, body: "{}",
-        });
-        load();
-      };
-      el.querySelector(".defer").onclick = async (e) => {
-        e.stopPropagation();
-        await api(`/remainders/${rem.slug}/defer`, {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ tier: "elder", snooze_days: 14 }),
-        });
-        load();
-      };
-      return el;
-    });
-  remLane.querySelector(".cards").appendChild(composer());
+  const remLane = document.createElement("div");
+  remLane.className = "lane lane-remainder";
+  remLane.innerHTML = `<h2><span class="dot"></span>Remainders (raw misses)<span class="count">${openCount}</span></h2>`;
+  const cardsWrap = document.createElement("div");
+  cardsWrap.className = "cards";
+
+  // composer FIRST — recording a fresh miss shouldn't mean scrolling past every old one
+  // (bugfix-i-have-to-scroll-down). The place to ACT sits at the top, where the eye lands.
+  cardsWrap.appendChild(composer());
+
+  if (!rems.length) {
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = "— no open misses —";
+    cardsWrap.appendChild(e);
+  } else {
+    // group by REPORTER — each is a distinct perceiving subject. De-walls the flat list and
+    // surfaces the hygiene seam (whose misses are work vs reflection, task 308) WITHOUT
+    // judging which are noise — that reclassify stays Hallie's taste call. Most misses first.
+    const byReporter = {};
+    rems.forEach(r => { const k = r.reported_by || "anon"; (byReporter[k] ||= []).push(r); });
+    Object.entries(byReporter)
+      .sort((a, b) => b[1].length - a[1].length)
+      .forEach(([reporter, group]) => {
+        const sub = document.createElement("div");
+        sub.className = "gi-group-head";
+        sub.innerHTML = `<span class="gi-reporter">${escapeHtml(reporter)}</span>`
+          + `<span class="gi-group-count">${group.length}</span>`;
+        cardsWrap.appendChild(sub);
+        group.forEach(rem => cardsWrap.appendChild(remainderCard(rem)));
+      });
+  }
+
+  remLane.appendChild(cardsWrap);
   board.appendChild(remLane);
 }
 
