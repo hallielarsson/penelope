@@ -64,22 +64,38 @@ def list_all(conn: psycopg.Connection, include_resolved: bool = False,
     - default: every OPEN remainder (on-board + younger + elder).
     - surfaced_only: only the ones you should SEE now (on-board + younger; the
       elder/'New Jersey' ones are hidden until a tick kicks them back).
-    - include_resolved: also the rested ones, showing what divided into each."""
+    - include_resolved: also the rested ones, showing what divided into each.
+
+    Every OPEN remainder also carries `confirmed_by`: the slug of the most recent hit
+    whose `confirms` names it — READ LIVE, never stored (rem-panel-newcomer-hallie-
+    substance-process-2). An open remainder with a confirming hit reads as
+    "confirmed by a hit — ready to rest", NOT resolved. A hit reading-as-having-rested
+    a miss is a prehension-fact; ACTUALLY resting it (writing resolved_into) is a human
+    declaration of what the miss became. So the loop is surfaced for Hallie, not auto-
+    closed: the machine never rests her grief for her. The hit lives in its own table —
+    the FK separation (resolved_into → proposition; a hit is not a proposition) is honest,
+    not a wall to breach: a miss and the landing that confirms it are different events."""
+    confirmed_by_sql = (
+        "(SELECT h.slug FROM hit h WHERE h.confirms = remainder.slug "
+        "ORDER BY h.perceived_at DESC LIMIT 1) AS confirmed_by"
+    )
     with conn.cursor() as cur:
         if include_resolved:
             cur.execute(
-                """
+                f"""
                 SELECT slug, content, reported_by, reported_at,
-                       resolved_into, resolved_at, backlog, surface_at
+                       resolved_into, resolved_at, backlog, surface_at,
+                       {confirmed_by_sql}
                   FROM remainder
                  ORDER BY (resolved_into IS NOT NULL), reported_at
                 """
             )
         elif surfaced_only:
             cur.execute(
-                """
+                f"""
                 SELECT slug, content, reported_by, reported_at,
-                       NULL AS resolved_into, NULL AS resolved_at, backlog, surface_at
+                       NULL AS resolved_into, NULL AS resolved_at, backlog, surface_at,
+                       {confirmed_by_sql}
                   FROM remainder
                  WHERE resolved_into IS NULL AND (backlog IS NULL OR backlog = 'younger')
                  ORDER BY reported_at
@@ -87,12 +103,16 @@ def list_all(conn: psycopg.Connection, include_resolved: bool = False,
             )
         else:
             cur.execute(
-                """
+                f"""
                 SELECT slug, content, reported_by, reported_at,
-                       NULL AS resolved_into, NULL AS resolved_at, backlog, surface_at
+                       NULL AS resolved_into, NULL AS resolved_at, backlog, surface_at,
+                       {confirmed_by_sql}
                   FROM remainder
                  WHERE resolved_into IS NULL
-                 ORDER BY (backlog = 'elder'), reported_at
+                 -- confirmed-but-unrested float to the top: they are the actionable ones
+                 -- (a landing already confirms them; they wait only on a human to rest).
+                 ORDER BY (NOT EXISTS (SELECT 1 FROM hit h WHERE h.confirms = remainder.slug)),
+                          (backlog = 'elder'), reported_at
                 """
             )
         cols = [c.name for c in cur.description]
