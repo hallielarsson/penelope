@@ -97,6 +97,72 @@ which is what we reach for instead of `is`, not just "don't use `is`." Kept the 
 
 ---
 
+## Show-don't-tell pass
+
+The doc *tells* you its claims are true by asserting them with force ("makes planning
+lie," "cannot lie that way," "That discomfort is the feature"). Showing means: **let the
+example do the work the assertion was doing.** Replace "substance metaphysics makes
+planning lie" with *a plan caught lying* — and let the reader conclude it. This is the
+same move the philosophy makes internally (read-at-prehension shows staleness instead of
+storing a "stale" flag); the *prose* should obey its own ontology.
+
+**The doc already owns its best show-material and isn't using it.** Hallie's birthday note
+(lines 17–26: MATH101 → the dead link to the broken flash game) is pure showing — a
+concrete miss, worked through. The body then switches to abstract telling. So the pass is
+largely: *promote the concrete to where the abstract currently asserts.*
+
+### §0 — open on the lie, don't announce it
+
+**Before (tells):**
+> **Substance metaphysics — things that persist and have properties — makes planning lie,
+> because it presents a frozen snapshot as live truth.**
+
+**After (shows, then names):**
+> A card on your board says **MATH101 · Ready**. It has said so for a year. The proofs
+> link inside it points at a Flash game that died when Flash died — but the card doesn't
+> know that, because "Ready" is a property it *has*, frozen the day someone set it. The
+> board looks current. It's lying, and nothing in it can tell you so.
+>
+> That's substance metaphysics: things that persist and have properties. It's why a
+> backlog feels trustworthy and isn't. Penelope tries the other foot — *process*: a card
+> is **a proposition held alive only while something leans on it**. Stop leaning, and it
+> visibly lightens and drifts. You can't get the false comfort of a full backlog, because
+> staleness is *shown*, not stored.
+
+*The claim is identical. But now the reader SEES the lie (MATH101·Ready over a dead link)
+before being told what it's called — so "makes planning lie" arrives as a conclusion they
+already reached, not a doctrine they're asked to accept.*
+
+### §7 — demonstrate the guarantee, don't declare it
+
+**Before (tells):**
+> Ithaca **cannot lie that way**, by construction [...] If the plan is out of date, the
+> graph *shows* it out of date. [...] **That discomfort is the feature.**
+
+**After (shows the same node in two states):**
+> Watch one card. While three sprints lean on `MATH101·links-work`, it sits heavy and
+> sharp — salt, earned. Stop touching it for two months and *nothing actively marks it
+> stale* — it just lightens, softens at the edges, drifts down the field, because phase is
+> a live read of how much leans on it *right now*, not a flag someone forgot to flip. The
+> staleness was never stored, so it can never be wrong. The plan that's out of date can't
+> hide it. (You may find you wanted it hidden. That you can't is the point.)
+
+*"Cannot lie by construction" becomes a thing you watch happen to one card. The discomfort
+isn't asserted as a feature — it's staged, so the reader feels the small dread themselves.*
+
+### General show-don't-tell notes
+
+- Each abstract guarantee (§7's bullets, §10's cycle) has a concrete it could ride on —
+  the MATH101 society runs through the whole doc; reuse it as the worked example so the
+  reader tracks ONE story across every claim, instead of meeting each claim cold.
+- Keep one telling sentence per section as the *name* for what was just shown (the reader
+  needs the term to carry it forward) — show first, name second. Never name-then-show.
+- Don't manufacture examples that didn't happen. The MATH101 case is Hallie's own (it's in
+  the birthday note); use real ones or clearly-hypothetical ones ("imagine a card…"), never
+  fake-specific ones that read as fact.
+
+---
+
 ## The framing note (top of the doc / README) — the doorway the panel asked for
 
 A short signpost so a substance-thinking reader knows what stance they're stepping into,
