@@ -47,25 +47,16 @@ function place(data: FocusData, W: number, H: number): PlacedNode[] {
     phase: data.center.phase, role: "center", x: W / 2, y: H * 0.5, w: 180, h: 56,
   });
 
-  // DIRECTION FROM THE EDGE, not the kind (Hallie: "directions are not consistent").
-  // The grammar is the standing up=future/down=past axis, read at the prehension:
-  //   center is the SUBJECT of an edge (center → it)  ⇒ center LEANS TOWARD it ⇒ lure (UP)
-  //   center is the OBJECT  of an edge (it → center)  ⇒ it GROUNDS the center  ⇒ origin (DOWN)
-  // A ground with no edge (shouldn't happen) falls back to kind so it still places.
-  const c = data.center.slug;
-  const leansToward = new Set<string>();
-  const grounds = new Set<string>();
-  for (const e of data.edges) {
-    if (e.source === c) leansToward.add(e.target);
-    if (e.target === c) grounds.add(e.source);
-  }
-  const dirOf = (slug: string, kind: string | null): "lure" | "origin" =>
-    leansToward.has(slug) ? "lure"
-    : grounds.has(slug) ? "origin"
-    : roleOf(kind); // fallback for an unedged ground
-
-  const lures = data.grounds.filter((g) => dirOf(g.slug, g.kind) === "lure");
-  const origins = data.grounds.filter((g) => dirOf(g.slug, g.kind) === "origin");
+  // DIRECTION FROM THE BACKEND, the single source of truth (rem-garmonbozia-root-cause).
+  // The backend's /focus walks prehensions BOTH ways and hands us the answer already
+  // sorted: `lures` = occasions that prehend the center (sublime/version/sprint reaching
+  // TOWARD it) → UP (future/ideal); `grounds` = what the center prehends (its remainder-
+  // origins) → DOWN (past). We no longer re-derive direction from edges here — that
+  // re-derivation read it BACKWARDS (it classed a lure, whose edge has target===center,
+  // as an origin) and was a second copy of direction-logic that drifted from the field.
+  // Reading the backend's labels fixes the inversion AND removes the duplication.
+  const lures = (data.lures ?? []).map((l) => ({ slug: l.slug, content: l.content, kind: l.kind, phase: l.phase }));
+  const origins = data.grounds.map((g) => ({ slug: g.slug, content: g.content, kind: g.kind, phase: g.phase }));
 
   // STRATIFIED placement (Hallie: "placement is odd looking"). The old layout put
   // every lure on ONE row and every origin on ONE row — with many grounds that piles

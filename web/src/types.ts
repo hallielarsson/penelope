@@ -32,6 +32,11 @@ export interface PerishEvent {
 /** The shape of GET /focus/{slug} — the center + 2-hop grounds + commit events. */
 export interface FocusData {
   readonly center: Occasion;
+  /** Occasions that LURE the center — they prehend it (sublimes/versions/sprints/stories
+   *  reaching toward it). The backend walks `object = center` for these; they belong UP
+   *  (future/ideal). Optional for back-compat with an older /focus that omitted them. */
+  readonly lures?: ReadonlyArray<Occasion>;
+  /** What the center prehends — its origins (the remainders it gathered). DOWN (past). */
   readonly grounds: ReadonlyArray<Occasion>;
   readonly events: ReadonlyArray<PerishEvent>;
   readonly edges: ReadonlyArray<{ source: string; target: string; predicate: string }>;
