@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=45" />
+  <link rel="stylesheet" href="/static/penelope.css?v=46" />
 </head>
 <body>
   <div class="topbar">
@@ -90,6 +90,23 @@
     </div>
   </div>
 
+  <!-- TS-strangler traversal modal (web/src/*.ts → static/web/*.js). Grows beside
+       the legacy "See as graph" focus-modal; penelope.js hands off to it when
+       window.PenelopeTraversal is present. Typed, no legacy physics, a11y-walkable. -->
+  <div id="tv-modal">
+    <div class="tv-panel">
+      <div class="tv-head">
+        <button id="tv-back" class="tv-nav-btn" title="back (Backspace)">‹ Back</button>
+        <button id="tv-origin" class="tv-nav-btn" title="back to the first card">⤴ Origin</button>
+        <span class="tv-crumb" id="tv-crumb"></span>
+        <span class="tv-spacer"></span>
+        <span class="tv-hint">click or arrow-key a card to traverse · Enter re-centers · Backspace = back</span>
+        <button class="close" id="tv-close">×</button>
+      </div>
+      <svg id="tv-svg"></svg>
+    </div>
+  </div>
+
   <!-- detail drawer -->
   <aside id="drawer">
     <button class="close" id="drawer-close">×</button>
@@ -117,6 +134,9 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=47"></script>
+  <script src="/static/penelope.js?v=48"></script>
+  <!-- TS strangler entry (compiled ES module). Loads beside the monolith; if its
+       container is absent it no-ops, so the old path is never broken. -->
+  <script type="module" src="/static/web/main.js?v=1"></script>
 </body>
 </html>

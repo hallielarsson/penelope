@@ -1,0 +1,13 @@
+{
+  "name": "penelope-web",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Penelope frontend — typed strangler layer (dev-only toolchain; compiled output is vendored into penelope/static/web)",
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.7.2"
+  }
+}

@@ -1450,10 +1450,15 @@ document.getElementById("d-origin").onclick = () => {
   openDrawer(origin, false);
 };
 
-// "See as graph" — focus on the card the drawer is showing
+// "See as graph" — focus on the card the drawer is showing. STRANGLER SEAM: prefer
+// the typed TS traversal view (window.PenelopeTraversal, from web/src) when it's
+// loaded; fall back to the legacy force-physics focus-modal otherwise. This is the
+// one line in the monolith that hands off to the new layer — nothing else changes.
 document.getElementById("d-see-graph").onclick = () => {
   const slug = document.getElementById("d-slug").textContent;
-  if (slug) renderFocus(slug);
+  if (!slug) return;
+  if (window.PenelopeTraversal) window.PenelopeTraversal.open(slug);
+  else renderFocus(slug);
 };
 document.getElementById("focus-close").onclick = () =>
   document.getElementById("focus-modal").classList.remove("open");
