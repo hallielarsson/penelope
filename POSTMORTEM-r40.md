@@ -126,5 +126,62 @@ From home-Claude, explicitly unsolved — design these *in*, don't retrofit:
 
 ---
 
+---
+
+## 5. The stakeholder panel (nine advocates, mama-bear firm — Strength VIII, not Chariot VII)
+
+Nine advocates were spawned, each standing firm for ONE stakeholder's real interest —
+not fighting to make the others lose, but *mama-bear* fierce in defense of the one
+thing each guards. The convergence is not a compromise; it is nine different fierce
+protections landing on the same shape.
+
+| Advocate | Stands with | The thing she will NOT let be harmed |
+|---|---|---|
+| Hallie (daily planner) | **C** | the working demo that *renders* the anti-lie guarantee — don't grieve it before B is proven |
+| Newcomer dev | **A** + C-probe | a repo that **boots** — won't trade it for a rewrite's promise (second-system death) |
+| Metaphysics | **C→B** | the schema must stop lying — stored `phase` *is* the substance board §0 abolished |
+| Shipping pragmatist | **C** | continuous delivery — never go dark on a passion project |
+| Future maintainer | **B** (C on-ramp) | extraction — "you can't launder a paradigm-baked foreign key" |
+| Shared-graph / ghost-mooc | **C** | the *other writers' streams* — never orphan another tenant's data |
+| Upper management | **C** | ROI + bus-factor — won't fund a dark period on a promise |
+| Learning designers | **C** | feature velocity — the wall *already* costs them shipped features |
+| Course maintainers | **C** | **never drop a reported miss** — capture continuity is non-negotiable |
+
+**The deepest convergence:** the two demand-side voices (learning designers, course
+maintainers) independently confirmed the metaphysics advocate's most abstract claim
+from the opposite end. The philosopher: "remainders side-tabled is the schema
+confessing they aren't first-class data." The course-maintainer, in plain workflow
+terms: "the promote-to-story tax means a miss isn't a tracked thing until extra work
+is done — exactly where reports go stale." **The substance-residue (schema view) and
+the daily-grunt friction (trench view) are the same wound.** Two unrelated witnesses,
+one thing. The strongest signal in the panel.
+
+**The two non-C voices define what C must prove, not a conflict:** the newcomer guards
+the floor (must keep booting); the future-maintainer guards the ceiling (the FK wall is
+paradigm-baked, refactor can't reach it). C is the bridge: keep A booting *while*
+spiking the new schema to test whether the wall dissolves only at the root.
+
+### The decisive question the spike must answer
+*Can a single occasion, doubled (perished Direction / revisable Conception), with phase
+computed at READ-TIME and no `perished` flag, hold a prehension that points at a raw
+remainder — dissolving the side-table wall?*
+- **Yes →** B is earned. Dissolve as SUPERSEDES-not-DELETE: new paradigm *prehends* the
+  old salt; forward-only re-prehension; carry **all** streams (ghost-mooc included) via a
+  per-stream inventory FIRST.
+- **No →** fold to A. Wall survivable; pay debt in place.
+
+## 6. The chosen path: CRIT FIRST, then decide (Hallie, 2026-06-04)
+
+The afternoon code review is a **tenth stakeholder** — the freshest, most unforgiving
+voice. Decision: **freeze live Penelope green and demoable, take it to the code team,
+and let the crit itself be more evidence before any spike or lock.** The dissolve
+question is parked *behind* the crit, deliberately. The spike (C) is designed and
+waiting; it is not built yet. **The lock stays Hallie's** (§8): the panel built the
+evidence and named the decisive question; whether its answer triggers the dissolve is
+the non-delegable human act. Nothing here is locked — all fluid, awaiting her and the
+room.
+
+---
+
 *Don't build toward sealed. A sprint that closed all its holes would be a dead society
 (home-Claude). This postmortem is itself a hole opening — the model staying alive.*
