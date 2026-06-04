@@ -45,6 +45,58 @@ export function getSociety(name: string | null | undefined): Society | null {
   return name ? (name as Society) : null;
 }
 
+// ── CONCRESCENCE: the subscription primitive, named honestly ────────────────
+// DESIGN SKETCH (Hallie: `user.onConcrescence((u, old_u, mutation, cause) => …)`).
+// Types only — no runtime here yet; this is the shape to redline before any store
+// is built. The bet: name the subscription `onConcrescence`, not `onChange`, so the
+// callback says what actually happens — a NEW occasion of the society BECOMES, the
+// prior one PERISHES (immutable, still readable as lineage), out of a felt datum,
+// caused by some other occasion's perishing.
+
+/** What provoked a becoming. `datum` = the prehended content that was felt (the
+ *  "action"); `cause` = the efficient cause — the occasion/society whose perishing
+ *  triggered this concrescence (null = self-initiated / boundary). This is what
+ *  reactive APIs usually drop: the lineage of the change, made first-class. */
+export interface Provocation<D = unknown> {
+  readonly datum: D;
+  readonly cause: Slug | Society | null;
+}
+
+/** Fires when a new occasion of the society becomes.
+ *  @param next  the superject that just became (the new reading)
+ *  @param prior the occasion that just perished (past, immutable, still legible)
+ *  @param by    the provocation: what was felt, and what caused it */
+export type ConcrescenceListener<T> = (
+  next: T,
+  prior: T,
+  by: Provocation,
+) => void;
+
+/** The becoming: a pure function that prehends the prior occasion and returns the
+ *  next. `{...orig, name: newName}` IS a prehension — the whole prior satisfaction
+ *  is felt and carried forward, differing in one respect. You cannot mutate `orig`
+ *  (it perishes intact, readable later as `prior`); you return a new reading.
+ *  (Hallie: `user.prehend((orig) => ({...orig, name: newName}))`.) */
+export type Prehend<T> = (prior: T) => T;
+
+/** A society you can read a current occasion from, drive into a new becoming, and
+ *  subscribe to. TWO verbs is the whole store:
+ *    · read(through?)   — read-at-prehension, optionally through a frame/society
+ *    · prehend(fn, why?) — become a new occasion from the old (the act that causes
+ *                          a concrescence); `why` carries the efficient cause/datum
+ *                          that onConcrescence will report. No separate "action"
+ *                          object — the updater-that-prehends-the-prior IS the action.
+ *    · onConcrescence   — fires when a becoming completes; returns an unsubscribe
+ *                          (perishing the subscription itself).
+ *  Smaller than Redux's action/reducer/dispatch/selector ceremony because the
+ *  metaphysics collapses it. */
+export interface EnduringSociety<T> {
+  readonly name: Society;
+  read(through?: Society | null): T;
+  prehend(fn: Prehend<T>, why?: Provocation): T;
+  onConcrescence(listener: ConcrescenceListener<T>): () => void;
+}
+
 // ── PHASE: the inertia order ────────────────────────────────────────────────
 // Listed weakest→strongest so the array index IS the inertia rank. Adding a
 // phase means adding it here in its rightful place; nothing else needs to know.
