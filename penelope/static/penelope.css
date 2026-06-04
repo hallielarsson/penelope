@@ -121,17 +121,21 @@ html, body {
    appear later in the file — otherwise those later equal-specificity rules win and
    the board never hides in field/sprints mode (the "Gravity field shows the board"
    bug). Hide-all per mode, then reveal the one. */
-body.board-mode   #board, body.board-mode   #field, body.board-mode   #sprintview { display: none; }
-body.field-mode   #aimboard, body.field-mode   #board, body.field-mode   #sprintview { display: none; }
-body.sprints-mode #aimboard, body.sprints-mode #board, body.sprints-mode #field { display: none; }
-/* lanes mode = no mode class: hide the other three */
-body:not(.board-mode):not(.field-mode):not(.sprints-mode) #aimboard,
-body:not(.board-mode):not(.field-mode):not(.sprints-mode) #field,
-body:not(.board-mode):not(.field-mode):not(.sprints-mode) #sprintview { display: none; }
+body.board-mode   #board, body.board-mode   #field, body.board-mode   #sprintview, body.board-mode   #spikeview { display: none; }
+body.field-mode   #aimboard, body.field-mode   #board, body.field-mode   #sprintview, body.field-mode   #spikeview { display: none; }
+body.sprints-mode #aimboard, body.sprints-mode #board, body.sprints-mode #field, body.sprints-mode #spikeview { display: none; }
+body.spike-mode   #aimboard, body.spike-mode   #board, body.spike-mode   #field, body.spike-mode   #sprintview { display: none; }
+/* lanes mode = no mode class: hide the other four */
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode) #aimboard,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode) #field,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode) #spikeview,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode) #sprintview { display: none; }
 
 body.board-mode   #aimboard  { display: flex; }
 body.field-mode   #field     { display: block; }
 body.sprints-mode #sprintview { display: flex; }
+body.spike-mode   #spikeview { display: block; }
+#spikeview { display: none; padding: 16px; overflow-y: auto; height: calc(100% - 56px); }
 
 /* the SPRINT BAR is a board lens (pick which sprint to read the board by) — it's
    irrelevant to the gravity field and was eating 311px of chrome above the graph
@@ -636,3 +640,41 @@ body.field-mode.legend-dismissed #legend-reopen {
   font-size: 9px; background: var(--phase-salt); color: #fff; border-radius: 8px;
   padding: 0 6px; margin-left: 4px; vertical-align: middle;
 }
+
+/* ── ⊹ One-table muslin (spike grammar, read-only) ───────────────────────── */
+.spikeview-head .spikeview-sub { font-weight: 400; color: #6b778c; font-size: 13px; }
+.spikeview-counts { font-family: ui-monospace, monospace; font-size: 11px; color: #6b778c; }
+.spikeview-contested-flag { background: #fff4e5; border: 1px solid #ffb066; border-radius: 6px;
+  padding: 6px 10px; color: #8a4b00; font-size: 13px; }
+.spikeview-contested-flag.none { background: #f4f5f7; border-color: #dfe1e6; color: #6b778c; }
+.sv-observer { margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sv-obs-label { font-size: 12px; color: #6b778c; }
+.sv-obs { font-size: 12px; padding: 2px 10px; border: 1px solid #c1c7d0; background: #fff;
+  border-radius: 12px; cursor: pointer; }
+.sv-obs.active { background: #0747a6; color: #fff; border-color: #0747a6; }
+.sv-obs-note { font-size: 11px; color: #97a0af; font-style: italic; }
+.sv-role-lane { margin-top: 14px; }
+.sv-role-lane h2 .sv-role-gloss { font-weight: 400; font-size: 11px; color: #6b778c;
+  margin-left: 8px; font-style: italic; }
+.sv-occ-cards { display: flex; flex-direction: column; gap: 4px; }
+.sv-occ { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 7px 10px; border: 1px solid #e3e6ea; border-radius: 6px; background: #fff;
+  cursor: pointer; }
+.sv-occ:hover { border-color: #b3bac5; background: #fafbfc; }
+.sv-occ-content { font-size: 13px; color: #172b4d; flex: 1; }
+.sv-occ-meta { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+.sv-chip { font-size: 10px; font-family: ui-monospace, monospace; padding: 1px 6px;
+  border-radius: 8px; background: #f4f5f7; color: #42526e; white-space: nowrap; }
+.sv-phase-salt { background: #5e6c84; color: #fff; }
+.sv-phase-fluid { background: #c0d5f0; color: #0747a6; }
+.sv-phase-volatile { background: #f4f5f7; color: #97a0af; }
+.sv-landings { background: #1a7f4b; color: #fff; }
+.sv-openmiss { background: #c9372c; color: #fff; }
+.sv-contested-chip { background: #ff8b00; color: #fff; font-weight: 700; }
+/* the contested role lane GLOWS — the laundered-invisible node made loud */
+.sv-role-contested .sv-occ { border-color: #ff8b00; border-width: 2px;
+  box-shadow: 0 0 0 1px #ffb066, 0 1px 4px rgba(255,139,0,.25); background: #fffaf3; }
+.sv-role-miss .sv-occ { border-left: 3px solid #c9372c; }
+.sv-role-landing .sv-occ { border-left: 3px solid #1a7f4b; }
+.sv-more { font-size: 11px; color: #97a0af; padding: 4px 10px; font-style: italic; }
+.sv-loading { padding: 24px; color: #6b778c; font-style: italic; }

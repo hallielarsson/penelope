@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=49" />
+  <link rel="stylesheet" href="/static/penelope.css?v=50" />
 </head>
 <body>
   <div class="topbar">
@@ -15,6 +15,7 @@
     <button id="view-lanes">🕯 Grief inbox</button>
     <button id="view-sprints">Sprints</button>
     <button id="view-field">Gravity field</button>
+    <button id="view-spike" title="the one-table prehension grammar, served live — read-only muslin">⊹ One-table</button>
     <button id="refresh">↻ Rerack</button>
   </div>
 
@@ -53,6 +54,14 @@
        future/haze at top → current → past dimmed at bottom (up=future grammar).
        Each band a bulkhead, sub-grouped by rerack verdict. (r29) -->
   <div id="sprintview"></div>
+
+  <!-- "⊹ One-table": the read-only muslin over the spike grammar (/spike/board). Every
+       occasion — story OR miss OR hit, the FK wall gone — with modality READ at the
+       prehension (role/phase/yield/contested), grouped by role with contested FIRST so
+       the laundered-invisible contest the old grammar masked is made to glow. An observer
+       toggle reads the SAME board through a different line (phase is frame-relative —
+       impossible in the one-stored-phase-column old world). Opt-in; nothing replaced. -->
+  <div id="spikeview"></div>
 
   <!-- the signature view: same data as gravity -->
   <svg id="field"></svg>
@@ -138,7 +147,7 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=55"></script>
+  <script src="/static/penelope.js?v=56"></script>
   <!-- TS strangler entry (compiled ES module). Loads beside the monolith; if its
        container is absent it no-ops, so the old path is never broken. -->
   <script type="module" src="/static/web/main.js?v=4"></script>

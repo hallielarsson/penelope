@@ -1317,26 +1317,120 @@ async function openDrawer(slug, push = true) {
     : `<div class="empty">—</div>`;
 }
 
+// ── "⊹ One-table" muslin: the spike grammar served live, read-only. Proves the new
+// grammar SAYS what the old one structurally cannot. Grouped by role with `contested`
+// FIRST (the laundered-invisible node the old grammar masked, made to glow), and an
+// observer toggle that re-reads the SAME board through a different line (phase is
+// frame-relative — one stored phase column could never do this). Opt-in; replaces nothing.
+const SPIKE_OBSERVERS = ["hallie", "claude", "newcomer"];
+let SPIKE_OBSERVER = "hallie";
+const SPIKE_ROLE_ORDER = ["contested", "miss", "landing", "lure", "held"];
+const SPIKE_ROLE_GLOSS = {
+  contested: "landed-on AND still felt as a miss — the contest the old grammar laundered into a calm 'landing'. It glows here.",
+  miss: "an open felt-miss — grief still live, not yet divided into a successor.",
+  landing: "a hit lands on it — including, now, landing on a remainder (Hit-on-a-miss, unsayable in the old schema).",
+  lure: "prehended-toward — a live aim reaches for it.",
+  held: "merely held alive — no stronger relation reads off its edges yet.",
+};
+
+async function renderSpikeView() {
+  const root = document.getElementById("spikeview");
+  if (!root) return;
+  root.innerHTML = `<div class="sv-loading">reading the one-table grammar…</div>`;
+  let rows;
+  try {
+    rows = await api(`/spike/board?observer=${encodeURIComponent(SPIKE_OBSERVER)}`);
+  } catch (e) {
+    root.innerHTML = `<div class="empty">the spike grammar is not reachable (honest empty). ${escapeHtml(String(e))}</div>`;
+    return;
+  }
+  if (!Array.isArray(rows) || !rows.length) {
+    root.innerHTML = `<div class="grief-inbox-head"><h2>⊹ One-table grammar</h2>`
+      + `<p>The spike schema is absent or empty from this role — <b>honest empty</b>, not an error. The live tool is unaffected.</p></div>`;
+    return;
+  }
+  // group by role (read live off edges), contested first.
+  const byRole = {};
+  rows.forEach(r => { (byRole[r.role] ||= []).push(r); });
+  const roleCounts = SPIKE_ROLE_ORDER.map(k => `${k}:${(byRole[k] || []).length}`).join(" · ");
+  const contestedN = (byRole.contested || []).length;
+
+  const obsBtns = SPIKE_OBSERVERS.map(o =>
+    `<button class="sv-obs${o === SPIKE_OBSERVER ? " active" : ""}" data-obs="${o}">${o}</button>`).join("");
+
+  let html = `<div class="grief-inbox-head spikeview-head">`
+    + `<h2>⊹ One-table grammar <span class="spikeview-sub">— every occasion in one table; modality READ at the prehension, never stored</span></h2>`
+    + `<p>The same plan as the Board, said in the new grammar: a story, a miss, and a hit are all <b>occasions</b> (the FK wall is gone). `
+    + `Role, phase, yield, contested — all <b>read live from the edges</b>, not columns. <span class="spikeview-counts">${escapeHtml(roleCounts)}</span></p>`
+    + `<div class="sv-observer"><span class="sv-obs-label">read this board as:</span> ${obsBtns}`
+    + ` <span class="sv-obs-note">phase is frame-relative — the same occasion reads a different phase to a different line. (One stored phase column could never.)</span></div>`
+    + (contestedN
+        ? `<p class="spikeview-contested-flag">⚠ <b>${contestedN} contested</b> — a fix landed AND it is still felt as a miss. The old grammar laundered this into a serene 'landing'. Here it glows.</p>`
+        : `<p class="spikeview-contested-flag none">no contested nodes in the current plan — but the grammar can say it (see the acceptance test).</p>`)
+    + `</div>`;
+
+  SPIKE_ROLE_ORDER.forEach(role => {
+    const group = byRole[role];
+    if (!group || !group.length) return;
+    html += `<div class="lane sv-role-lane sv-role-${role}">`
+      + `<h2><span class="dot"></span>${role}<span class="count">${group.length}</span>`
+      + `<span class="sv-role-gloss">${escapeHtml(SPIKE_ROLE_GLOSS[role] || "")}</span></h2>`
+      + `<div class="cards sv-occ-cards">`;
+    group.slice(0, role === "held" ? 40 : 200).forEach(r => {
+      const phase = escapeHtml(r.phase || "—");
+      const yld = (r.yield_score === 0 || r.yield_score) ? r.yield_score : "—";
+      html += `<div class="sv-occ sv-occ-${role}" data-slug="${escapeHtml(r.slug)}" tabindex="0" role="listitem"`
+        + ` aria-label="${escapeHtml(role)}: ${escapeHtml((r.content || r.slug).slice(0, 80))} — phase ${phase}, yield ${yld}">`
+        + `<span class="sv-occ-content">${escapeHtml((r.content || r.slug).slice(0, 110))}</span>`
+        + `<span class="sv-occ-meta">`
+        + `<span class="sv-chip sv-phase-${phase}">${phase}</span>`
+        + `<span class="sv-chip sv-yield" title="yield (computed, never stored)">yield ${yld}</span>`
+        + (r.contested ? `<span class="sv-chip sv-contested-chip" title="landings=${r.landings} open_misses=${r.open_misses}">⚠ contested</span>` : ``)
+        + (r.landings ? `<span class="sv-chip sv-landings">▲${r.landings}</span>` : ``)
+        + (r.open_misses ? `<span class="sv-chip sv-openmiss">▽${r.open_misses}</span>` : ``)
+        + `<span class="sv-chip sv-density" title="live prehensions holding it">·${r.density}</span>`
+        + `</span></div>`;
+    });
+    if (group.length > (role === "held" ? 40 : 200))
+      html += `<div class="sv-more">… +${group.length - (role === "held" ? 40 : 200)} more ${escapeHtml(role)} (truncated for legibility)</div>`;
+    html += `</div></div>`;
+  });
+
+  root.innerHTML = html;
+  // observer toggle: re-read the SAME board through a different line.
+  root.querySelectorAll(".sv-obs").forEach(b => {
+    b.onclick = () => { SPIKE_OBSERVER = b.dataset.obs; renderSpikeView(); };
+  });
+  // clicking an occasion opens the existing drawer (the slug is shared across grammars).
+  root.querySelectorAll(".sv-occ").forEach(c => {
+    c.onclick = () => openDrawer(c.dataset.slug);
+  });
+}
+
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 // ── wiring ──────────────────────────────────────────────────────────────────
-function setView(mode) {  // mode: board | lanes | field | sprints
+function setView(mode) {  // mode: board | lanes | field | sprints | spike
   document.body.classList.toggle("board-mode", mode === "board");
   document.body.classList.toggle("field-mode", mode === "field");
   document.body.classList.toggle("sprints-mode", mode === "sprints");
+  document.body.classList.toggle("spike-mode", mode === "spike");
   document.getElementById("view-board").classList.toggle("active", mode === "board");
   document.getElementById("view-lanes").classList.toggle("active", mode === "lanes");
   document.getElementById("view-field").classList.toggle("active", mode === "field");
   document.getElementById("view-sprints").classList.toggle("active", mode === "sprints");
+  document.getElementById("view-spike").classList.toggle("active", mode === "spike");
   if (mode === "field") renderField();
   if (mode === "sprints") renderSprintView();
+  if (mode === "spike") renderSpikeView();
 }
 document.getElementById("view-board").onclick = () => setView("board");
 document.getElementById("view-lanes").onclick = () => setView("lanes");
 document.getElementById("view-field").onclick = () => setView("field");
 document.getElementById("view-sprints").onclick = () => setView("sprints");
+document.getElementById("view-spike").onclick = () => setView("spike");
 
 // "Start here" legend (r33): dismiss is remembered; a "?" puck brings it back.
 if (localStorage.getItem("penelope-legend-dismissed") === "1")
