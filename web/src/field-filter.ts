@@ -57,6 +57,13 @@ export interface FieldNode {
    *  Optional: the structure cut is defined on PHASE so it works without it, but
    *  when present it gives a second, finer expression of the same axis. */
   readonly fuzz?: number;
+  /** the LIVE resolution read (GET /propositions): the slug of the story/bugfix
+   *  that rested this remainder, or null while the miss is still open. This is a
+   *  read-at-prehension, NOT a stored status — the version history can't lie
+   *  (PHILOSOPHY.md §5/§7). A remainder with a non-null resolved_into is a solved
+   *  problem; it must fall off the live worry-surface like any other past, not keep
+   *  re-appearing as volatile. We never stamp it; we read it each render. */
+  readonly resolved_into?: string | null;
 }
 
 // ── the filter STATE — two orthogonal axes ──────────────────────────────────
@@ -121,13 +128,32 @@ export function isPastSalt(n: FieldNode): boolean {
   return asPhase(typeof n.phase === "string" ? n.phase : null) === "salt";
 }
 
+/** Is this a RESTED remainder — a miss that has already been metabolized? A remainder
+ *  whose LIVE resolved_into read names the story/bugfix that resolved it. 62 such misses
+ *  still render volatile on the field ("we keep re-worrying solved problems"): the miss
+ *  perished into a resolution, but its node phase never moved, so the structure axis
+ *  can't see it. This reads the RESOLUTION directly, at prehension, never trusting a
+ *  stored phase — a resolved remainder reads as PERISHED/past exactly like past-salt,
+ *  and is hidden from the live field by the same showPast toggle. Only remainders rest
+ *  this way; a non-null resolved_into on any other kind is not our concern. The read is
+ *  null-safe: an OPEN remainder (resolved_into null/absent) is NOT rested and still
+ *  shows. */
+export function isRestedRemainder(n: FieldNode): boolean {
+  if (asKind(n.kind) !== "remainder") return false;
+  const resolved = n.resolved_into;
+  return typeof resolved === "string" && resolved.length > 0;
+}
+
 /** THE field-filter decision: does this node survive the current filter state? The
- *  one predicate renderField asks. Both axes AND together — a node must clear every
+ *  one predicate renderField asks. Every axis ANDs together — a node must clear every
  *  active filter. `structureOnly` hides the volatile haze; `!showPast` hides the
- *  shipped past. Lures clear both (neither haze nor past). */
+ *  shipped past AND the rested (resolved) remainders — both are perished, off the live
+ *  worry-surface, one toggle away. Lures clear every axis (neither haze, nor past, nor
+ *  a remainder). */
 export function survives(n: FieldNode, f: FieldFilter): boolean {
   if (f.structureOnly && !isStructure(n)) return false;
   if (!f.showPast && isPastSalt(n)) return false;
+  if (!f.showPast && isRestedRemainder(n)) return false;
   return true;
 }
 
@@ -144,6 +170,9 @@ export interface FieldFilterGlobal {
   isStructure(n: FieldNode): boolean;
   /** the past-salt predicate alone (the existing axis). */
   isPastSalt(n: FieldNode): boolean;
+  /** the rested-remainder predicate alone: a miss resolved into a story/bugfix
+   *  (read live off resolved_into). Off the live field by default, one toggle away. */
+  isRestedRemainder(n: FieldNode): boolean;
   /** the opening filter state. */
   readonly DEFAULT_FILTER: FieldFilter;
 }
@@ -152,6 +181,7 @@ export const fieldFilterSeam: FieldFilterGlobal = {
   survives,
   isStructure,
   isPastSalt,
+  isRestedRemainder,
   DEFAULT_FILTER,
 };
 

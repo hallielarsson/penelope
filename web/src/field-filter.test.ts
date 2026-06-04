@@ -8,6 +8,7 @@ import {
   survives,
   isStructure,
   isPastSalt,
+  isRestedRemainder,
   type FieldNode,
   type FieldFilter,
 } from "./field-filter.js";
@@ -106,6 +107,45 @@ assert(!isStructure({ phase: "volatile", kind: "user-story", fuzz: 0.8 }), "a hi
 // the existing axis still works
 assert(isPastSalt({ phase: "salt", kind: "user-story" }), "a salt story is past");
 assert(!isPastSalt({ phase: "salt", kind: "sublime" }), "a salt lure is never past (lures don't perish)");
+
+// ── the rested-remainder axis: misses get metabolized ───────────────────────
+// 62 already-resolved misses still render volatile ("we keep re-worrying solved
+// problems"). The live resolved_into read (NOT a stored phase) is the truth: a
+// remainder with a non-null resolved_into has perished into its resolution and must
+// fall off the live worry-surface, revealed only by showPast. The three cases the
+// metaphysics demands:
+//   1. a RESTED remainder (resolved_into set) is hidden by default,
+//   2. it SURVIVES when showPast is on (nothing deleted — one toggle away),
+//   3. an OPEN remainder (resolved_into null) still shows.
+const rested: FieldNode = {
+  phase: "volatile",            // phase never moved — this is exactly the bug
+  kind: "remainder",
+  resolved_into: "story-fix-the-overlap",
+};
+const open: FieldNode = {
+  phase: "volatile",
+  kind: "remainder",
+  resolved_into: null,
+};
+
+// case 1: rested remainder is OFF the live default field
+assert(!survives(rested, LIVE), "1) a rested remainder (resolved_into set) is hidden by default");
+// case 2: showPast reveals it — the past is one toggle away, nothing deleted
+const SHOW_PAST: FieldFilter = { showPast: true, structureOnly: false };
+assert(survives(rested, SHOW_PAST), "2) a rested remainder survives when showPast is on (one toggle away)");
+// case 3: an OPEN remainder still shows on the live default field
+assert(survives(open, LIVE), "3) an OPEN remainder (resolved_into null) still shows by default");
+
+// predicate-level: only remainders rest, and only with a real slug
+assert(isRestedRemainder(rested), "isRestedRemainder: a remainder with a slug is rested");
+assert(!isRestedRemainder(open), "isRestedRemainder: an open remainder (null) is NOT rested");
+assert(!isRestedRemainder({ phase: "volatile", kind: "remainder" }), "isRestedRemainder: absent resolved_into is NOT rested (open)");
+assert(!isRestedRemainder({ phase: "volatile", kind: "remainder", resolved_into: "" }), "isRestedRemainder: empty-string resolved_into is NOT rested");
+assert(!isRestedRemainder({ phase: "volatile", kind: "user-story", resolved_into: "x" }), "isRestedRemainder: only remainders rest this way (a resolved story is not our axis)");
+// composition: the structure axis is orthogonal — a rested remainder is still haze
+// under structureOnly (volatile, not a lure), so it's hidden under BOTH cuts, and the
+// rested axis is what additionally hides it from the plain live default.
+assert(!survives(rested, STRUCTURE), "a rested remainder is also hidden by structureOnly (axes compose, AND)");
 
 console.log(struct === 33 ? "  (structure count = 33; matches ~34 estimate)" : `  (structure count = ${struct})`);
 

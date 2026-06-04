@@ -82,14 +82,34 @@ export function isPastSalt(n) {
         return false;
     return asPhase(typeof n.phase === "string" ? n.phase : null) === "salt";
 }
+/** Is this a RESTED remainder — a miss that has already been metabolized? A remainder
+ *  whose LIVE resolved_into read names the story/bugfix that resolved it. 62 such misses
+ *  still render volatile on the field ("we keep re-worrying solved problems"): the miss
+ *  perished into a resolution, but its node phase never moved, so the structure axis
+ *  can't see it. This reads the RESOLUTION directly, at prehension, never trusting a
+ *  stored phase — a resolved remainder reads as PERISHED/past exactly like past-salt,
+ *  and is hidden from the live field by the same showPast toggle. Only remainders rest
+ *  this way; a non-null resolved_into on any other kind is not our concern. The read is
+ *  null-safe: an OPEN remainder (resolved_into null/absent) is NOT rested and still
+ *  shows. */
+export function isRestedRemainder(n) {
+    if (asKind(n.kind) !== "remainder")
+        return false;
+    const resolved = n.resolved_into;
+    return typeof resolved === "string" && resolved.length > 0;
+}
 /** THE field-filter decision: does this node survive the current filter state? The
- *  one predicate renderField asks. Both axes AND together — a node must clear every
+ *  one predicate renderField asks. Every axis ANDs together — a node must clear every
  *  active filter. `structureOnly` hides the volatile haze; `!showPast` hides the
- *  shipped past. Lures clear both (neither haze nor past). */
+ *  shipped past AND the rested (resolved) remainders — both are perished, off the live
+ *  worry-surface, one toggle away. Lures clear every axis (neither haze, nor past, nor
+ *  a remainder). */
 export function survives(n, f) {
     if (f.structureOnly && !isStructure(n))
         return false;
     if (!f.showPast && isPastSalt(n))
+        return false;
+    if (!f.showPast && isRestedRemainder(n))
         return false;
     return true;
 }
@@ -97,6 +117,7 @@ export const fieldFilterSeam = {
     survives,
     isStructure,
     isPastSalt,
+    isRestedRemainder,
     DEFAULT_FILTER,
 };
 // Mount the seam if we're in a browser. Importing this module is enough to wire it;
