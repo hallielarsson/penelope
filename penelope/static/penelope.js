@@ -1339,7 +1339,10 @@ async function renderSpikeView() {
   root.innerHTML = `<div class="sv-loading">reading the one-table grammar…</div>`;
   let rows;
   try {
-    rows = await api(`/spike/board?observer=${encodeURIComponent(SPIKE_OBSERVER)}`);
+    // plan_only: keep the muslin to the live plan; the spike_test fixtures (ct-*/nv-*/
+    // h*/c*) are the acceptance test's society, not the plan's — they stay in spike but
+    // aren't this view's subject (rem-spike-view-fixture-pollution).
+    rows = await api(`/spike/board?observer=${encodeURIComponent(SPIKE_OBSERVER)}&plan_only=true`);
   } catch (e) {
     root.innerHTML = `<div class="empty">the spike grammar is not reachable (honest empty). ${escapeHtml(String(e))}</div>`;
     return;
