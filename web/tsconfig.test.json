@@ -2,8 +2,17 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../.test-build",
-    "sourceMap": false
+    "sourceMap": false,
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src/field-filter.ts", "src/ontology.ts", "src/field-filter.test.ts"],
+  "include": [
+    "src/field-filter.ts",
+    "src/ontology.ts",
+    "src/field-filter.test.ts",
+    "src/grief-inbox.ts",
+    "src/fit.ts",
+    "src/grief-inbox.test.ts"
+  ],
   "exclude": []
 }

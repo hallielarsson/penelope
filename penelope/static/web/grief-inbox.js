@@ -23,6 +23,7 @@ export function asRemainder(r) {
         reporter: getSociety(r.reported_by),
         backlog: r.backlog ?? null,
         phase: asPhase(r.phase),
+        resolvedInto: r.resolved_into ? asSlug(r.resolved_into) : null,
     };
 }
 /** The metabolized-count read off remainderStats. Mirrors the monolith exactly:
@@ -49,6 +50,62 @@ export function groupByReporter(rems) {
     });
     return Object.entries(byReporter).sort((a, b) => b[1].length - a[1].length);
 }
+// ── the lineage read: open misses vs metabolized (rested) ones ──────────────
+/** Is this miss RESTED? A non-empty `resolved_into` means it was metabolized — it
+ *  divided into a successor. Empty/null/whitespace = still OPEN (the real inbox).
+ *  Pure, total, read-only. */
+export function isRested(r) {
+    return typeof r.resolved_into === "string" && r.resolved_into.trim().length > 0;
+}
+/** Split the misses into [open, rested] WITHOUT reordering within each side (the
+ *  open list stays in input order so groupByReporter is fed exactly as before, and
+ *  the equiv harness's faithfulness is untouched). The OPEN misses lead; the rested
+ *  ones settle into a secondary section. Pure. */
+export function partitionByRest(rems) {
+    const open = [];
+    const rested = [];
+    rems.forEach((r) => (isRested(r) ? rested : open).push(r));
+    return { open, rested };
+}
+/** The resolver's SHORT name for the "became X" lineage. The backend hands us a slug
+ *  (or already-short name); we trim a leading kind-prefix ("story:Foo" → "Foo") and an
+ *  em/en-dash gloss tail ("Foo — the long gloss" → "Foo") so the lineage reads as a
+ *  name, not a sentence. Mirrors the spirit of sprintShortName but stays self-contained
+ *  (the monolith's helper isn't across the seam). Pure. */
+export function resolverShortName(resolvedInto) {
+    let s = resolvedInto.trim();
+    const colon = s.indexOf(":");
+    if (colon > 0 && colon < 16)
+        s = s.slice(colon + 1); // drop a "kind:" prefix
+    const dash = s.search(/\s[—–-]\s/);
+    if (dash > 0)
+        s = s.slice(0, dash); // drop a " — gloss" tail
+    s = s.trim();
+    return s.length > 0 ? s : resolvedInto.trim();
+}
+// ── the rested-section markup (NEW; additive, not on the equiv-proven path) ──
+/** The rested-section header HTML. Collapsible <details>/<summary> so the OPEN misses
+ *  lead and the metabolized ones settle, present-but-folded — grief made legible as a
+ *  becoming, not erased. Reuses the .gi-done salt color for the "metabolized" voice. */
+export function restedSectionHeadHtml(restedCount) {
+    return `<h2><span class="dot"></span>Rested (metabolized misses)`
+        + `<span class="count">${restedCount}</span></h2>`
+        + `<p class="gi-rested-note">These misses didn't vanish — each <b>became</b> its `
+        + `successor. Read the lineage; don't bury it.</p>`;
+}
+/** One rested miss, rendered SETTLED: dimmed + struck content, a ✓ marker, and the
+ *  "became <resolver>" lineage. Inline styling carries the rested treatment so it
+ *  reads as settled even without a CSS edit (this module may not touch the stylesheet).
+ *  The resolver name is escaped; `resolvedInto` is assumed non-empty (gate with
+ *  isRested upstream). Byte-stable so the test can pin it. */
+export function restedRemainderHtml(rem) {
+    const resolver = resolverShortName(rem.resolved_into ?? "");
+    return `<div class="gi-rested" style="opacity:.62;padding:6px 2px;border-bottom:1px solid rgba(9,30,66,.06)">`
+        + `<span class="gi-rested-mark" style="color:var(--phase-salt,#5e6c84);font-weight:700" title="metabolized">✓</span> `
+        + `<span class="gi-rested-content" style="text-decoration:line-through;color:#5e6c84">${escapeHtml(rem.content)}</span> `
+        + `<span class="gi-became" style="color:var(--phase-salt,#5e6c84);font-weight:600">became ${escapeHtml(resolver)}</span>`
+        + `</div>`;
+}
 // ── the exact markup (byte-identical to renderLanes) ────────────────────────
 /** The inbox header HTML. Byte-identical to the monolith's `head.innerHTML`. */
 export function inboxHeadHtml(openCount, metabolized) {
@@ -71,8 +128,13 @@ export function groupHeadHtml(reporter, count) {
  *  passed across the seam so this module never reaches into them. */
 export function renderGriefInbox(board, state, composer, remainderCard) {
     board.innerHTML = "";
+    // The seam may hand us OPEN-only remainders (legacy) or the full list including the
+    // metabolized ones (once /remainders threads resolved_into). Partition by the lineage
+    // read so the OPEN misses lead the active triage pile, and the RESTED ones settle into
+    // a secondary, collapsed section — read-at-prehension, never restamped.
     const rems = state.remainders || [];
-    const openCount = rems.length;
+    const { open, rested } = partitionByRest(rems);
+    const openCount = open.length;
     const metabolized = metabolizedCount(state.remainderStats);
     const head = document.createElement("div");
     head.className = "grief-inbox-head";
@@ -86,14 +148,14 @@ export function renderGriefInbox(board, state, composer, remainderCard) {
     // composer FIRST — recording a fresh miss shouldn't mean scrolling past every old
     // one. The place to ACT sits at the top, where the eye lands.
     cardsWrap.appendChild(composer());
-    if (!rems.length) {
+    if (!open.length) {
         const e = document.createElement("div");
         e.className = "empty";
         e.textContent = "— no open misses —";
         cardsWrap.appendChild(e);
     }
     else {
-        groupByReporter(rems).forEach(([reporter, group]) => {
+        groupByReporter(open).forEach(([reporter, group]) => {
             const sub = document.createElement("div");
             sub.className = "gi-group-head";
             sub.innerHTML = groupHeadHtml(reporter, group.length);
@@ -103,6 +165,25 @@ export function renderGriefInbox(board, state, composer, remainderCard) {
     }
     remLane.appendChild(cardsWrap);
     board.appendChild(remLane);
+    // ── the RESTED section: metabolized misses, present-but-settled, after the open
+    //    pile so the real inbox leads. Collapsed <details> — the lineage is there to
+    //    read ("✓ became X"), not buried. Only mounts when there's a rested miss to show.
+    if (rested.length) {
+        const restedLane = document.createElement("details");
+        restedLane.className = "lane lane-remainder gi-rested-section";
+        const summary = document.createElement("summary");
+        summary.innerHTML = restedSectionHeadHtml(rested.length);
+        restedLane.appendChild(summary);
+        const restedWrap = document.createElement("div");
+        restedWrap.className = "cards gi-rested-cards";
+        rested.forEach((rem) => {
+            const card = document.createElement("div");
+            card.innerHTML = restedRemainderHtml(rem);
+            restedWrap.appendChild(card.firstElementChild ?? card);
+        });
+        restedLane.appendChild(restedWrap);
+        board.appendChild(restedLane);
+    }
 }
 window.PenelopeGriefInbox = {
     render: renderGriefInbox,
