@@ -68,19 +68,29 @@ missed it" (it dares the reader to disagree, which is the opposite of inviting t
 > Calling the copula a "smell" is a working heuristic, not a verdict on English.
 >
 > And when a claim *must* be made — when gesturing isn't enough — the closest to `is` we
-> let ourselves get is **`isn't not`**. Not `X is Y` (substance, frozen, stored truth) but
-> `X isn't not Y`: the negation *fails*, the thing is *not excluded*, and the edge stays
-> open. This is the catuṣkoṭi — Nāgārjuna's double negation — and it's the claim-level
-> version of the apophatic Sublime (§2): you remove an exclusion rather than place a being.
-> It's also the only claim-form that can't go load-bearing as a lie, because it never
-> claimed to be a fact (§11) — the words can't shift to freeze `isn't not Y` the way they
-> freeze `is`. *Felt, not filed — applied to the claim itself.*
+> let ourselves get is **`isn't not`**, and the form matters exactly. `is` fixes Y as a
+> property. `is not` *also* fixes — `X is (not-Y)` just stores the negative property; it's
+> still on the substance side. **`isn't not` is different in kind:** the negation operates
+> on *the copula itself*, not on the predicate. It says the move "X is Y" does not hold —
+> *and does not replace it with "X is not-Y."* It negates the fixing and declines to
+> re-fix. That's the apophatic formation: `is` and `is-not` are the two ways of fixing
+> (affirm the property, affirm its absence); `isn't not` steps *off* that axis. The second
+> "not" is load-bearing — it's what blocks the collapse back into a positive substance
+> claim. This is the catuṣkoṭi's fourth lemma (*neither is nor isn't*) and the via
+> negativa in three words: you don't say what it is, and you don't rest in what it isn't —
+> you negate the negation to keep from fixing. It leaves the thing unfixed, edge-open,
+> gestured-at. *The only claim-form that can't go load-bearing as a lie, because it never
+> placed anything to be wrong about (§11). Felt, not filed.*
 
 *What changed: "illegal" → "we try to do without" (a practice, not a law). Pulled §11's
-"lean, not an exit" forward to here, so §1 stops contradicting §11. Added Hallie's 6/4
-landing — `isn't not` as the honest claim-form (the via-negativa / Madhyamaka middle),
-which is what we reach for instead of `is`, not just "don't use `is`." Kept the purge
-*instinct* but named it as a heuristic, not a moral fact.*
+"lean, not an exit" forward to here, so §1 stops contradicting §11.*
+
+*The `isn't not` distinction (Hallie, 6/4, after I muddled it): `is` and `is not` are
+BOTH substance claims — both fix. `isn't not` is the negation of the substance claim
+itself, apophatic — off the is/is-not axis, not a third point on it. (I'd wrongly
+"corrected" it into "is-not is still an is" and swept `isn't not` in with it; the scope of
+the negation is the whole difference — `is not` negates the predicate, `isn't not` negates
+the copula and refuses to re-place.)*
 
 ### General simplicity notes (smaller, throughout)
 
