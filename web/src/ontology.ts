@@ -72,48 +72,60 @@ export type ConcrescenceListener<T> = (
   by: Provocation,
 ) => void;
 
-/** The becoming: a pure function that prehends the prior occasion and returns the
- *  next. `{...orig, name: newName}` IS a prehension — the whole prior satisfaction
- *  is felt and carried forward, differing in one respect. You cannot mutate `orig`
- *  (it perishes intact, readable later as `prior`); you return a new reading.
- *  (Hallie: `user.prehend((orig) => ({...orig, name: newName}))`.) */
-export type Prehend<T> = (prior: T) => T;
+/** The becoming: a pure function that integrates the MULTIPLICITY of prehended
+ *  data into the next occasion. Concrescence is the integration of MANY feelings
+ *  into one satisfaction, so the becoming receives a LIST of data (Hallie). The
+ *  prior occasion is NOT a parameter — for a society, the prehension of the prior
+ *  member is IMPLICIT (the society IS the route; it already holds its predecessor).
+ *  You pass only the ADDITIONAL data being integrated; `prior` is given for free.
+ *    `prehend((prior, data) => ({...prior, ...integrate(data)}), [d1, d2, …])`
+ *  This is EXACTLY useEffect(fn, [deps]) (Hallie): the deps-list is the prehended
+ *  multiplicity, the fn is the concrescence, the prior render's deps are held
+ *  implicitly by the runtime — never passed. React's effect system is a society
+ *  prehending a deps-list with the predecessor implicit. Built independently,
+ *  without the word. [[fe-state-is-process-metaphysics]] */
+export type Prehend<T, D = unknown> = (prior: T, data: ReadonlyArray<D>) => T;
 
 /** A society you can read a current occasion from, drive into a new becoming, and
- *  subscribe to. TWO verbs is the whole store:
- *    · read(through?)   — read-at-prehension, optionally through a frame/society
- *    · prehend(fn, why?) — become a new occasion from the old (the act that causes
- *                          a concrescence); `why` carries the efficient cause/datum
- *                          that onConcrescence will report. No separate "action"
- *                          object — the updater-that-prehends-the-prior IS the action.
- *    · onConcrescence   — fires when a becoming completes; returns an unsubscribe
- *                          (perishing the subscription itself).
+ *  subscribe to. The whole store:
+ *    · read(through?)        — read-at-prehension, optionally through a frame
+ *    · prehend(fn, data[])   — integrate a multiplicity into a new occasion; prior
+ *                              is implicit (the society holds it). = useEffect(fn,[deps]).
+ *    · onConcrescence        — fires when a becoming completes; returns unsubscribe
+ *    · readPrehensionStack   — the constitution, one hop (immediate feelings)
+ *    · readPrehensionTree    — the constitution, recursively (the whole lineage tree)
  *  Smaller than Redux's action/reducer/dispatch/selector ceremony because the
  *  metaphysics collapses it. */
-export interface EnduringSociety<T> {
+export interface EnduringSociety<T, D = unknown> {
   readonly name: Society;
   read(through?: Society | null): T;
-  prehend(fn: Prehend<T>, why?: Provocation): T;
+  prehend(fn: Prehend<T, D>, data?: ReadonlyArray<D>, why?: Provocation): T;
   onConcrescence(listener: ConcrescenceListener<T>): () => void;
-  /** The read turned INWARD: not the satisfaction (final value) but the
-   *  constitution — the ordered feelings that concresced into it, each carrying
-   *  the society/frame it was felt THROUGH. "How an actual entity becomes
-   *  constitutes what it is" (Whitehead's principle of process). Optionally read
-   *  the stack through a frame (only the prehensions that society can see).
-   *  (Hallie: `user.readPrehensionStack(context?).map(a => a.context.name)` —
-   *  enumerate whose readings are folded into who the user now is.) */
+  /** The read turned INWARD, ONE hop: the immediate feelings that concresced into
+   *  this occasion, each carrying the society/frame it was felt THROUGH. "How an
+   *  actual entity becomes constitutes what it is" (Whitehead's principle of process).
+   *  (Hallie: `user.readPrehensionStack(context?).map(a => a.context.name)`.) */
   readPrehensionStack(through?: Society | null): ReadonlyArray<FeltPrehension<T>>;
+  /** The constitution as a TREE (Hallie: "it's a tree — we can read the whole
+   *  prehension tree"). A prehension is itself an occasion with its own prehensions,
+   *  so the stack is the root of a tree; recurse to `depth` (default: whole lineage).
+   *  This is /focus's 2-hop grounds generalized to N-hop — the field's vertical axis
+   *  (read top=future to bottom=past) AS a data structure. */
+  readPrehensionTree(depth?: number, through?: Society | null): FeltPrehension<T>;
 }
 
-/** One feeling in an occasion's constitution: a datum prehended THROUGH a frame.
- *  `context.name` answers "whose reading is this?" — so a stack enumerates the
- *  societies that contributed feelings (the aggregate frame, made enumerable —
- *  the stakeholder-frame hit/miss substrate). `intensity`/`phase` are how strongly
- *  and how settled the feeling is; `positive` marks a positive vs negative
- *  prehension (felt-in vs felt-out — Whitehead's two ways of taking account). */
+/** One feeling in an occasion's constitution — recursively, a NODE in the
+ *  prehension TREE. `context.name` answers "whose reading is this?" so a tree
+ *  enumerates (and nests) the societies that contributed feelings (the aggregate
+ *  frame, made walkable — the stakeholder-frame hit/miss substrate). `grounds` are
+ *  the feelings THIS feeling itself prehended (the recursion; empty at a leaf or at
+ *  the read's depth bound). `phase` = how settled; `positive` = felt-in vs felt-OUT
+ *  (Whitehead's two ways of taking account — the negative prehension is the
+ *  deliberately-not-felt, the buried thing grief-work needs legible). */
 export interface FeltPrehension<T = unknown> {
   readonly datum: T;
   readonly context: { readonly name: Society };
+  readonly grounds: ReadonlyArray<FeltPrehension<T>>;
   readonly phase: Phase;
   readonly positive: boolean;
 }
