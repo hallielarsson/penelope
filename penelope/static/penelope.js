@@ -182,49 +182,6 @@ function renderLanes() {
 // so a sprint reads its own internal pressure, sealed off from the others.
 // Sprints are still LURES, not containers — a band shows what a sprint *plans*.
 
-// the haze sprints — the process society's horizon-end (not dated cuts but clouds)
-const HAZE_SPRINTS = new Set(["sprint-some-future", "sprint-connecticut", "sprint-new-jersey"]);
-
-// order the bands future→past: haze at the very top, then successors of current,
-// then current, then its predecessors (read off the `prehends` society chain).
-function orderSprintBands() {
-  const sprints = STATE.sprints || [];
-  const bySlug = Object.fromEntries(sprints.map(s => [s.slug, s]));
-  // predecessor edges: sprint --prehends--> its predecessor (older). Build successor map.
-  const predecessorOf = {};
-  (STATE.prehensions || []).forEach(e => {
-    if (e.predicate === "prehends" && bySlug[e.subject] && bySlug[e.object])
-      predecessorOf[e.subject] = e.object;   // subject is NEWER, prehends the older
-  });
-  // depth from the society's root (no predecessor = oldest = depth 0); higher = newer = futureward
-  const depth = {};
-  function d(slug, seen = new Set()) {
-    if (slug in depth) return depth[slug];
-    if (seen.has(slug)) return 0;            // cycle guard
-    seen.add(slug);
-    const pred = predecessorOf[slug];
-    depth[slug] = pred ? d(pred, seen) + 1 : 0;
-    return depth[slug];
-  }
-  sprints.forEach(s => d(s.slug));
-  const haze = sprints.filter(s => HAZE_SPRINTS.has(s.slug));
-  const dated = sprints.filter(s => !HAZE_SPRINTS.has(s.slug));
-  // Order the dated sprints by the society's arrow of time: newest (deepest in the
-  // prehends-chain) first, so the future sits at the top, the past at the bottom.
-  // Tie-break by list order (the API gives created_at) — newest-created first.
-  const listIdx = Object.fromEntries(sprints.map((s, i) => [s.slug, i]));
-  dated.sort((a, b) => (depth[b.slug] - depth[a.slug]) || (listIdx[b.slug] - listIdx[a.slug]));
-  // Anchor on CURRENT, not created-order: every live, un-perished sprint that isn't
-  // current is something we PLAN toward but haven't reached — it's future, so it
-  // belongs ABOVE current. Pull current to the bottom of the live stack so the
-  // now-line falls just under it (story-sprint-view-seats-current-at). Past sprints
-  // (salt) never appear here — list_sprints already drops them — so below-now is
-  // the empty past-void until something perishes.
-  const cur = dated.find(s => s.is_current);
-  const future = dated.filter(s => !s.is_current);
-  return [...haze, ...future, ...(cur ? [cur] : [])];
-}
-
 // The two societies the view reads by (sprint!=version). SPRINTS = the time axis
 // (calendar windows + now-line). VERSIONS = the perfection axis (each project's
 // ladder; salt rungs are SHIPPED = past, kept visible because perished is
@@ -235,7 +192,34 @@ function bandsBySociety() {
   const sprints = all.filter(s => (s.kind || "sprint") === "sprint");
   const versions = all.filter(s => s.kind === "version");
   const vIdx = Object.fromEntries(all.map((s, i) => [s.slug, i]));
-  // in-flight (volatile/fluid) above, shipped (salt) sinks to the bottom as past
+
+  // SPRINT SOCIETY ordered by its OWN arrow-of-time (the `prehends` chain), not by
+  // API/created order — newest (deepest in the chain) at the top so the future sits
+  // above and the current sprint anchors the live stack. Sprint-members ONLY: the
+  // `prehends` succession is the time-society's own relation; a version's edge must
+  // not contaminate the time-depth (panel: process-thinker's guard). The version
+  // society keeps its OWN ordering below — two axes, never mixed.
+  const sBySlug = Object.fromEntries(sprints.map(s => [s.slug, s]));
+  const predecessorOf = {};
+  (STATE.prehensions || []).forEach(e => {
+    if (e.predicate === "prehends" && sBySlug[e.subject] && sBySlug[e.object])
+      predecessorOf[e.subject] = e.object;   // subject is NEWER, prehends the older
+  });
+  const depth = {};
+  const depthOf = (slug, seen = new Set()) => {
+    if (slug in depth) return depth[slug];
+    if (seen.has(slug)) return 0;            // cycle guard
+    seen.add(slug);
+    const pred = predecessorOf[slug];
+    depth[slug] = pred ? depthOf(pred, seen) + 1 : 0;
+    return depth[slug];
+  };
+  sprints.forEach(s => depthOf(s.slug));
+  const sIdx = Object.fromEntries(all.map((s, i) => [s.slug, i]));
+  sprints.sort((a, b) =>
+    (depth[b.slug] - depth[a.slug]) || (sIdx[b.slug] - sIdx[a.slug]));
+
+  // VERSIONS: in-flight (volatile/fluid) above, shipped (salt) sinks to the bottom as past.
   versions.sort((a, b) =>
     (PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase]) || (vIdx[b.slug] - vIdx[a.slug]));
   return { sprints, versions };
