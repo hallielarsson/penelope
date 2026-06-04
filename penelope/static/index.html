@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=44" />
+  <link rel="stylesheet" href="/static/penelope.css?v=45" />
 </head>
 <body>
   <div class="topbar">
@@ -95,6 +95,12 @@
     <button class="close" id="drawer-close">×</button>
     <h3 id="d-title">—</h3>
     <div class="slug" id="d-slug"></div>
+    <!-- card-nav history (rem-residual-claude-6-4-of): explore card->card reversibly -->
+    <div class="drawer-nav" id="d-nav" hidden>
+      <button id="d-back" class="drawer-nav-btn" title="back to the previous card">‹ Back</button>
+      <button id="d-origin" class="drawer-nav-btn" title="back to the first card you opened">⤴ Origin</button>
+      <span class="drawer-crumb" id="d-crumb"></span>
+    </div>
     <button id="d-see-graph" class="see-graph-btn">⊹ See as graph</button>
     <div class="section">
       <h4>Phase &amp; inertia</h4>
@@ -111,6 +117,6 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=46"></script>
+  <script src="/static/penelope.js?v=47"></script>
 </body>
 </html>

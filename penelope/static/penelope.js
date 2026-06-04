@@ -1341,9 +1341,30 @@ async function renderFocus(slug) {
 }
 
 // ── detail drawer: inertia, commits-by-lineage, grief-cost ──────────────────
-async function openDrawer(slug) {
+// card-nav history (rem-residual-claude-6-4-of): a back-stack so exploring the
+// graph card->card is reversible. openDrawer pushes by default; Back/Origin
+// navigate WITHOUT pushing (push=false) so they don't loop. The origin is the
+// first card opened in a fresh exploration (stack empty when the drawer was shut).
+const DRAWER_STACK = [];
+function refreshDrawerNav() {
+  const nav = document.getElementById("d-nav");
+  const crumb = document.getElementById("d-crumb");
+  // depth = how many cards are behind the current one
+  const depth = Math.max(0, DRAWER_STACK.length - 1);
+  if (depth <= 0) { nav.hidden = true; return; }
+  nav.hidden = false;
+  document.getElementById("d-back").disabled = depth < 1;
+  document.getElementById("d-origin").disabled = depth < 1;
+  crumb.textContent = depth === 1 ? "1 card back" : `${depth} cards back`;
+}
+
+async function openDrawer(slug, push = true) {
   const drawer = document.getElementById("drawer");
+  // a fresh open (drawer was closed) starts a new exploration — reset the stack
+  if (push && !drawer.classList.contains("open")) DRAWER_STACK.length = 0;
+  if (push && DRAWER_STACK[DRAWER_STACK.length - 1] !== slug) DRAWER_STACK.push(slug);
   drawer.classList.add("open");
+  refreshDrawerNav();
   const p = STATE.props[slug] || {};
   document.getElementById("d-title").textContent = p.content || slug;
   document.getElementById("d-slug").textContent = slug;
@@ -1409,7 +1430,25 @@ document.getElementById("legend-reopen")?.addEventListener("click", () => {
 });
 document.body.classList.add("board-mode");   // default to the aim board
 document.getElementById("refresh").onclick = load;
-document.getElementById("drawer-close").onclick = () => document.getElementById("drawer").classList.remove("open");
+document.getElementById("drawer-close").onclick = () => {
+  document.getElementById("drawer").classList.remove("open");
+  DRAWER_STACK.length = 0;                        // shutting the drawer ends the exploration
+};
+
+// Back: pop the current card, re-open the previous one (no re-push, no loop).
+document.getElementById("d-back").onclick = () => {
+  if (DRAWER_STACK.length < 2) return;
+  DRAWER_STACK.pop();                             // drop current
+  const prev = DRAWER_STACK[DRAWER_STACK.length - 1];
+  openDrawer(prev, false);
+};
+// Origin: jump back to the first card of this exploration.
+document.getElementById("d-origin").onclick = () => {
+  if (DRAWER_STACK.length < 2) return;
+  const origin = DRAWER_STACK[0];
+  DRAWER_STACK.length = 1;                        // collapse to just the origin
+  openDrawer(origin, false);
+};
 
 // "See as graph" — focus on the card the drawer is showing
 document.getElementById("d-see-graph").onclick = () => {
