@@ -828,6 +828,80 @@ function renderField() {
       + `${d.content || d.slug} — phase ${d.phase}`)
     .on("keydown", function (e, d) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(d.slug); } });
 
+  // COMPLETE THE ARIA TREE + KEYBOARD TRAVERSAL (rem-diagnosis-claude-6-4-story).
+  // A role=tree needs aria-level/posinset/setsize or it's malformed and a screen
+  // reader can't convey the dependency hierarchy. The visual ROWS already ARE the
+  // tree levels (top=future rows, descending=past — the lure cascade), so derive
+  // level from each node's final y: group nodes into rows by y, level = row index+1
+  // (top row = level 1). This is layout-agnostic (works for either layout). Then
+  // wire roving-tabindex arrow traversal so the tree is keyboard-walkable, not just
+  // queryable. The DOM order already follows the rows (d3 join preserves data order,
+  // and nodes are laid out top-to-bottom), but we order the nav list by (y, x) to be
+  // honest about reading order regardless of data order.
+  {
+    const items = node.nodes();                      // the foreignObject treeitems
+    // group by row: nodes sharing (rounded) y are one row = one tree level
+    const byRow = new Map();
+    items.forEach(el => {
+      const d = el.__data__;
+      const ry = Math.round((d.y || 0) / 8) * 8;     // tolerance so a row coheres
+      (byRow.get(ry) || byRow.set(ry, []).get(ry)).push(el);
+    });
+    const rowKeys = [...byRow.keys()].sort((a, b) => a - b);   // top → bottom
+    rowKeys.forEach((ry, level) => {
+      const row = byRow.get(ry).sort((a, b) => (a.__data__.x || 0) - (b.__data__.x || 0));
+      row.forEach((el, i) => {
+        el.setAttribute("aria-level", String(level + 1));      // 1-based, top=future=1
+        el.setAttribute("aria-setsize", String(row.length));    // siblings in this level
+        el.setAttribute("aria-posinset", String(i + 1));        // position within level
+      });
+    });
+    // reading order for arrow traversal: row-major (top→bottom, left→right)
+    const order = rowKeys.flatMap(ry =>
+      byRow.get(ry).slice().sort((a, b) => (a.__data__.x || 0) - (b.__data__.x || 0)));
+    // roving tabindex: exactly one item is tab-reachable at a time (ARIA tree pattern)
+    let active = 0;
+    const setActive = (i, focus = true) => {
+      if (!order.length) return;
+      i = Math.max(0, Math.min(order.length - 1, i));
+      order[active]?.setAttribute("tabindex", "-1");
+      active = i;
+      const el = order[active];
+      el.setAttribute("tabindex", "0");
+      if (focus) el.focus({ preventScroll: false });
+    };
+    if (order.length) order[0].setAttribute("tabindex", "0");   // seed the rover
+    // arrow / Home / End walk the tree from the svg OR from any focused item
+    const onKey = (e) => {
+      // keep the active index synced to whatever treeitem actually holds focus
+      const ai = order.indexOf(document.activeElement);
+      if (ai >= 0) active = ai;
+      switch (e.key) {
+        case "ArrowDown": case "ArrowRight": e.preventDefault(); setActive(active + 1); break;
+        case "ArrowUp":   case "ArrowLeft":  e.preventDefault(); setActive(active - 1); break;
+        case "Home": e.preventDefault(); setActive(0); break;
+        case "End":  e.preventDefault(); setActive(order.length - 1); break;
+        default: return;
+      }
+    };
+    svg.on("keydown", onKey);
+    node.on("keydown", function (e, d) {
+      // node-local Enter/Space opens; arrows bubble to the svg-level traversal
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(d.slug); }
+      else onKey(e);
+    });
+    // expose a tiny DOM-queryable traversal API for a non-visual agent (me): no
+    // clicking, no key dispatch needed — read/move the tree programmatically.
+    svg.node().__a11yTree = {
+      items: order.map(el => el.getAttribute("data-slug")),
+      level: s => { const el = order.find(e => e.getAttribute("data-slug") === s);
+                    return el ? +el.getAttribute("aria-level") : null; },
+      focusSlug: s => { const i = order.findIndex(e => e.getAttribute("data-slug") === s);
+                        if (i >= 0) setActive(i); return i >= 0; },
+      activeSlug: () => order[active]?.getAttribute("data-slug") || null,
+    };
+  }
+
   // truncate at a WORD boundary with an ellipsis — never mid-word ("…horizon of ma").
   // the full text is always in the card's title attr, so nothing is lost. (r35)
   const clip = (s, n) => {
