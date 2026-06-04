@@ -172,7 +172,39 @@ function renderLanes() {
     console.warn("renderLanes: PenelopeGriefInbox seam not loaded — Grief Inbox unavailable");
     return;
   }
-  window.PenelopeGriefInbox.render(board, STATE, composer, remainderCard);
+  // onRest: the human one-click rest of a confirmed-but-unrested miss. The rest is a
+  // DECLARATION of what the miss became — so we resolve it into the story that already
+  // prehends it (its real successor in the graph), read live at click time. If none
+  // prehends it yet, we promote the miss to a bugfix first (so there's a successor to
+  // divide into) — the machine never invents the lineage, it uses the one the graph holds.
+  const onRest = async (slug) => {
+    try {
+      // what story already prehends this miss? (the candidate it became)
+      const focus = await api(`/focus/${slug}`).catch(() => null);
+      let target = null;
+      const edges = (focus && focus.edges) || [];
+      const pre = edges.find(e => e.target === slug && e.predicate === "prehends" && /^story-|^bugfix-/.test(e.source));
+      target = pre ? pre.source : null;
+      if (!target) {
+        // no successor yet — promote the miss into a bugfix, then rest into it
+        const p = await api(`/remainders/${slug}/promote`, {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ kind: "bugfix" }),
+        }).catch(() => null);
+        target = p && p.promoted_to;
+      }
+      if (target) {
+        await api(`/remainders/${slug}/resolve`, {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ into_slug: target }),
+        });
+      }
+    } catch (e) {
+      console.error("onRest failed for", slug, e);
+    }
+    load();   // re-read: the rested miss leaves the ready-to-rest band, joins Rested
+  };
+  window.PenelopeGriefInbox.render(board, STATE, composer, remainderCard, onRest);
 }
 
 // ── Sprint view (r29): the data REFRAMED into the sprint society ─────────────

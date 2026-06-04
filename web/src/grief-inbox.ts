@@ -111,17 +111,39 @@ export function isRested<R extends { readonly resolved_into?: string | null }>(
   return typeof r.resolved_into === "string" && r.resolved_into.trim().length > 0;
 }
 
-/** Split the misses into [open, rested] WITHOUT reordering within each side (the
- *  open list stays in input order so groupByReporter is fed exactly as before, and
- *  the equiv harness's faithfulness is untouched). The OPEN misses lead; the rested
- *  ones settle into a secondary section. Pure. */
-export function partitionByRest<R extends { readonly resolved_into?: string | null }>(
-  rems: ReadonlyArray<R>,
-): { open: R[]; rested: R[] } {
+/** Does this OPEN miss read as CONFIRMED-but-unrested? A hit names it (`confirmed_by`)
+ *  yet it isn't rested — a landing already struck it, but no human has declared what it
+ *  became. This is a READ off the edges (confirmed_by is computed live from hit.confirms),
+ *  never a stored state. It reads "ready to rest", NOT resolved: the machine surfaces the
+ *  evidence; the human authors the rest (rem-panel-newcomer-hallie-substance-process-2 —
+ *  a read is not a write). Pure. */
+export function readsConfirmed<
+  R extends { readonly resolved_into?: string | null; readonly confirmed_by?: string | null },
+>(r: R): boolean {
+  return (
+    !isRested(r) &&
+    typeof r.confirmed_by === "string" &&
+    r.confirmed_by.trim().length > 0
+  );
+}
+
+/** Split the misses three ways WITHOUT reordering within each side. The RAW open misses
+ *  (no confirming hit) lead — that's the real triage pile, fed to groupByReporter exactly
+ *  as before so the equiv harness is untouched. The CONFIRMED-but-unrested ones surface as
+ *  a distinct "ready to rest" band (a landing struck them; a human one-click rests them).
+ *  The RESTED ones settle last. Pure. */
+export function partitionByRest<
+  R extends { readonly resolved_into?: string | null; readonly confirmed_by?: string | null },
+>(rems: ReadonlyArray<R>): { open: R[]; confirmed: R[]; rested: R[] } {
   const open: R[] = [];
+  const confirmed: R[] = [];
   const rested: R[] = [];
-  rems.forEach((r) => (isRested(r) ? rested : open).push(r));
-  return { open, rested };
+  rems.forEach((r) => {
+    if (isRested(r)) rested.push(r);
+    else if (readsConfirmed(r)) confirmed.push(r);
+    else open.push(r);
+  });
+  return { open, confirmed, rested };
 }
 
 /** The resolver's SHORT name for the "became X" lineage. The backend hands us a slug
@@ -148,6 +170,32 @@ export function restedSectionHeadHtml(restedCount: number): string {
     + `<span class="count">${restedCount}</span></h2>`
     + `<p class="gi-rested-note">These misses didn't vanish — each <b>became</b> its `
     + `successor. Read the lineage; don't bury it.</p>`;
+}
+
+// ── the ready-to-rest markup (NEW; confirmed-but-unrested band) ──────────────
+/** The ready-to-rest section header. These misses have a hit confirming the fix landed,
+ *  but no human has rested them — so they GLOW (a small green call), inviting the
+ *  one-click rest. The machine surfaces; the human authors. */
+export function readyToRestHeadHtml(count: number): string {
+  return `<h2><span class="dot"></span>Ready to rest`
+    + `<span class="count">${count}</span></h2>`
+    + `<p class="gi-ready-note">A hit confirms each of these landed — but a miss rests only `
+    + `when <b>you</b> say what it became. Read the confirming hit; rest it into the fix, or `
+    + `leave it open if it isn't truly done. (The machine never rests your grief for you.)</p>`;
+}
+
+/** One confirmed-but-unrested miss: the content, the confirming hit, and a "Rest it"
+ *  action. `data-slug` + `data-confirmed-by` let the shell wire the rest click without
+ *  this pure function touching the DOM. Byte-stable for the test. */
+export function readyToRestHtml(rem: RemainderRow): string {
+  const hit = resolverShortName(rem.confirmed_by ?? "");
+  return `<div class="gi-ready" data-slug="${escapeHtml(rem.slug)}" data-confirmed-by="${escapeHtml(rem.confirmed_by ?? "")}"`
+    + ` style="padding:7px 2px;border-bottom:1px solid rgba(9,30,66,.06);display:flex;align-items:center;gap:8px">`
+    + `<span class="gi-ready-mark" style="color:var(--phase-salt,#1a7f4b);font-weight:700" title="a hit confirms this landed">▲</span> `
+    + `<span class="gi-ready-content" style="flex:1">${escapeHtml(rem.content)}</span> `
+    + `<span class="gi-ready-hit" style="color:#5e6c84;font-size:11px" title="the hit that confirms it">confirmed by ${escapeHtml(hit)}</span> `
+    + `<button class="gi-rest-btn" data-slug="${escapeHtml(rem.slug)}" style="border:1px solid #1a7f4b;background:#1a7f4b;color:#fff;border-radius:4px;font-size:11px;padding:2px 10px;cursor:pointer">Rest it ✓</button>`
+    + `</div>`;
 }
 
 /** One rested miss, rendered SETTLED: dimmed + struck content, a ✓ marker, and the
@@ -203,15 +251,17 @@ export function renderGriefInbox(
   state: GriefInboxState,
   composer: () => Node,
   remainderCard: (rem: RemainderRow) => Node,
+  onRest?: (slug: string) => void,
 ): void {
   board.innerHTML = "";
 
   // The seam may hand us OPEN-only remainders (legacy) or the full list including the
-  // metabolized ones (once /remainders threads resolved_into). Partition by the lineage
-  // read so the OPEN misses lead the active triage pile, and the RESTED ones settle into
-  // a secondary, collapsed section — read-at-prehension, never restamped.
+  // metabolized ones (once /remainders threads resolved_into). Partition three ways: the
+  // RAW open misses lead the active triage pile; the CONFIRMED-but-unrested ones surface
+  // as "ready to rest" (a hit landed, a human one-click rests); the RESTED ones settle
+  // into a collapsed section — read-at-prehension, never restamped.
   const rems = state.remainders || [];
-  const { open, rested } = partitionByRest(rems);
+  const { open, confirmed, rested } = partitionByRest(rems);
   const openCount = open.length;
   const metabolized = metabolizedCount(state.remainderStats);
 
@@ -248,6 +298,29 @@ export function renderGriefInbox(
   remLane.appendChild(cardsWrap);
   board.appendChild(remLane);
 
+  // ── the READY-TO-REST band: confirmed-but-unrested misses. A hit landed; a human
+  //    one-click rests. Sits between the open pile and the rested section — these are
+  //    not noise (they have evidence) and not done (no human said so). Only mounts when
+  //    there's one to show. The rest action is the monolith's API call (onRest callback);
+  //    this module never reaches into the network — read-at-prehension, the human authors.
+  if (confirmed.length && onRest) {
+    const readyLane = document.createElement("div");
+    readyLane.className = "lane lane-remainder gi-ready-section";
+    readyLane.innerHTML = readyToRestHeadHtml(confirmed.length);
+    const readyWrap = document.createElement("div");
+    readyWrap.className = "cards gi-ready-cards";
+    confirmed.forEach((rem) => {
+      const card = document.createElement("div");
+      card.innerHTML = readyToRestHtml(rem);
+      const el = card.firstElementChild ?? card;
+      const btn = (el as HTMLElement).querySelector?.(".gi-rest-btn");
+      if (btn) (btn as HTMLElement).onclick = () => onRest(rem.slug);
+      readyWrap.appendChild(el);
+    });
+    readyLane.appendChild(readyWrap);
+    board.appendChild(readyLane);
+  }
+
   // ── the RESTED section: metabolized misses, present-but-settled, after the open
   //    pile so the real inbox leads. Collapsed <details> — the lineage is there to
   //    read ("✓ became X"), not buried. Only mounts when there's a rested miss to show.
@@ -279,6 +352,7 @@ interface GriefInboxGlobal {
     state: GriefInboxState,
     composer: () => Node,
     remainderCard: (rem: RemainderRow) => Node,
+    onRest?: (slug: string) => void,
   ): void;
 }
 
