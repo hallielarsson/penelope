@@ -1266,11 +1266,38 @@ async function openDrawer(slug, push = true) {
   document.getElementById("d-commits").textContent = "loading…";
   document.getElementById("d-grief").textContent = "loading…";
 
-  const [inertia, commits, grief] = await Promise.all([
+  document.getElementById("d-serves").textContent = "loading…";
+
+  const [inertia, commits, grief, lures] = await Promise.all([
     api(`/inertia/${slug}`).catch(() => null),
     api(`/propositions/${slug}/commits`).catch(() => ({ commits: [] })),
     api(`/grief-cost/${slug}`).catch(() => null),
+    api(`/stories/${slug}/lures`).catch(() => ({ lures: [] })),
   ]);
+
+  // ✦ SERVES — the lure(s) this story is under, READ by following prehensions up to
+  // the green light (focus.lures_of / GET /stories/{slug}/lures). A story's "why" is
+  // not stored on it; it's read off the chain. Each is a clickable sentence that
+  // navigates UP to that green light (joins the drawer exploration). Empty state
+  // LURES rather than voids — "what is this for?" is a question the tool asks back.
+  const sw = document.getElementById("d-serves");
+  const trunc = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+  const ls = (lures && lures.lures) || [];
+  if (ls.length) {
+    sw.innerHTML = ls.map(l => {
+      const name = trunc(l.content || l.sublime, 60);
+      const how = l.direct ? "directly serves" : "serves";
+      const via = (l.via && l.via.length)
+        ? ` <span class="serves-via">via ${l.via.map(v => escapeHtml(trunc(STATE.props[v]?.content || v, 24))).join(" → ")}</span>`
+        : "";
+      return `<div class="serves-line" data-lure="${escapeHtml(l.sublime)}">`
+        + `✦ ${how}: <b>${escapeHtml(name)}</b>${via}</div>`;
+    }).join("");
+    sw.querySelectorAll(".serves-line").forEach(el =>
+      el.onclick = () => openDrawer(el.getAttribute("data-lure")));
+  } else {
+    sw.innerHTML = `<div class="serves-empty">✦ what is this for? — not yet aimed at a green light</div>`;
+  }
 
   document.getElementById("d-inertia").innerHTML = inertia
     ? `phase <b>${inertia.phase ?? p.phase}</b> · inertia <b>${(inertia.inertia ?? 0).toFixed?.(2) ?? inertia.inertia}</b>`

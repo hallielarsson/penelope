@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=48" />
+  <link rel="stylesheet" href="/static/penelope.css?v=49" />
 </head>
 <body>
   <div class="topbar">
@@ -120,6 +120,10 @@
     </div>
     <button id="d-see-graph" class="see-graph-btn">⊹ See as graph</button>
     <div class="section">
+      <h4>✦ Serves</h4>
+      <div id="d-serves"></div>
+    </div>
+    <div class="section">
       <h4>Phase &amp; inertia</h4>
       <div id="d-inertia"></div>
     </div>
@@ -134,7 +138,7 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=54"></script>
+  <script src="/static/penelope.js?v=55"></script>
   <!-- TS strangler entry (compiled ES module). Loads beside the monolith; if its
        container is absent it no-ops, so the old path is never broken. -->
   <script type="module" src="/static/web/main.js?v=4"></script>

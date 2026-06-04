@@ -360,6 +360,13 @@ body.field-mode { overflow: auto; }
 .drawer-crumb { font-size: 10px; color: var(--ink-soft); font-style: italic; margin-left: auto; }
 #drawer .section { margin-top: 16px; }
 #drawer .section h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: var(--ink-soft); letter-spacing: .5px; }
+/* ✦ Serves — the green light(s) a story is lured by (read up the prehension chain).
+   Each line navigates up to that lure; the empty state lures rather than voids. */
+#drawer .serves-line { font-size: 13px; padding: 5px 0; cursor: pointer; color: var(--ink); }
+#drawer .serves-line:hover { color: #1a7f4b; }
+#drawer .serves-line b { color: #1a7f4b; }
+#drawer .serves-via { color: var(--ink-soft); font-size: 11px; font-style: italic; }
+#drawer .serves-empty { font-size: 13px; font-style: italic; color: rgba(120,120,120,.85); padding: 4px 0; }
 #drawer .commit { font-size: 12px; padding: 6px 0; border-bottom: 1px solid #eee; }
 #drawer .commit code { font-family: ui-monospace, monospace; color: var(--board-bg-2); }
 #drawer .remainder-text { font-size: 12px; color: var(--invalid); white-space: pre-wrap; }
