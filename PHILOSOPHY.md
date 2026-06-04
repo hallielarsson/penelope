@@ -1,5 +1,48 @@
 # Penelope — the metaphysics is the design
 
+
+New Note from Hallie, 6/4/26 (Hallie's 46th birthday)
+
+There is something that -- I'm wondering if its worth talking through. 
+Each plan is a proposition and a proposition is data/datum -- an object perished.
+It describes an imagined conception of future events, a lure. 
+
+What we work with in planning are PROJECTIONS of those into the future. They are, 
+as it were, future anthropology in Leguin's sense. 
+
+A PROJECTION is the bridge between a traditional subjstance project plan and our current one. 
+
+Imagine we have the Miss/Hamartia 
+
+Course MATH101 points to a dead link to a now-broken flash game teaching proofs geometrically. 
+
+Our RECORDING of this miss perishes immediately. 
+All data are MEASUREMENTS. Even projections, even propositions. Thus, we must preserve the conditions that created them. 
+
+SO: We enter "Sprint planning mode".
+
+NOW: We need to get a new item in, which we should connect IN SOME WAY into a like that is entailed into the unknowable future/sublime, either directly, or by something else. 
+
+So we make a user story "Students can access all links in MATH101".
+
+Now, depending on how long MATH 101 has been tracked as a society* in our data model,  
+
+Sprint planning mode could act like, say, Diablo 4's respec mode. You try out an arrangement and then, upon the ne 
+
+*A society is a set of events/entities that are observed or measured that are IN SEQUENCE. Whether MATH101 is a corpuscular
+or personal society is -- rather up in the air to me
+
+
+
+GLOSSARY of HOW WE DISCUSS the process philosophy terms, and new terms as they get used:
+
+Society: As whitehead, a series of events that we tend to perceive as a concrete entity. They share enough 
+structure between prehensions to be a useful hook for substance metaphysics. The discussion of the movie rahter
+than the discussion of its frames. 
+
+Frame: A frame of reference -- an event, datum, or proposition describing one, that considers an Actual Event as
+having positionality through it's feeling and being felt by other prehensions. 
+
 *Derived in conversation, Hallie ↔ Claude (Opus 4.8), 2026-06-01. This document
 is not notes toward a spec. It **is** the spec: Penelope's data model is a direct
 transcription of the ontology below. Where the two ever disagree, the ontology
@@ -145,6 +188,43 @@ read back as a *query against the perishing record*, never a saved blob. So the
 version history itself **cannot lie**: it's a live read of dated salt, not a
 stored snapshot that could drift from reality. (`git` works exactly this way — a
 commit points at its parent, never erases it. Good sign the ontology is sound.)
+
+### 5.0 Correspondence to version control (the substrate — and where it stops)
+
+Penelope's perishing **is** an event-sourced, append-only, content-addressed log
+— the same structural move git makes. This rhyme is not loose; it is the *floor*
+the whole tool stands on, and naming it exactly is what lets us see the two
+things on top that version control structurally **does not have**:
+
+| Penelope | version control | exact, or a gap? |
+|---|---|---|
+| `perish → salt` (dated, immutable) | an immutable commit | **exact** — append-only, never overwritten |
+| `P' --supersedes--> P` | parent pointer / commit DAG | **exact** — points at the past, never erases it |
+| version = query against the perishing record | a ref resolved over the log, not a stored blob | **exact** — both read history live; neither stores a snapshot |
+| **hamartia on the transition** | — | **no git analog** — an edge annotation on *how the aim missed*, not a message on the new node |
+| **grief-cost** | — | **no git analog** — the live blast radius of a foundational lie (transitive prehension closure × inertia) |
+| sprint planning = respec / try-an-arrangement | `git rebase -i` / interactive replan | **rhymes** — both re-arrange held-but-not-yet-committed lineage before it perishes to salt |
+
+The first three rows are git, exactly. The middle two are the **ceiling**, and
+they are why this is *not just* version control: git **blames a commit** (a node,
+the new state); Penelope **blames the aim** (the transition — the windage between
+what was prefigured and where it landed; see "the hamartia lives on the
+*transition*", below). And git has no notion of
+*grief-cost* — it records what changed, never *what it will cost to discover a
+past commit tested reality falsely and we built on it.* Version control is the
+**floor** (it cannot lie about the past); the hamartia-on-the-edge and the
+grief-cost cycle (§10) are the **ceiling** (they convert the unknown into known).
+It is "just version control" the way a nervous system is "just" electrochemistry:
+true at the substrate, and the substrate is precisely what frees the rest.
+
+*(The respec/rebase rhyme cuts deeper than analogy: "sprint planning mode" is an
+interactive replan over projections still held fluid — you try an arrangement,
+and only the publish-occasion perishes it to salt. Until then it's stageable and
+discardable, exactly as `rebase -i` rewrites only history that hasn't been
+shared. The §10.1 corrigibility rule is the one place Penelope goes *past* even
+rebase: salt already perished can be re-opened — but only as a new
+perishing-with-hamartia that reads why the prior salt was false. git force-push
+erases; Penelope re-opening **records the erasure as grief**.)*
 
 ### The perishing rule
 
