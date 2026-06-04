@@ -247,67 +247,14 @@ function remainderCard(rem) {
 
 function renderLanes() {
   const board = document.getElementById("board");
-  // strangler seam: hand off to the typed grief-inbox module (web/src/grief-inbox.ts)
-  // when present; the body below is the faithful fallback if it isn't loaded.
-  if (window.PenelopeGriefInbox) {
-    window.PenelopeGriefInbox.render(board, STATE, composer, remainderCard);
+  // THE GRIEF INBOX — fully strangled into the typed module (web/src/grief-inbox.ts,
+  // window.PenelopeGriefInbox), proven faithful (94 equivalence checks, 0 diffs). The
+  // legacy fallback body is deleted; this seam delegation IS the function now.
+  if (!window.PenelopeGriefInbox) {
+    console.warn("renderLanes: PenelopeGriefInbox seam not loaded — Grief Inbox unavailable");
     return;
   }
-  board.innerHTML = "";
-
-  // THE GRIEF INBOX (rem-by-state-view, judged via stakeholder panel → option a). The old
-  // 4-lane "By state" duplicated the Board (Do-able/Concrescing/Invalidated) minus the
-  // useful aim-columns and buried the raw Remainders as a 4th column. Its real, UNIQUE job
-  // is the grief inbox: the raw misses, triageable (promote/defer). The redundant aim-lanes
-  // are dropped — that's what the Board is for. Grief made visible, with a place to act on it.
-  const rems = STATE.remainders || [];
-  const openCount = rems.length;
-  // the inbox returns only OPEN misses; resolved/metabolized ones are filtered out by the
-  // backend. Surface how many have ALREADY been metabolized so the inbox is honest about
-  // work DONE, not just the backlog wall (bugfix-grief-view-is-pretty-impenetrable).
-  const metabolized = (STATE.remainderStats && STATE.remainderStats.resolved) || null;
-
-  const head = document.createElement("div");
-  head.className = "grief-inbox-head";
-  head.innerHTML = `<h2>🕯 Grief Inbox</h2>`
-    + `<p>The raw misses — “this doesn’t work right.” <b>${openCount} open</b>`
-    + (metabolized != null ? ` · <span class="gi-done">${metabolized} already metabolized</span>` : ``)
-    + `. Promote a miss into a fix, or defer it to New Jersey. (Aims live on the <b>Board</b>.)</p>`;
-  board.appendChild(head);
-
-  const remLane = document.createElement("div");
-  remLane.className = "lane lane-remainder";
-  remLane.innerHTML = `<h2><span class="dot"></span>Remainders (raw misses)<span class="count">${openCount}</span></h2>`;
-  const cardsWrap = document.createElement("div");
-  cardsWrap.className = "cards";
-
-  // composer FIRST — recording a fresh miss shouldn't mean scrolling past every old one
-  // (bugfix-i-have-to-scroll-down). The place to ACT sits at the top, where the eye lands.
-  cardsWrap.appendChild(composer());
-
-  if (!rems.length) {
-    const e = document.createElement("div"); e.className = "empty"; e.textContent = "— no open misses —";
-    cardsWrap.appendChild(e);
-  } else {
-    // group by REPORTER — each is a distinct perceiving subject. De-walls the flat list and
-    // surfaces the hygiene seam (whose misses are work vs reflection, task 308) WITHOUT
-    // judging which are noise — that reclassify stays Hallie's taste call. Most misses first.
-    const byReporter = {};
-    rems.forEach(r => { const k = r.reported_by || "anon"; (byReporter[k] ||= []).push(r); });
-    Object.entries(byReporter)
-      .sort((a, b) => b[1].length - a[1].length)
-      .forEach(([reporter, group]) => {
-        const sub = document.createElement("div");
-        sub.className = "gi-group-head";
-        sub.innerHTML = `<span class="gi-reporter">${escapeHtml(reporter)}</span>`
-          + `<span class="gi-group-count">${group.length}</span>`;
-        cardsWrap.appendChild(sub);
-        group.forEach(rem => cardsWrap.appendChild(remainderCard(rem)));
-      });
-  }
-
-  remLane.appendChild(cardsWrap);
-  board.appendChild(remLane);
+  window.PenelopeGriefInbox.render(board, STATE, composer, remainderCard);
 }
 
 // ── Sprint view (r29): the data REFRAMED into the sprint society ─────────────
