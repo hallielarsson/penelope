@@ -570,6 +570,22 @@ def focus(slug: str) -> dict:
             raise HTTPException(404, f"no proposition: {slug}")
 
 
+@app.get("/stories/{slug}/lures")
+def story_lures(slug: str) -> dict:
+    """The lures a story is under — its 'why', READ by following prehensions UP the
+    chain to the Sublimes that lure it (a story inherits the lure of the version/
+    sprint that prehends it; the green light reaches it mediated). Nothing is stored
+    on the story; this walks the live prehensions. Each lure carries its path (via
+    which version/sprint/story) and whether it's a DIRECT aim. Empty = this story is
+    lured by no green light yet (the honest 'what is this for?' gap)."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)  # 404 if the slug isn't real
+        except KeyError:
+            raise HTTPException(404, f"no story: {slug}")
+        return {"slug": slug, "lures": focus_engine.lures_of(conn, slug)}
+
+
 # ── the read the human SEES (r6) ───────────────────────────────────────────
 @app.get("/")
 def board() -> FileResponse:

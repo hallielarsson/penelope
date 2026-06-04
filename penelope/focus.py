@@ -85,6 +85,74 @@ def _down_events(conn: psycopg.Connection, slug: str) -> tuple[list[dict], list[
     return events, edges
 
 
+def lures_of(conn: psycopg.Connection, slug: str, *, max_hops: int = 6) -> list[dict]:
+    """The lures a story is under — READ by following prehensions UP toward what
+    prehends it (its sprints, versions, other stories) until a Sublime is reached.
+
+    A story's "why" is not stored on it; it is read off the chain. The lure-cascade
+    is transitive — a story inherits the lure of the version/sprint that prehends it
+    (sublime → version → story), so this walks where `slug` is the OBJECT (what
+    reaches toward it) rather than the subject. Returns one entry per Sublime found,
+    each with the path that reaches it and how it is felt at the final hop:
+
+        [{ "sublime": <slug>, "content": <text>, "hops": <n>,
+           "felt": <how the sublime prehends the path>, "via": [<intermediary slugs>],
+           "direct": <bool> }]
+
+    `direct` = the sublime prehends the story itself (hops==1) — a fine-grained aim
+    beyond what the story inherits through its container. Pure read; cycle-safe via
+    the visited set. (There are only prehensions; this is following them.)
+    """
+    # BFS up the prehension chain (story as object), recording the path to each node.
+    paths: dict[str, list[str]] = {slug: []}
+    felt_at: dict[str, str] = {}
+    order: list[str] = [slug]
+    visited: set[str] = {slug}
+    found: list[dict] = []
+    with conn.cursor() as cur:
+        frontier = [slug]
+        for _ in range(max_hops):
+            if not frontier:
+                break
+            cur.execute(
+                "SELECT subject, predicate, object FROM live_prehension WHERE object = ANY(%s)",
+                (frontier,),
+            )
+            rows = cur.fetchall()
+            nxt: list[str] = []
+            for subj, pred, obj in rows:
+                if subj in visited:
+                    continue
+                visited.add(subj)
+                paths[subj] = paths[obj] + [subj]
+                felt_at[subj] = pred
+                order.append(subj)
+                nxt.append(subj)
+            frontier = nxt
+        # which of the reached nodes are sublimes? hydrate + report the path.
+        if len(visited) > 1:
+            cur.execute(
+                "SELECT slug, content, kind FROM proposition WHERE slug = ANY(%s)",
+                (list(visited - {slug}),),
+            )
+            rows2 = cur.fetchall()
+            kind_of = {r[0]: r[2] for r in rows2}
+            content_of = {r[0]: r[1] for r in rows2}
+            for node in order[1:]:
+                if kind_of.get(node) in ("sublime", "event-horizon"):
+                    path = paths[node]
+                    found.append({
+                        "sublime": node,
+                        "content": content_of.get(node, ""),
+                        "hops": len(path),
+                        "felt": felt_at.get(node, "lures"),
+                        "via": path[:-1],            # intermediaries (version/sprint/story) before the sublime
+                        "direct": len(path) == 1,    # the sublime prehends the story itself
+                    })
+    found.sort(key=lambda f: (f["hops"], f["sublime"]))
+    return found
+
+
 def focus(conn: psycopg.Connection, slug: str, *, up_hops: int = 2) -> dict:
     """The focused graph around `slug`: itself centered, grounds 2 hops up, actual
     commit-events down. Raises KeyError if the slug isn't a proposition."""
