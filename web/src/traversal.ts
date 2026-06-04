@@ -12,6 +12,7 @@
 import type { FocusData, PlacedNode, Role } from "./types.js";
 import { NavLine } from "./store.js";
 import { fetchFocus } from "./api.js";
+import { deriveShort } from "./card.js";
 
 // the vendored d3 global (no bundler import — same dependency-light story as the
 // monolith). We only touch selection + a couple attrs; declare the slice we use.
@@ -46,22 +47,56 @@ function place(data: FocusData, W: number, H: number): PlacedNode[] {
     phase: data.center.phase, role: "center", x: W / 2, y: H * 0.5, w: 180, h: 56,
   });
 
-  const lures = data.grounds.filter((g) => roleOf(g.kind) === "lure");
-  const origins = data.grounds.filter((g) => roleOf(g.kind) === "origin");
+  // DIRECTION FROM THE EDGE, not the kind (Hallie: "directions are not consistent").
+  // The grammar is the standing up=future/down=past axis, read at the prehension:
+  //   center is the SUBJECT of an edge (center → it)  ⇒ center LEANS TOWARD it ⇒ lure (UP)
+  //   center is the OBJECT  of an edge (it → center)  ⇒ it GROUNDS the center  ⇒ origin (DOWN)
+  // A ground with no edge (shouldn't happen) falls back to kind so it still places.
+  const c = data.center.slug;
+  const leansToward = new Set<string>();
+  const grounds = new Set<string>();
+  for (const e of data.edges) {
+    if (e.source === c) leansToward.add(e.target);
+    if (e.target === c) grounds.add(e.source);
+  }
+  const dirOf = (slug: string, kind: string | null): "lure" | "origin" =>
+    leansToward.has(slug) ? "lure"
+    : grounds.has(slug) ? "origin"
+    : roleOf(kind); // fallback for an unedged ground
 
+  const lures = data.grounds.filter((g) => dirOf(g.slug, g.kind) === "lure");
+  const origins = data.grounds.filter((g) => dirOf(g.slug, g.kind) === "origin");
+
+  // STRATIFIED placement (Hallie: "placement is odd looking"). The old layout put
+  // every lure on ONE row and every origin on ONE row — with many grounds that piles
+  // them edge-to-edge across the width. Instead wrap each band into rows that fit the
+  // width, growing AWAY from the center (lures up, origins down) so density reads as
+  // depth, not overlap. Deterministic: same data → same layout.
+  const COL = CARD_W + 16;
+  const ROW = CARD_H + 14;
   const spread = (
     items: ReadonlyArray<{ slug: string; content: string; kind: string | null; phase: string | null }>,
-    y: number,
-    role: Role,
+    role: "lure" | "origin",
   ): void => {
     const n = items.length;
+    if (n === 0) return;
+    const perRow = Math.max(1, Math.min(n, Math.floor((W - 24) / COL)));
+    const rows = Math.ceil(n / perRow);
     items.forEach((it, i) => {
-      const x = n === 1 ? W / 2 : (W * (i + 1)) / (n + 1);
+      const row = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, n - row * perRow);
+      const idx = i % perRow;
+      const x = (W * (idx + 1)) / (inRow + 1);
+      // lures stack UPWARD from just above center; origins stack DOWNWARD from below.
+      const bandTop = H * 0.5;
+      const y = role === "lure"
+        ? bandTop - ROW * 1.4 - (rows - 1 - row) * ROW
+        : bandTop + ROW * 1.4 + row * ROW;
       out.push({ slug: it.slug, content: it.content, kind: it.kind, phase: it.phase, role, x, y, w: CARD_W, h: CARD_H });
     });
   };
-  spread(lures, H * 0.16, "lure");
-  spread(origins, H * 0.84, "origin");
+  spread(lures, "lure");
+  spread(origins, "origin");
 
   // commit-events sit along the bottom too (past actual occasions), keyed by sha
   const ev = data.events;
@@ -210,7 +245,12 @@ export class TraversalView {
       const div = document.createElement("div");
       div.className = `tv-node tv-${n.role}`;
       div.setAttribute("data-phase", n.phase ?? "");
-      div.textContent = n.content;
+      // SHORT FACE (Hallie: "names are too long to use"). A node face is a glance,
+      // not a paragraph — render the derived short form (events already carry their
+      // own short label). Full content rides in title + aria-label, never lost.
+      const face = n.role === "event" ? n.content : deriveShort(n.content);
+      div.textContent = face;
+      if (face !== n.content) div.title = n.content;
       fo.appendChild(div);
       if (activatable) fo.addEventListener("click", () => void this.go(n.slug));
       g.appendChild(fo);
