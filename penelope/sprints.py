@@ -1,8 +1,13 @@
-"""Sprints — as lures, not containers (r8).
+"""Sprints — lures that aim at stories (r8).
 
-A sprint is NOT a box that HOLDS stories (substance). It is a **version-projection**
-(kind='version') that **lures-toward / plans** a set of stories — a cut of the play
-we're aiming at. The stories aren't *in* it; it *aims at* them.
+A sprint **is a version-projection** (a cut of the play we're aiming at) that
+**lures-toward / plans** a set of stories: it *aims at* them. Concretely — the
+positive picture first, for the newcomer — a sprint is a node the stories point
+*toward*, and dragging a story onto it is re-aiming, a real re-plan.
+
+(The negation, for the substance-thinker who expects a container: a sprint is NOT
+a box that HOLDS stories. The stories aren't *in* it. No `is`, no substance —
+aiming-at, not containing.)
 
 Sprints live in a **society** (Whitehead): each sprint `prehends` its predecessor,
 inheriting from it. The consequence: when a sprint changes, every sprint that
@@ -21,6 +26,11 @@ from __future__ import annotations
 import psycopg
 
 from . import remainders as remainder_engine
+
+#MISS: This has a lot of this is this not this. 
+#MISS: Sprint changes shoudl generate a new sprint which -- then generates a new everything that prehends it.
+#I think this might want to work like a "version conflict"? When it updates say "all of these have updated, please sign off on this new sprint 
+#Plan" -- with as much auto commit as possible and questions / points to resolve promoted to user.
 
 
 def create(conn: psycopg.Connection, slug: str, content: str,
