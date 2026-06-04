@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../.test-build",
+    "sourceMap": false
+  },
+  "include": ["src/field-filter.ts", "src/ontology.ts", "src/field-filter.test.ts"],
+  "exclude": []
+}

@@ -22,7 +22,7 @@ const PHASE_ORDER = { volatile: 0, fluid: 1, salt: 2, locked: 3 };
 let STATE = { props: {}, rerack: null, remainders: [] };
 
 let LENS = { mode: "all", sprint: null };   // all | sprint | current-assigned
-let FIELD_FILTER = { showPast: false };      // field: hide shipped/perished (salt) by default for a birds-eye; toggle to reveal history
+let FIELD_FILTER = { showPast: false, structureOnly: false };  // field: two filter axes. showPast=hide shipped/perished (salt) for a live birds-eye. structureOnly=collapse the volatile haze to the live SKELETON (sprints/versions/lures/grounded work). Both toggle; nothing is deleted — the detail is one click away. Predicate logic lives in web/src/field-filter.ts (window.PenelopeFieldFilter); this default is the monolith's to own.
 
 async function load() {
   const [props, rerack, remainders, prehensions, sprintData, remAll] = await Promise.all([
@@ -787,13 +787,21 @@ function renderField() {
     }
   });
   const dropSprint = p => p.kind === "sprint" && p.phase === "salt" && !sprintPlansLive.has(p.slug);
-  // FIELD FILTER (rem-graph-view-is-fine-ok: filters to cut the tall ribbon down for a
-  // newcomer birds-eye). Default hides shipped/perished (salt) work-nodes — most of the
-  // 5000px height is past salt — leaving the LIVE field. Lures (∞ mass) always stay; the
-  // past is one toggle away, never deleted. (FIELD_FILTER.showPast flips it.)
+  // FIELD FILTER (rem-graph-view-is-fine-ok). The filter DECISION is strangled out into
+  // web/src/field-filter.ts as typed predicate logic (window.PenelopeFieldFilter): two
+  // orthogonal axes reasoning over the inertia/actuality of each node —
+  //   · showPast      — hide shipped/perished (salt) work-nodes for a live birds-eye.
+  //   · structureOnly — collapse the volatile haze to the live SKELETON (sprints/
+  //                     versions/lures/grounded work), the detail one toggle back.
+  // Lures (∞ mass) always stay. The seam is called per node with {phase,kind,fuzz};
+  // if it isn't wired (old path), we fall back to the inline past-salt predicate so the
+  // field still renders — the structure axis is simply unavailable until the seam loads.
   const isPastSalt = p => p.phase === "salt" && !isLure(p)
     && (p.kind === "user-story" || p.kind === "version" || p.kind === "proposition" || p.kind === "artifact");
-  const filtered = p => FIELD_FILTER.showPast || !isPastSalt(p);
+  const FF = window.PenelopeFieldFilter;
+  const filtered = p => FF
+    ? FF.survives({ phase: p.phase, kind: p.kind, fuzz: fuzzOf(p) }, FIELD_FILTER)
+    : (FIELD_FILTER.showPast || !isPastSalt(p));   // graceful fallback if the seam is absent
 
   const nodes = Object.values(STATE.props).filter(p => !dropSprint(p) && filtered(p)).map(p => ({
     slug: p.slug, content: p.content, phase: p.phase, kind: p.kind,
@@ -852,6 +860,25 @@ function renderField() {
   fc.title = FIELD_FILTER.showPast
     ? "click to hide perished/shipped (salt) nodes for a live birds-eye"
     : "click to reveal the shipped/perished past (the full history)";
+
+  // STRUCTURE-ONLY toggle (the new axis): collapse the volatile haze to the live
+  // skeleton. Only meaningful through the typed seam (window.PenelopeFieldFilter),
+  // which owns the actuality predicate — so the button only appears when wired. Sits
+  // beside the showPast toggle; the detail is one click away, never deleted.
+  if (FF) {
+    let sc = document.getElementById("field-structure");
+    if (!sc) {
+      sc = document.createElement("button");
+      sc.id = "field-structure";
+      sc.onclick = () => { FIELD_FILTER.structureOnly = !FIELD_FILTER.structureOnly; renderField(); };
+      document.body.appendChild(sc);
+    }
+    sc.className = "field-filter field-structure" + (FIELD_FILTER.structureOnly ? " showing-structure" : "");
+    sc.textContent = FIELD_FILTER.structureOnly ? "✦ skeleton only" : "◌ show full haze";
+    sc.title = FIELD_FILTER.structureOnly
+      ? "click to reveal the volatile haze (raw remainders + unpromoted stories) — the full field"
+      : "click to collapse the volatile haze to the live skeleton (sprints/versions/lures/grounded work)";
+  }
 
   EDGE.defs(svg);
   const g = svg.append("g");
