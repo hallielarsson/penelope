@@ -1199,14 +1199,16 @@ async function renderFocus(slug) {
   //     feature it still needs) floats UP;
   //   · an ORIGIN it came from (a remainder it was born from — an observation, the
   //     past) sinks DOWN, alongside the commit-events.
-  const isOrigin = n => n.kind === "remainder";
+  // role is now read from WHICH WALK returned the node, not guessed from kind (the old
+  // isOrigin-by-kind always read "origin" because every ground was a remainder, so the
+  // lure half never populated — rem-garmonbozia-root-cause). The backend now walks both
+  // directions: data.lures = occasions prehending the center (UP), data.grounds = what
+  // the center prehends (origins, DOWN), data.events = commit-perishings (DOWN).
   const center = { ...data.center, id: data.center.slug, role: "center", w: 180, h: 52 };
-  const related = data.grounds.map(g => ({
-    ...g, id: g.slug, w: 168, h: 46,
-    role: isOrigin(g) ? "origin" : "lure",
-  }));
+  const lures = (data.lures || []).map(l => ({ ...l, id: l.slug, w: 168, h: 46, role: "lure" }));
+  const related = (data.grounds || []).map(g => ({ ...g, id: g.slug, w: 168, h: 46, role: "origin" }));
   const events = data.events.map(e => ({ ...e, role: "event", w: 168, h: 50 }));
-  const nodes = [center, ...related, ...events];
+  const nodes = [center, ...lures, ...related, ...events];
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
   // edges via the ONE shared renderer (EDGE.flip) — same rule as the field.
   const links = data.edges.filter(e => byId[e.source] && byId[e.target]).map(e => EDGE.flip(e));
@@ -1215,6 +1217,10 @@ async function renderFocus(slug) {
   const yFor = d => d.role === "lure" ? H * 0.16
     : (d.role === "origin" || d.role === "event") ? H * 0.84
     : H * 0.5;
+  // SEED each node at its band + spread across x, so the sim starts in-band instead of
+  // migrating from (0,0) and stalling before it reaches the target (the collapse-to-top
+  // half of rem-garmonbozia). forceY then only has to refine, not transport.
+  nodes.forEach((d, i) => { d.y = yFor(d); d.x = W / 2 + (i % 2 ? 1 : -1) * (40 + (i % 5) * 30); });
   const sim = d3.forceSimulation(nodes)
     .force("link", d3.forceLink(links).id(d => d.id).distance(130).strength(0.3))
     .force("charge", d3.forceManyBody().strength(-120).distanceMax(240))  // local nudge, not a blast

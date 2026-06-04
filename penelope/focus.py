@@ -153,9 +153,62 @@ def lures_of(conn: psycopg.Connection, slug: str, *, max_hops: int = 6) -> list[
     return found
 
 
+def _up_lures(conn: psycopg.Connection, slug: str, hops: int = 2) -> tuple[list[dict], list[dict]]:
+    """Walk UP toward what LURES `slug` — the occasions that prehend it (sublimes,
+    versions, sprints, other stories reaching toward it). This is the direction the
+    focus view PROMISED but never queried: `_up_grounds` walks `subject = slug` (what
+    the node points AT — its origins), so the up-half of the view was always empty and
+    everything collapsed (rem-garmonbozia-root-cause). Here we walk where `slug` is the
+    OBJECT — who reaches toward it — the same direction lures_of() reads. Returns
+    (nodes, edges); edges are {source, predicate, target} with the lure as source (it
+    casts toward the node). Live only, cycle-safe within the hop bound."""
+    node_slugs: set[str] = set()
+    edges: list[dict] = []
+    frontier = {slug}
+    seen: set[str] = {slug}
+    with conn.cursor() as cur:
+        for _ in range(hops):
+            if not frontier:
+                break
+            cur.execute(
+                "SELECT subject, predicate, object FROM live_prehension WHERE object = ANY(%s)",
+                (list(frontier),),
+            )
+            nxt: set[str] = set()
+            for subj, pred, obj in cur.fetchall():
+                # the lure casts toward the node: edge runs source(lure) → target(node)
+                edges.append({"source": subj, "predicate": pred, "target": obj})
+                if subj not in seen:
+                    seen.add(subj)
+                    node_slugs.add(subj)
+                    nxt.add(subj)
+            frontier = nxt
+        nodes: list[dict] = []
+        if node_slugs:
+            cur.execute(
+                """
+                SELECT p.slug, p.content, p.kind, p.phase,
+                       COALESCE(d.density, 0) AS density
+                  FROM proposition p
+                  LEFT JOIN prehension_density d ON d.slug = p.slug
+                 WHERE p.slug = ANY(%s)
+                """,
+                (list(node_slugs),),
+            )
+            cols = [c.name for c in cur.description]
+            nodes = [dict(zip(cols, r)) for r in cur.fetchall()]
+    return nodes, edges
+
+
 def focus(conn: psycopg.Connection, slug: str, *, up_hops: int = 2) -> dict:
-    """The focused graph around `slug`: itself centered, grounds 2 hops up, actual
-    commit-events down. Raises KeyError if the slug isn't a proposition."""
+    """The focused graph around `slug`: itself centered, the LURES that reach toward it
+    above (what it's for — future), what it prehends + the actual commit-events below
+    (where it came from — past). Raises KeyError if the slug isn't a proposition.
+
+    Walks prehensions in BOTH directions (Hallie, 6/4): up via `object = slug` (who lures
+    it) and down via `subject = slug` (what it gathers) + the perishing record. The view's
+    standing spatial grammar — up=future/lure, down=origin/past — is now honest to its own
+    query; before, only the down-walk ran and the up-half collapsed (rem-garmonbozia-*)."""
     with conn.cursor() as cur:
         cur.execute(
             """
@@ -173,12 +226,19 @@ def focus(conn: psycopg.Connection, slug: str, *, up_hops: int = 2) -> dict:
         cols = [c.name for c in cur.description]
         center = dict(zip(cols, row))
 
-    grounds, up_edges = _up_grounds(conn, slug, hops=up_hops)
-    events, down_edges = _down_events(conn, slug)
+    grounds, ground_edges = _up_grounds(conn, slug, hops=up_hops)   # what it prehends (origins, DOWN)
+    lures, lure_edges = _up_lures(conn, slug, hops=up_hops)         # what lures it (UP)
+    events, down_edges = _down_events(conn, slug)                   # commit-events (DOWN)
+
+    # a node could appear as both a ground and a lure across hops; the lure reading wins
+    # for placement (it reaches toward the center). De-dup grounds against lures by slug.
+    lure_slugs = {n["slug"] for n in lures}
+    grounds = [g for g in grounds if g["slug"] not in lure_slugs]
 
     return {
         "center": center,
-        "grounds": grounds,      # proposition nodes, up to 2 hops up
-        "events": events,        # commit-perishing event-nodes, down
-        "edges": up_edges + down_edges,
+        "lures": lures,          # occasions that prehend the center — float UP (future/ideal)
+        "grounds": grounds,      # what the center prehends — origins, sink DOWN (past)
+        "events": events,        # commit-perishing event-nodes, DOWN
+        "edges": lure_edges + ground_edges + down_edges,
     }
