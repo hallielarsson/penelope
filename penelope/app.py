@@ -107,6 +107,38 @@ def list_prehensions() -> list[dict]:
         return [dict(zip(cols, row)) for row in cur.fetchall()]
 
 
+# ── STRANGLER read-projection (r41 spike, served): the call-site layer over the
+# spike resolvers, reached through a served endpoint. Proves a frontend can render
+# a full board reading modality ONLY at the prehension — the node contributes only
+# its Direction (content); phase/yield/role are computed per observer by
+# spike.board_card(). There is NO stored kind/phase column to read. Read-only,
+# isolated to schema `spike`; if the spike isn't present it returns [] honestly
+# (never a 500), so the live tool is unaffected. This is SUPERSEDES-not-DELETE made
+# physical — the new grammar grows beside the old, both served, no dark period.
+@app.get("/spike/board")
+def spike_board(observer: str | None = None) -> list[dict]:
+    """The read-projection rendered from `observer`'s frame (a line through the
+    graph). Same card reads a different phase to a different observer — because
+    phase is read at the prehension, not stored. Honest empty if the spike schema
+    is absent."""
+    with db.connect() as conn, conn.cursor() as cur:
+        # Guard on EXECUTABILITY, not mere existence: the spike schema may be present
+        # but ungranted to this role (rem-miss-claude-6-4-strangler-2 — created by a
+        # superuser session, the app connects as `penelope`). has_schema_privilege
+        # tests what THIS connection can actually reach, so a missing grant returns
+        # an honest empty board instead of a 500.
+        cur.execute(
+            "SELECT has_schema_privilege(current_user, 'spike', 'USAGE') "
+            "  FROM information_schema.schemata WHERE schema_name = 'spike'"
+        )
+        row = cur.fetchone()
+        if row is None or not row[0]:
+            return []  # spike absent or unreachable from this role — honest empty
+        cur.execute("SELECT * FROM spike.board_card(%s)", (observer,))
+        cols = [c.name for c in cur.description]
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
 @app.get("/inertia/{slug}")
 def get_inertia(slug: str) -> dict:
     """One proposition's inertia as a live read (the gravity it exerts)."""
