@@ -681,7 +681,7 @@ function renderField() {
     && (p.kind === "user-story" || p.kind === "version" || p.kind === "proposition" || p.kind === "artifact");
   const FF = window.PenelopeFieldFilter;
   const filtered = p => FF
-    ? FF.survives({ phase: p.phase, kind: p.kind, fuzz: fuzzOf(p) }, FIELD_FILTER)
+    ? FF.survives({ phase: p.phase, kind: p.kind, fuzz: fuzzOf(p), resolved_into: p.resolved_into ?? null }, FIELD_FILTER)
     : (FIELD_FILTER.showPast || !isPastSalt(p));   // graceful fallback if the seam is absent
 
   const nodes = Object.values(STATE.props).filter(p => !dropSprint(p) && filtered(p)).map(p => ({
