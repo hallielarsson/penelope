@@ -1,0 +1,103 @@
+// Penelope's metaphysics, AS TYPES. (Hallie: "a TS that inherits the penelope
+// metaphysics.") The schema refuses illegal states in SQL; this module refuses
+// them in the compiler. Every later strangle slice imports its vocabulary from
+// here, so the ontology is declared ONCE and inherited, never re-described.
+//
+// PHILOSOPHY.md grounding:
+//   · An OCCASION is a perished actuality, held only as its Direction (content).
+//   · PHASE is inertia — how much an occasion resists re-decision. It is an
+//     ORDER (volatile → fluid → salt → locked), not a set of flat labels, so
+//     "more actual than" is a real, total comparison the compiler understands.
+//   · A SLUG names one occasion. It is not arbitrary text — you cannot hand the
+//     graph a raw string where it asks for an occasion-identity. (Branded.)
+//   · FUZZ/fidelity is how ACTUAL a projection is, read 0..1 (0 = salted/sharp,
+//     1 = volatile/haze). It is a unit, not a loose number.
+//   · KIND is the occasion's sort. The set is closed (the graph knows its kinds).
+//   · There is no `is`. The only relation is PREHENSION.
+
+// ── SLUG: branded occasion-identity ─────────────────────────────────────────
+// A Slug is a string that has been recognized as naming an occasion. The brand
+// is phantom (erased at runtime) — it costs nothing and stops a raw string from
+// standing in for an occasion's name at a call site that means the graph.
+declare const OccasionBrand: unique symbol;
+export type Slug = string & { readonly [OccasionBrand]: "occasion" };
+
+/** Recognize a string as an occasion-identity. The single sanctioned crossing
+ *  from raw text into the branded domain — put API/DOM reads through here. */
+export function asSlug(s: string): Slug {
+  return s as Slug;
+}
+
+// ── SOCIETY: an enduring frame, the thing modality is read THROUGH ──────────
+// A Society is Whitehead's enduring object: a route of occasions sharing a
+// defining characteristic — i.e. an IAP / stakeholder / frame / observer-line.
+// It is the level ABOVE a single occasion. Modality is read-at-prehension
+// THROUGH a society: the same node reads salt to one frame, volatile to another
+// (exactly spike.board_card(observer_line) in SQL). So a Society is not data you
+// mutate; it is a lens you read by. (Hallie: `const user: Society = getSociety("user")`.)
+declare const SocietyBrand: unique symbol;
+export type Society = string & { readonly [SocietyBrand]: "society" };
+
+/** Recognize a named enduring frame (stakeholder / IAP / observer-line). The
+ *  sanctioned crossing from a raw frame-name into the society domain. A null/empty
+ *  name means the unframed/aggregate reading (no particular present). */
+export function getSociety(name: string | null | undefined): Society | null {
+  return name ? (name as Society) : null;
+}
+
+// ── PHASE: the inertia order ────────────────────────────────────────────────
+// Listed weakest→strongest so the array index IS the inertia rank. Adding a
+// phase means adding it here in its rightful place; nothing else needs to know.
+export const PHASES = ["volatile", "fluid", "salt", "locked"] as const;
+export type Phase = (typeof PHASES)[number];
+
+/** Inertia rank: how strongly the occasion resists re-decision. Higher = more
+ *  settled / more actual. Derived from PHASES order, never hand-numbered. */
+export const inertia = (p: Phase): number => PHASES.indexOf(p);
+
+/** The inertia comparison, in the ontology's own words. `a` is more actual than
+ *  `b` when it has settled further along volatile→fluid→salt→locked. */
+export const moreActual = (a: Phase, b: Phase): boolean => inertia(a) > inertia(b);
+
+/** A read off the API may be any string (or null) — narrow it to a Phase, or
+ *  fall back to the least-settled reading. Reads-at-prehension are never trusted
+ *  to already be legal; we make them legal here, loudly defaulting to volatile. */
+export function asPhase(s: string | null | undefined): Phase {
+  return (PHASES as readonly string[]).includes(s ?? "") ? (s as Phase) : "volatile";
+}
+
+// ── KIND: the closed set of occasion-sorts ──────────────────────────────────
+export const KINDS = [
+  "sprint",
+  "version",
+  "user-story",
+  "user-frame",
+  "remainder",
+  "proposition",
+  "projection",
+  "artifact",
+  "sublime",
+  "event-horizon",
+  "dread",
+] as const;
+export type Kind = (typeof KINDS)[number];
+
+export function asKind(s: string | null | undefined): Kind | null {
+  return (KINDS as readonly string[]).includes(s ?? "") ? (s as Kind) : null;
+}
+
+/** A lure has ∞ mass — the green lights every stratum falls toward. They stay
+ *  iconic-crisp (recede in POSITION, not in focus), so geometry/fuzz treat them
+ *  as a kind apart. (renderField: isLure.) */
+export const isLure = (k: Kind | null): boolean =>
+  k === "event-horizon" || k === "sublime";
+
+// ── FUZZ: actuality as a unit, 0=sharp .. 1=haze ────────────────────────────
+declare const FuzzBrand: unique symbol;
+export type Fuzz = number & { readonly [FuzzBrand]: "actuality" };
+
+/** Clamp a raw number into the actuality unit [0,1]. The one way to mint a Fuzz,
+ *  so a Fuzz is always in-range by construction. */
+export function asFuzz(n: number): Fuzz {
+  return Math.max(0, Math.min(1, n)) as Fuzz;
+}
