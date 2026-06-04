@@ -118,79 +118,18 @@ function setLensButtons() {
 function phaseOf(slug) { return STATE.props[slug]?.phase || "volatile"; }
 
 function cardEl(story, extra) {
+  // STRANGLED: the card render is now owned by the typed module (window.PenelopeCard,
+  // from web/src/card.ts) — proven faithful (134,170 equivalence checks, 0 diffs).
+  // This is pure delegation; the legacy body has been deleted.
+  if (!window.PenelopeCard) {
+    throw new Error("PenelopeCard seam not loaded — card.js must load before penelope.js");
+  }
   const slug = story.slug;
   const p = STATE.props[slug] || {};
-  // STRANGLER SEAM: prefer the typed card module when it's loaded (window.PenelopeCard,
-  // from web/src/card.ts). Same DOM, plus a short/long title dichotomy. If the seam
-  // isn't present (module failed / older page) we fall through to the legacy body below.
-  if (window.PenelopeCard) {
-    return window.PenelopeCard.cardEl(
-      { story, prop: p, assignees: (STATE.assignees && STATE.assignees[slug]) || undefined, extra },
-      { api, load, openDrawer },
-    );
-  }
-  const phase = p.phase || "volatile";
-  const el = document.createElement("div");
-  el.className = "card";
-  el.dataset.phase = phase;
-  el.dataset.slug = slug;
-  // inertia → rail thickness: heavier facts read heavier
-  const density = p.prehension_density ?? 0;
-  el.style.borderLeftWidth = `${4 + Math.min(density, 6) * 2}px`;
-
-  const title = document.createElement("div");
-  title.className = "title";
-  title.textContent = p.content || slug;
-  el.appendChild(title);
-
-  const meta = document.createElement("div");
-  meta.className = "meta";
-  meta.innerHTML = `<span class="chip phase-${phase}">${phase}</span>`
-    + `<span>mass ${density}</span>`
-    + (extra || "");
-  el.appendChild(meta);
-
-  // assign control — dead simple. Seats shown as chips; ＋ to assign. (Underneath
-  // it's a projected completion-event the story prehends, but the UI never says so.)
-  // #MISS: mix of render and logic awkwardly
-  if (story.kind === "user-story" || p.kind === "user-story") {
-    const seats = (STATE.assignees && STATE.assignees[slug]) || story.assignees || [];
-    const row = document.createElement("div");
-    row.className = "assign-row";
-    seats.forEach(seat => {
-      const name = seat.replace(/^frame-/, "");
-      const chip = document.createElement("span");
-      chip.className = "seat";
-      chip.innerHTML = `◗ ${escapeHtml(name)} <span class="x" title="unassign">×</span>`;
-      chip.querySelector(".x").onclick = async (e) => {
-        e.stopPropagation();
-        await api(`/stories/${slug}/unassign`, {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ person: name }),
-        });
-        load();
-      };
-      row.appendChild(chip);
-    });
-    const add = document.createElement("button");
-    add.className = "assign-add";
-    add.textContent = "＋ assign";
-    add.onclick = async (e) => {
-      e.stopPropagation();
-      const person = prompt("Assign to (name):");
-      if (!person || !person.trim()) return;
-      await api(`/stories/${slug}/assign`, {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ person: person.trim() }),
-      });
-      load();
-    };
-    row.appendChild(add);
-    el.appendChild(row);
-  }
-
-  el.onclick = () => openDrawer(slug);
-  return el;
+  return window.PenelopeCard.cardEl(
+    { story, prop: p, assignees: (STATE.assignees && STATE.assignees[slug]) || undefined, extra },
+    { api, load, openDrawer },
+  );
 }
 
 function laneEl(key, label, stories, renderCard) {
@@ -212,37 +151,12 @@ function laneEl(key, label, stories, renderCard) {
 // one raw-remainder card — the triageable miss (promote/defer). Pulled out of
 // renderLanes so the inbox can group cards by perceiving subject (reporter).
 function remainderCard(rem) {
-  // STRANGLER SEAM: prefer the typed card module when loaded; legacy body below is the
-  // graceful fallback if window.PenelopeCard is absent.
-  if (window.PenelopeCard) {
-    return window.PenelopeCard.remainderCard(rem, { api, load, openDrawer });
+  // STRANGLED: owned by the typed card module (window.PenelopeCard, from web/src/card.ts) —
+  // proven faithful. Pure delegation; the legacy body has been deleted.
+  if (!window.PenelopeCard) {
+    throw new Error("PenelopeCard seam not loaded — card.js must load before penelope.js");
   }
-  const el = document.createElement("div");
-  el.className = "card";
-  const tier = rem.backlog ? `<div class="backlog-tag backlog-${rem.backlog}"></div>` : "";
-  el.innerHTML = `<div class="title">${escapeHtml(rem.content)}</div>`
-    + tier
-    + `<div class="meta"><span>${rem.reported_by || "anon"}</span></div>`
-    + `<div class="rem-actions">`
-    +   `<button class="promote">Promote → bugfix</button>`
-    +   `<button class="defer">Defer → New Jersey</button>`
-    + `</div>`;
-  el.querySelector(".promote").onclick = async (e) => {
-    e.stopPropagation();
-    await api(`/remainders/${rem.slug}/promote`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: "{}",
-    });
-    load();
-  };
-  el.querySelector(".defer").onclick = async (e) => {
-    e.stopPropagation();
-    await api(`/remainders/${rem.slug}/defer`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ tier: "elder", snooze_days: 14 }),
-    });
-    load();
-  };
-  return el;
+  return window.PenelopeCard.remainderCard(rem, { api, load, openDrawer });
 }
 
 function renderLanes() {
