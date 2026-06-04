@@ -6,6 +6,11 @@
 // except (later) one line that prefers this when present.
 
 import { TraversalView } from "./traversal.js";
+// Importing the field-filter module mounts window.PenelopeFieldFilter (its own seam):
+// the monolith's renderField reads its filter decision across that seam, and falls
+// back to its inline predicate when absent. Side-effect import — no symbols needed
+// here, the mount happens on load (guarded by typeof window).
+import "./field-filter.js";
 
 interface TraversalGlobal {
   open(slug: string): void;
