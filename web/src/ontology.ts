@@ -95,6 +95,27 @@ export interface EnduringSociety<T> {
   read(through?: Society | null): T;
   prehend(fn: Prehend<T>, why?: Provocation): T;
   onConcrescence(listener: ConcrescenceListener<T>): () => void;
+  /** The read turned INWARD: not the satisfaction (final value) but the
+   *  constitution — the ordered feelings that concresced into it, each carrying
+   *  the society/frame it was felt THROUGH. "How an actual entity becomes
+   *  constitutes what it is" (Whitehead's principle of process). Optionally read
+   *  the stack through a frame (only the prehensions that society can see).
+   *  (Hallie: `user.readPrehensionStack(context?).map(a => a.context.name)` —
+   *  enumerate whose readings are folded into who the user now is.) */
+  readPrehensionStack(through?: Society | null): ReadonlyArray<FeltPrehension<T>>;
+}
+
+/** One feeling in an occasion's constitution: a datum prehended THROUGH a frame.
+ *  `context.name` answers "whose reading is this?" — so a stack enumerates the
+ *  societies that contributed feelings (the aggregate frame, made enumerable —
+ *  the stakeholder-frame hit/miss substrate). `intensity`/`phase` are how strongly
+ *  and how settled the feeling is; `positive` marks a positive vs negative
+ *  prehension (felt-in vs felt-out — Whitehead's two ways of taking account). */
+export interface FeltPrehension<T = unknown> {
+  readonly datum: T;
+  readonly context: { readonly name: Society };
+  readonly phase: Phase;
+  readonly positive: boolean;
 }
 
 // ── PHASE: the inertia order ────────────────────────────────────────────────
