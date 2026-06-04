@@ -35,6 +35,12 @@ export interface RemainderRow {
   readonly backlog?: string | null;
   readonly phase?: string | null;
   readonly resolved_into?: string | null;
+  /** `confirmed_by` (read live from hit.confirms, never stored): the slug of the most
+   *  recent HIT that confirms this miss landed. A non-null value on an OPEN miss means
+   *  "confirmed by a hit — READY TO REST", NOT resolved. The miss stays open until a
+   *  HUMAN declares what it became (rem-panel-newcomer-hallie-substance-process-2): a
+   *  read is not a write, and the machine never rests a human's grief for her. */
+  readonly confirmed_by?: string | null;
 }
 
 /** A remainder recognized into the ontology: its identity is a Slug, the reporter a
