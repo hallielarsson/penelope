@@ -6,6 +6,15 @@
 // except (later) one line that prefers this when present.
 
 import { TraversalView } from "./traversal.js";
+import {
+  renderCard,
+  renderRemainderCard,
+  cardModel,
+  remainderModel,
+  type CardInput,
+  type RemainderInput,
+  type CardDeps,
+} from "./card.js";
 
 interface TraversalGlobal {
   open(slug: string): void;
@@ -16,20 +25,47 @@ interface TraversalGlobal {
   slugs(): string[];
 }
 
+/** The card seam: the monolith hands in its data + its impure deps (api/load/
+ *  openDrawer) and gets back a typed-model-rendered element. If this global is
+ *  absent the monolith falls back to its own cardEl/remainderCard — no dark period.
+ *  `model`/`remainderModel` expose the PURE model for read-only consumers (a
+ *  non-visual agent, or a test) without touching the DOM. */
+interface CardGlobal {
+  /** Render a story/aim card from rerack/board data + STATE reads, wiring deps. */
+  cardEl(input: CardInput, deps: CardDeps): HTMLDivElement;
+  /** Render a raw-miss triage card (promote/defer), wiring deps. */
+  remainderCard(rem: RemainderInput, deps: CardDeps): HTMLDivElement;
+  /** The pure card model (classes/text/short-long), no DOM. */
+  model(input: CardInput): ReturnType<typeof cardModel>;
+  /** The pure remainder model (innerHTML/short-long), no DOM. */
+  remainderModel(rem: RemainderInput): ReturnType<typeof remainderModel>;
+}
+
 declare global {
   interface Window {
     PenelopeTraversal?: TraversalGlobal;
+    PenelopeCard?: CardGlobal;
   }
 }
 
 function mount(): void {
+  // The card seam binds UNCONDITIONALLY — it owns no container, so it must be
+  // available even on pages without the traversal modal (and before the early
+  // return below). The monolith prefers it when present, else uses its own cardEl.
+  window.PenelopeCard = {
+    cardEl: (input, deps) => renderCard(input, deps),
+    remainderCard: (rem, deps) => renderRemainderCard(rem, deps),
+    model: (input) => cardModel(input),
+    remainderModel: (rem) => remainderModel(rem),
+  };
+
   const modal = document.getElementById("tv-modal");
   const svg = document.getElementById("tv-svg") as SVGSVGElement | null;
   const backBtn = document.getElementById("tv-back");
   const originBtn = document.getElementById("tv-origin");
   const closeBtn = document.getElementById("tv-close");
   const crumb = document.getElementById("tv-crumb");
-  if (!modal || !svg) return; // host page didn't include the strangler container
+  if (!modal || !svg) return; // host page didn't include the traversal container
 
   const view = new TraversalView(svg, (depth, current) => {
     if (crumb) {
