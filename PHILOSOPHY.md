@@ -43,6 +43,18 @@ than the discussion of its frames.
 Frame: A frame of reference -- an event, datum, or proposition describing one, that considers an Actual Event as
 having positionality through it's feeling and being felt by other prehensions. 
 
+Work / Yield (bridge to [Hallie's boss]'s vocabulary, from the 6/3 review — an ND designer on the
+other team was intrigued, and the framing turned out to rhyme with what the boss has independently been
+building): "Work" / "Yield" = *what moves the needle*. This maps onto our **Actual Event -> Datum**: a
+perished commit-event that becomes objectively-immortal data. It is NOT a new axis — yield is already
+in the model, computed, never named: a **Hit** is realized +yield (the needle moved, confirmed), a
+**Remainder/Miss** is -yield (perished but the needle went wrong or didn't move), **grief-cost** is the
+blast radius of a *false* yield (work we thought moved the needle but didn't), and **inertia /
+prehension-density** is accrued downstream yield (how much leans on this). We keep yield COMPUTED, never
+a stored column — naming it as a thing would be the substance-smell (§1). The bridge is a translation
+for the two teams to talk, not a fourth attribute. ("Does it move the needle?" = "what is the realized
+yield of this datum across the prehension graph?")
+
 *Derived in conversation, Hallie ↔ Claude (Opus 4.8), 2026-06-01. This document
 is not notes toward a spec. It **is** the spec: Penelope's data model is a direct
 transcription of the ontology below. Where the two ever disagree, the ontology
