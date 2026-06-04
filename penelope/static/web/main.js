@@ -10,7 +10,17 @@ import { TraversalView } from "./traversal.js";
 // back to its inline predicate when absent. Side-effect import — no symbols needed
 // here, the mount happens on load (guarded by typeof window).
 import "./field-filter.js";
+import { renderCard, renderRemainderCard, cardModel, remainderModel, } from "./card.js";
 function mount() {
+    // The card seam binds UNCONDITIONALLY — it owns no container, so it must be
+    // available even on pages without the traversal modal (and before the early
+    // return below). The monolith prefers it when present, else uses its own cardEl.
+    window.PenelopeCard = {
+        cardEl: (input, deps) => renderCard(input, deps),
+        remainderCard: (rem, deps) => renderRemainderCard(rem, deps),
+        model: (input) => cardModel(input),
+        remainderModel: (rem) => remainderModel(rem),
+    };
     const modal = document.getElementById("tv-modal");
     const svg = document.getElementById("tv-svg");
     const backBtn = document.getElementById("tv-back");
@@ -18,7 +28,7 @@ function mount() {
     const closeBtn = document.getElementById("tv-close");
     const crumb = document.getElementById("tv-crumb");
     if (!modal || !svg)
-        return; // host page didn't include the strangler container
+        return; // host page didn't include the traversal container
     const view = new TraversalView(svg, (depth, current) => {
         if (crumb) {
             crumb.textContent = depth <= 0 ? "" : depth === 1 ? "1 back" : `${depth} back`;

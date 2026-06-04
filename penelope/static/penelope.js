@@ -120,6 +120,15 @@ function phaseOf(slug) { return STATE.props[slug]?.phase || "volatile"; }
 function cardEl(story, extra) {
   const slug = story.slug;
   const p = STATE.props[slug] || {};
+  // STRANGLER SEAM: prefer the typed card module when it's loaded (window.PenelopeCard,
+  // from web/src/card.ts). Same DOM, plus a short/long title dichotomy. If the seam
+  // isn't present (module failed / older page) we fall through to the legacy body below.
+  if (window.PenelopeCard) {
+    return window.PenelopeCard.cardEl(
+      { story, prop: p, assignees: (STATE.assignees && STATE.assignees[slug]) || undefined, extra },
+      { api, load, openDrawer },
+    );
+  }
   const phase = p.phase || "volatile";
   const el = document.createElement("div");
   el.className = "card";
@@ -203,6 +212,11 @@ function laneEl(key, label, stories, renderCard) {
 // one raw-remainder card — the triageable miss (promote/defer). Pulled out of
 // renderLanes so the inbox can group cards by perceiving subject (reporter).
 function remainderCard(rem) {
+  // STRANGLER SEAM: prefer the typed card module when loaded; legacy body below is the
+  // graceful fallback if window.PenelopeCard is absent.
+  if (window.PenelopeCard) {
+    return window.PenelopeCard.remainderCard(rem, { api, load, openDrawer });
+  }
   const el = document.createElement("div");
   el.className = "card";
   const tier = rem.backlog ? `<div class="backlog-tag backlog-${rem.backlog}"></div>` : "";
@@ -233,6 +247,12 @@ function remainderCard(rem) {
 
 function renderLanes() {
   const board = document.getElementById("board");
+  // strangler seam: hand off to the typed grief-inbox module (web/src/grief-inbox.ts)
+  // when present; the body below is the faithful fallback if it isn't loaded.
+  if (window.PenelopeGriefInbox) {
+    window.PenelopeGriefInbox.render(board, STATE, composer, remainderCard);
+    return;
+  }
   board.innerHTML = "";
 
   // THE GRIEF INBOX (rem-by-state-view, judged via stakeholder panel → option a). The old
