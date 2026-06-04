@@ -918,65 +918,6 @@ function renderField() {
   });
 }
 
-// DEPENDENCY-GRAPH layout — a layered DAG (Hallie: "think: dependency graph").
-// Rank each node by DEPENDENCY DEPTH (longest path along prehension: what you lure
-// toward is shallow/up, what you're built from is deep/down), lay ranks as rows that
-// FIT THE WIDTH (wrapping within a rank if a row overflows), scroll vertically.
-// Deterministic one-shot — position means the dependency axis (= future↔past).
-function dependencyLayout(nodes, prehensions, byslug, W) {
-  // outgoing prehension targets per node (what it depends on / leans toward)
-  const out = {};
-  nodes.forEach(n => { out[n.slug] = []; });
-  prehensions.forEach(e => {
-    if (byslug[e.subject] && byslug[e.object]) out[e.subject].push(e.object);
-  });
-  // longest dependency path = rank (memoized, cycle-safe)
-  const rankOf = {}, visiting = new Set();
-  function rank(slug) {
-    if (rankOf[slug] != null) return rankOf[slug];
-    if (visiting.has(slug)) return 0;
-    visiting.add(slug);
-    const deps = out[slug] || [];
-    const r = deps.length ? 1 + Math.max(...deps.map(rank)) : 0;
-    visiting.delete(slug);
-    return (rankOf[slug] = r);
-  }
-  nodes.forEach(n => rank(n.slug));
-  const maxRank = Math.max(...nodes.map(n => rankOf[n.slug]));
-  // group into bands; deeper deps go DOWN (invert so rank 0 = top). The CASCADE OF
-  // LURES (Hallie): the one Event Horizon at the very top (band 0), then the sublimes
-  // it lures (band 1, the mid-level green lights), then everything else by dependency
-  // rank below. Horizon lures sublimes lure finite projections.
-  const bands = {};
-  nodes.forEach(n => {
-    let r;
-    if (n.kind === "event-horizon") r = 0;          // the one bound, top
-    else if (n.kind === "sublime") r = 1;           // mid-level green lights
-    else r = maxRank - rankOf[n.slug] + 2;          // projections below, by dep depth
-    (bands[r] ??= []).push(n);
-  });
-  const ranks = Object.keys(bands).map(Number).sort((a, b) => a - b);
-  const gapX = 24, gapY = 34, pad = 24;
-  let y = 50;
-  ranks.forEach(r => {
-    const row = bands[r];
-    // wrap this rank into sub-rows that fit W
-    let lineW = pad, lines = [[]];
-    row.forEach(n => {
-      if (lineW + n.w + gapX > W - pad && lines[lines.length - 1].length) { lines.push([]); lineW = pad; }
-      lines[lines.length - 1].push(n); lineW += n.w + gapX;
-    });
-    lines.forEach(line => {
-      const total = line.reduce((s, n) => s + n.w + gapX, 0) - gapX;
-      let x = Math.max(pad, (W - total) / 2);
-      const rowH = Math.max(...line.map(n => n.h));
-      line.forEach(n => { n.x = x + n.w / 2; n.y = y + rowH / 2; x += n.w + gapX; });
-      y += rowH + gapY;
-    });
-    y += 18;  // a little extra between ranks
-  });
-}
-
 // ── SPRINT-STRATIFIED layout (r30) — the gravity field organized by the sprint
 // society in time + lure-cascade depth. Replaces the dependency rank with:
 //   horizon (top) → sublimes → [latest sprint stratum] … [earliest stratum] → hamartia.
