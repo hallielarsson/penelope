@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import pathlib
 import subprocess
+import sys
 from datetime import datetime, timezone
 
 from . import db
@@ -35,9 +36,22 @@ def _dsn_parts() -> dict[str, str]:
 
 
 def snapshot(reason: str, *, now: datetime | None = None) -> str | None:
-    """pg_dump the graph to db/backups/penelope-<reason>-<ts>.sql. Returns the path,
-    or None if pg_dump is unavailable / failed (never raises). `reason` is slugified
-    into the filename so a snapshot says why it was taken."""
+    """pg_dump the PLAN (the `public` schema) to db/backups/penelope-<reason>-<ts>.sql.
+    Returns the path, or None if pg_dump is unavailable / failed (never raises). `reason`
+    is slugified into the filename so a snapshot says why it was taken.
+
+    Scoped to `--schema=public` ON PURPOSE (rem-snapshot-dumped-whole-db-broke-on-spike):
+    a sprint-bound backup is a perishing-record of the PLAN's commit-point. Any isolated
+    experimental schema (e.g. `spike`, the strangler muslin, owned by another role) is a
+    DIFFERENT society — not the plan, and disposable via DROP SCHEMA. A whole-DB dump as
+    the app role reached into spike's sequences and got `permission denied`, aborting the
+    ENTIRE dump and silently returning None — so every sprint bound since the spike was
+    created backed up NOTHING while looking installed. Dump the plan; let the spike perish
+    on its own.
+
+    Best-effort but NOT silent: a failed dump logs pg_dump's stderr to a sibling .err file
+    AND to stderr, so a dead backup can't masquerade as a live one (it still never blocks
+    the sprint op)."""
     try:
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
         stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%d-%H%M%S")
@@ -47,12 +61,23 @@ def snapshot(reason: str, *, now: datetime | None = None) -> str | None:
         env = {**os.environ, "PGPASSWORD": p["password"]}
         with out.open("w") as fh:
             r = subprocess.run(
-                ["pg_dump", "-h", p["host"], "-p", p["port"], "-U", p["user"], p["dbname"]],
+                # --schema=public: back up the PLAN only, never another society's schema.
+                ["pg_dump", "-h", p["host"], "-p", p["port"], "-U", p["user"],
+                 "--schema=public", p["dbname"]],
                 stdout=fh, stderr=subprocess.PIPE, env=env, timeout=60,
             )
         if r.returncode != 0:
             out.unlink(missing_ok=True)
+            # surface the failure — a swallowed-silent backup is the trap we just hit.
+            err = (r.stderr or b"").decode("utf-8", "replace").strip()
+            msg = f"[snapshot] pg_dump FAILED (reason={reason!r}, rc={r.returncode}): {err}"
+            print(msg, file=sys.stderr)
+            try:
+                (BACKUP_DIR / f"penelope-{safe}-{stamp}.FAILED.log").write_text(msg + "\n")
+            except Exception:
+                pass
             return None
         return str(out)
-    except Exception:
+    except Exception as e:
+        print(f"[snapshot] error (reason={reason!r}): {e}", file=sys.stderr)
         return None
