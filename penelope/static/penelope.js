@@ -233,6 +233,12 @@ function remainderCard(rem) {
 
 function renderLanes() {
   const board = document.getElementById("board");
+  // strangler seam: hand off to the typed grief-inbox module (web/src/grief-inbox.ts)
+  // when present; the body below is the faithful fallback if it isn't loaded.
+  if (window.PenelopeGriefInbox) {
+    window.PenelopeGriefInbox.render(board, STATE, composer, remainderCard);
+    return;
+  }
   board.innerHTML = "";
 
   // THE GRIEF INBOX (rem-by-state-view, judged via stakeholder panel → option a). The old
