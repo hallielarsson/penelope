@@ -134,7 +134,7 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=49"></script>
+  <script src="/static/penelope.js?v=50"></script>
   <!-- TS strangler entry (compiled ES module). Loads beside the monolith; if its
        container is absent it no-ops, so the old path is never broken. -->
   <script type="module" src="/static/web/main.js?v=1"></script>
@@ -142,5 +142,13 @@
        Self-mounts window.PenelopeGriefInbox; renderLanes() prefers it, falls back to
        its own body if absent — so the old by-state view never breaks. -->
   <script type="module" src="/static/web/grief-inbox.js?v=1"></script>
+  <!-- Card strangler slice (web/src/card.ts → static/web/card.js). Self-mounts
+       window.PenelopeCard; cardEl()/remainderCard() prefer it, fall back to their own
+       bodies if absent. Carries the short/long description model. -->
+  <script type="module" src="/static/web/card.js?v=1"></script>
+  <!-- Field-filter strangler slice (web/src/field-filter.ts → static/web/field-filter.js).
+       Self-mounts window.PenelopeFieldFilter; renderField() prefers its typed predicate
+       (showPast + structureOnly axes), falls back to inline isPastSalt if absent. -->
+  <script type="module" src="/static/web/field-filter.js?v=1"></script>
 </body>
 </html>
