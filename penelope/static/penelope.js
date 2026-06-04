@@ -603,6 +603,7 @@ function aimCard(c) {
     + `<div class="state-row">${stateBadges}</div>`
     + `<div class="row-btns">`
     +   `<button class="assignb">＋ assign</button>`
+    +   `<button class="moveb" title="move this story into a sprint (a click, not a drag — keyboard-ok, always works)">↪ move ▾</button>`
     +   `<button class="banish" title="send to New Jersey — out of sight until it resurfaces">🌙 New Jersey</button>`
     + `</div>`;
 
@@ -641,8 +642,64 @@ function aimCard(c) {
     await api(`/stories/${c.slug}/banish`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
     load();
   };
+
+  // MOVE MENU (rem-i-cant-move-things-between, rem-drag-to-re-aim-is): a non-drag,
+  // click/keyboard way to move a story INTO a sprint. Drag stays for the mouse; this
+  // is the robust, headlessly-verifiable, accessible complement — moving a story to a
+  // sprint IS a re-prehension (sprint --plans--> story), named explicitly here.
+  el.querySelector(".moveb").onclick = (e) => {
+    e.stopPropagation();
+    openMoveMenu(el, c.slug);
+  };
+
   el.onclick = () => openDrawer(c.slug);
   return el;
+}
+
+// the sprints currently planning a story (context for the move — so it's not a blind
+// re-aim). Read from the live prehensions: sprint --plans--> story.
+function sprintsPlanning(slug) {
+  return (STATE.prehensions || [])
+    .filter(e => e.predicate === "plans" && e.object === slug)
+    .map(e => e.subject);
+}
+
+// a small, keyboard-operable menu of sprints; picking one POSTs /sprints/{t}/plan.
+function openMoveMenu(cardEl, slug) {
+  document.querySelectorAll(".move-menu").forEach(m => m.remove());   // one at a time
+  const planning = new Set(sprintsPlanning(slug));
+  const sprints = (STATE.sprints || []).filter(s => s.kind === "sprint" || s.kind === "version" || s.is_current || true);
+  const menu = document.createElement("div");
+  menu.className = "move-menu";
+  menu.setAttribute("role", "menu");
+  menu.innerHTML = `<div class="mm-head">Move “${escapeHtml((slug || "").slice(0, 28))}” into a sprint</div>`;
+  (STATE.sprints || []).forEach(s => {
+    const here = planning.has(s.slug);
+    const item = document.createElement("button");
+    item.className = "mm-item" + (here ? " mm-here" : "");
+    item.setAttribute("role", "menuitem");
+    item.dataset.target = s.slug;
+    item.innerHTML = `${here ? "✓ " : ""}${escapeHtml(s.content || s.slug)}`
+      + (s.is_current ? ` <span class="mm-cur">current</span>` : "");
+    item.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (here) { menu.remove(); return; }                  // already planned here — no-op
+      await api(`/sprints/${s.slug}/plan`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ story_slug: slug }),
+      });
+      menu.remove();
+      load();
+    };
+    menu.appendChild(item);
+  });
+  // position near the card; dismiss on outside-click or Escape
+  cardEl.appendChild(menu);
+  const onAway = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("mousedown", onAway); } };
+  setTimeout(() => document.addEventListener("mousedown", onAway), 0);
+  menu.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { menu.remove(); } });
+  const first = menu.querySelector(".mm-item");
+  if (first) first.focus();
 }
 
 // ── gravity field (d3-force) — nodes are Trello-card / UML boxes, prehensions
