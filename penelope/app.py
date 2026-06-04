@@ -68,15 +68,24 @@ def health() -> dict:
 def list_propositions() -> list[dict]:
     """Every proposition held in the graph, with its live prehension density —
     the mass that curves the planning space (PHILOSOPHY.md §1.3). Phase is read
-    live; there is no stored 'status' to go stale (§7, the anti-lie guarantee)."""
+    live; there is no stored 'status' to go stale (§7, the anti-lie guarantee).
+
+    A remainder (miss) is rested not by a stamped flag but because an aim DIVIDED
+    INTO it — a fact we READ from the `remainder` table (`resolved_into` points at
+    the story/bugfix that resolved it). We LEFT JOIN that record live so the field
+    can tell a rested miss from an open one WITHOUT any stored 'salt' status. This
+    extends the same anti-lie guarantee (§5/§7): project from the record, never
+    cache derived state. NULL `resolved_into` ⇒ the miss is still open."""
     with db.connect() as conn, conn.cursor() as cur:
         cur.execute(
             """
             SELECT p.slug, p.content, p.kind, p.phase, p.confidence,
                    COALESCE(d.density, 0) AS prehension_density,
-                   p.locked_by, p.locked_why
+                   p.locked_by, p.locked_why,
+                   r.resolved_into, r.resolved_at
               FROM proposition p
               LEFT JOIN prehension_density d ON d.slug = p.slug
+              LEFT JOIN remainder r ON r.slug = p.slug
              ORDER BY prehension_density DESC, p.slug
             """
         )
