@@ -297,7 +297,15 @@ body.field-mode #field { margin-top: 0; }
 /* SVG sized by JS to a virtual canvas larger than the viewport; the page scrolls to
    the full graph instead of crushing it into a box (Hallie's layout remainders). */
 #field { min-width: 100%; }   /* display handled by the per-mode block above */
-#field .edge-label { pointer-events: none; font-style: italic; }
+/* EDGE LABELS on the FIELD (rem-the-gravity-field-labels-overlap): at field scale the
+   188-node birds-eye, 12+ identical "builds on" labels at 9px collide with each other and
+   the card text — redundant clutter (the ARROW already carries the relation). Panel
+   convergence (newcomer/Hallie/substance/process all agreed): suppress on the field, keep
+   the capability, surface the predicate ON DEMAND when you hover an edge. The focus/
+   traversal modal (#focus-svg) keeps its labels — there you ARE reading one node's modes.
+   Pure CSS: the label stays in the DOM (still DOM-queryable for an agent), just hidden. */
+#field .edge-label { pointer-events: none; font-style: italic; opacity: 0; transition: opacity .12s; }
+#field .link:hover .edge-label { opacity: 1; }
 body.field-mode { overflow: auto; }
 
 /* Sublime conceptions = GREEN STARS (the receding green light / The Star tarot) */
