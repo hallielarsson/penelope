@@ -36,7 +36,11 @@ async function load() {
   STATE.props = Object.fromEntries(props.map(p => [p.slug, p]));
 
   STATE.rerack = rerack;
-  STATE.remainders = remainders;
+  // Feed the FULL remainder list (open + resolved) when we have it, so the Grief Inbox can
+  // render the rested-miss lineage ("became X") — a resolved miss reads as metabolized, not
+  // erased. partitionByRest splits open vs rested at render. Falls back to open-only if the
+  // include_resolved fetch wasn't available. Pure read of resolved_into — no stored state.
+  STATE.remainders = remAll || remainders;
   // how many misses have ALREADY been metabolized (resolved into a fix) — so the grief
   // inbox can show work DONE, not just the open backlog. Pure read, no backend change.
   STATE.remainderStats = remAll
