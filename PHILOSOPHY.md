@@ -402,17 +402,35 @@ declare the lure ("this is the point") and lock ("don't relitigate this"); the
 AI does the prehension-metabolism that requires thinking in flux. **The grammar
 barrier is exactly the seam the human↔AI division of labor is cut along.**
 
-**The "no `is`" rule is an escape from a grammar, not just a metaphysics.** PIE
-(Indo-European) languages are substance-biased to the bone: subject–predicate
-structure, the free copula "to be," nouns that persist and *take* properties —
-Aristotle's metaphysics falling out of Greek grammar. Process-shaped planning
-novelty tends to arrive in European thought *from outside the PIE frame* (from
-languages that grammaticalize aspect/flux/relation over thing). Whitehead strained
-against English to say any of this and kept apologizing that the language fought
-him. **A tool that bans `is` is trying to plan in a non-PIE grammar** — making
-substance-thinking laborious and process-thinking the path of least resistance,
-the exact inverse of what the mother tongue gives for free. (Cf. rhizome's
-`edge say`, where graph predicates *become* grammar — the same instinct.)
+**The "no `is`" rule is a *lean against* a grammar, not just a metaphysics —
+and not an escape from it.** PIE (Indo-European) languages are substance-biased
+to the bone: subject–predicate structure, the free copula "to be," nouns that
+persist and *take* properties — Aristotle's metaphysics falling out of Greek
+grammar. Process-shaped planning novelty tends to arrive in European thought
+*from outside the PIE frame* (from languages that grammaticalize aspect/flux/
+relation over thing). Whitehead strained against English to say any of this and
+kept apologizing that the language fought him. **A tool that bans `is` is trying
+to plan in a non-PIE grammar** — making substance-thinking laborious and
+process-thinking the path of least resistance, the exact inverse of what the
+mother tongue gives for free. (Cf. rhizome's `edge say`, where graph predicates
+*become* grammar — the same instinct.)
+
+But it is a **lean, not an exit.** Banning `is` does not let us *stand outside*
+PIE — we still write this doc in English, still reason in substance-shaped heads.
+It makes the substance default laborious and the process path easier; it does not
+hand us a neutral vantage. Like the Sublime (§2), **the non-PIE standpoint is a
+horizon we move toward, never stand on** — Whitehead's strain against the language
+*is* that asymptote, not a failure to be fixed. This matters because the claim one
+level up — *that grammar shapes thought at all* (Sapir-Whorf) — is **unprovable
+from inside any grammar, and doubly so from inside one whose `is` claims
+objectivity.** To "prove" it you'd need a standpoint outside all grammar to compare
+from; there is none (§3: the meaning is *in* the shadow, no view from behind it).
+And a PIE speaker asserting *"substance bias **is** contingent"* refutes the claim
+in the very copula — the `is` performs the objectivity the sentence tries to deny.
+So we hold the grammar-shapes-thought thesis as a **horizon-claim**: gestured-at,
+felt (the Kantian sublime — the mind reaching for a totality it cannot present),
+never presented as fact. The honest tool marks the unprovable *as* unprovable
+rather than smuggle it past its own `is`.
 
 ```
                  the play renders itself, falling.
