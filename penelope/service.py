@@ -51,22 +51,71 @@ def board(conn: psycopg.Connection, observer: str | None = None) -> list[dict]:
         return [dict(zip(cols, row)) for row in cur.fetchall()]
 
 
+def _center_and_radius(cur, schema: str, slug: str, max_hops: int = 8) -> dict:
+    """DEFINE the center, don't receive it. An occasion isn't its own center — a polygon
+    vertex isn't a circle. The center is the SUBLIME it is ultimately lured toward (walk UP
+    the lure-chain — where `slug` is the OBJECT — to the first green-light); the radius is
+    the hop-distance to it. Two numbers specify the whole orientation: you don't enumerate
+    the neighborhood, you name what it's pulled toward and how far it is. (Hallie: a circle
+    is center + radius, not infinitely many sides.) Returns {center, radius, via} or center
+    None if nothing lures it yet — an occasion not-yet-aimed has no circle, honestly."""
+    frontier = [slug]
+    seen = {slug}
+    via: list[str] = []
+    for hop in range(1, max_hops + 1):
+        cur.execute(
+            f"SELECT subject, object FROM {schema}.live_prehension WHERE object = ANY(%s)",
+            (frontier,),
+        )
+        rows = cur.fetchall()
+        if not rows:
+            break
+        nxt = []
+        for subj, _obj in rows:
+            if subj in seen:
+                continue
+            seen.add(subj)
+            nxt.append(subj)
+        # has any reached node a kind that reads as a sublime/green-light? content marks it.
+        if nxt:
+            cur.execute(
+                f"SELECT slug, content FROM {schema}.occasion WHERE slug = ANY(%s)",
+                (nxt,),
+            )
+            for cslug, content in cur.fetchall():
+                if cslug.startswith("sublime") or cslug == "event-horizon":
+                    return {"center": cslug, "radius": hop, "via": via, "content": content}
+        via.append(nxt[0] if nxt else "")
+        frontier = nxt
+    return {"center": None, "radius": None, "via": via}
+
+
 def focus(conn: psycopg.Connection, slug: str, observer: str | None = None) -> dict:
-    """One occasion's neighborhood, read in the one-table grammar. Walks prehensions in
-    BOTH directions — the standing spatial grammar: what LURES it floats up (occasions
-    that prehend `slug` — it is their OBJECT, they reach toward it), what it PREHENDS sinks
-    down (its grounds/origins — it is the SUBJECT reaching back). The center's modal read
-    (phase, role, contested) comes from board_card so it's the same live computation as the
-    board. Honest-empty `center: None` if the slug isn't an occasion. No grammar leaks out.
+    """One occasion read in the one-table grammar, with its CENTER DEFINED — not received.
+
+    `here` is the occasion you're standing on (modality read at the prehension by board_card,
+    the same live resolver as the board). `circle` is its definition: the SUBLIME it is
+    ultimately lured toward (center) and the hop-distance to it (radius) — read UP the
+    lure-chain, the two numbers that orient the whole neighborhood without enumerating it.
+
+    The neighborhood walks both directions of the standing spatial grammar: `lures` float up
+    (occasions that prehend `slug` — it is their OBJECT, reaching toward it), `grounds` sink
+    down (what it prehends — it is the SUBJECT reaching back). Honest-empty `here: None` if
+    the slug isn't an occasion; `circle.center: None` if nothing lures it yet (not-yet-aimed).
+    No grammar leaks to the call-site.
     """
     s = SCHEMA
     with conn.cursor() as cur:
-        # the center, with its modality read at the prehension (same resolver as the board)
+        # here — the occasion you stand on, modality read live (same resolver as the board)
         cur.execute(f"SELECT * FROM {s}.board_card(%s) WHERE slug = %s", (observer, slug))
         row = cur.fetchone()
         if row is None:
-            return {"slug": slug, "center": None, "lures": [], "grounds": []}
-        center = dict(zip([c.name for c in cur.description], row))
+            return {"slug": slug, "here": None, "circle": {"center": None, "radius": None},
+                    "lures": [], "grounds": []}
+        here = dict(zip([c.name for c in cur.description], row))
+
+        # DEFINE the center + radius: walk up the lure-chain to the sublime that pulls it
+        circle = _center_and_radius(cur, s, slug)
 
         # what LURES it — live prehensions where `slug` is the OBJECT (UP)
         cur.execute(
@@ -87,7 +136,7 @@ def focus(conn: psycopg.Connection, slug: str, observer: str | None = None) -> d
         )
         grounds = [dict(zip(cols, r)) for r in cur.fetchall()]
 
-    return {"slug": slug, "center": center, "lures": lures, "grounds": grounds}
+    return {"slug": slug, "here": here, "circle": circle, "lures": lures, "grounds": grounds}
 
 
 def occasion_count(conn: psycopg.Connection) -> int:
