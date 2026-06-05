@@ -51,6 +51,45 @@ def board(conn: psycopg.Connection, observer: str | None = None) -> list[dict]:
         return [dict(zip(cols, row)) for row in cur.fetchall()]
 
 
+def focus(conn: psycopg.Connection, slug: str, observer: str | None = None) -> dict:
+    """One occasion's neighborhood, read in the one-table grammar. Walks prehensions in
+    BOTH directions — the standing spatial grammar: what LURES it floats up (occasions
+    that prehend `slug` — it is their OBJECT, they reach toward it), what it PREHENDS sinks
+    down (its grounds/origins — it is the SUBJECT reaching back). The center's modal read
+    (phase, role, contested) comes from board_card so it's the same live computation as the
+    board. Honest-empty `center: None` if the slug isn't an occasion. No grammar leaks out.
+    """
+    s = SCHEMA
+    with conn.cursor() as cur:
+        # the center, with its modality read at the prehension (same resolver as the board)
+        cur.execute(f"SELECT * FROM {s}.board_card(%s) WHERE slug = %s", (observer, slug))
+        row = cur.fetchone()
+        if row is None:
+            return {"slug": slug, "center": None, "lures": [], "grounds": []}
+        center = dict(zip([c.name for c in cur.description], row))
+
+        # what LURES it — live prehensions where `slug` is the OBJECT (UP)
+        cur.execute(
+            f"""SELECT lp.subject AS slug, lp.predicate, o.content
+                  FROM {s}.live_prehension lp JOIN {s}.occasion o ON o.slug = lp.subject
+                 WHERE lp.object = %s ORDER BY lp.subject""",
+            (slug,),
+        )
+        cols = [c.name for c in cur.description]
+        lures = [dict(zip(cols, r)) for r in cur.fetchall()]
+
+        # what it PREHENDS — live prehensions where `slug` is the SUBJECT (DOWN)
+        cur.execute(
+            f"""SELECT lp.object AS slug, lp.predicate, o.content
+                  FROM {s}.live_prehension lp JOIN {s}.occasion o ON o.slug = lp.object
+                 WHERE lp.subject = %s ORDER BY lp.object""",
+            (slug,),
+        )
+        grounds = [dict(zip(cols, r)) for r in cur.fetchall()]
+
+    return {"slug": slug, "center": center, "lures": lures, "grounds": grounds}
+
+
 def occasion_count(conn: psycopg.Connection) -> int:
     """How many occasions the grammar holds — a tiny read that proves the service is
     pointed at a live, populated schema (used by the health/readiness check)."""
