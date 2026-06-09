@@ -13,6 +13,8 @@ import "./field-filter.js";
 import { renderCard, renderRemainderCard, cardModel, remainderModel, } from "./card.js";
 import { standupColumns, openBecomingSlot, STANDUP_COLS, } from "./standup.js";
 import { renderTopologyHeader, } from "./topology.js";
+import { renderSprintBar, setLensButtons, } from "./sprintbar.js";
+import { openMoveMenu, openAimMenu, openDependsMenu, } from "./menus.js";
 function mount() {
     // The card seam binds UNCONDITIONALLY — it owns no container, so it must be
     // available even on pages without the traversal modal (and before the early
@@ -33,6 +35,16 @@ function mount() {
     // The topology-header seam (the Sprints view's receding-sublimes header).
     window.PenelopeTopology = {
         renderHeader: (root, topo, deps) => renderTopologyHeader(root, topo, deps),
+    };
+    // The sprint-bar seam (the lens chips) + the menus seam (move/aim/depends pickers).
+    window.PenelopeSprintBar = {
+        render: (wrap, sprints, lens, deps) => renderSprintBar(wrap, sprints, lens, deps),
+        setLensButtons: (lens) => setLensButtons(lens),
+    };
+    window.PenelopeMenus = {
+        openMove: (cardEl, slug, sprints, planning, deps) => openMoveMenu(cardEl, slug, sprints, planning, deps),
+        openAim: (anchorEl, sprintSlug, sprintName, pool, deps) => openAimMenu(anchorEl, sprintSlug, sprintName, pool, deps),
+        openDepends: (cardEl, slug, others, deps) => openDependsMenu(cardEl, slug, others, deps),
     };
     const modal = document.getElementById("tv-modal");
     const svg = document.getElementById("tv-svg");

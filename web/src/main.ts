@@ -31,6 +31,20 @@ import {
   type TopologyRead,
   type TopologyDeps,
 } from "./topology.js";
+import {
+  renderSprintBar,
+  setLensButtons,
+  type Sprint,
+  type Lens,
+  type SprintBarDeps,
+} from "./sprintbar.js";
+import {
+  openMoveMenu,
+  openAimMenu,
+  openDependsMenu,
+  type MenuRow,
+  type MenuDeps,
+} from "./menus.js";
 
 interface TraversalGlobal {
   open(slug: string): void;
@@ -73,12 +87,29 @@ interface TopologyGlobal {
   renderHeader(root: HTMLElement, topo: TopologyRead, deps: TopologyDeps): void;
 }
 
+/** The sprint-bar seam: the monolith hands in its sprints + lens + deps; the slice renders
+ *  the chips (the LENS global + setLensButtons stay in the monolith, wired via deps). */
+interface SprintBarGlobal {
+  render(wrap: HTMLElement, sprints: ReadonlyArray<Sprint>, lens: Lens, deps: SprintBarDeps): void;
+  setLensButtons(lens: Lens): void;
+}
+
+/** The menus seam: the monolith computes the STATE-derived data (sprints/pool/others/planning)
+ *  and hands it in; the slice builds + wires the menu. */
+interface MenusGlobal {
+  openMove(cardEl: HTMLElement, slug: string, sprints: ReadonlyArray<MenuRow>, planning: ReadonlySet<string>, deps: MenuDeps): void;
+  openAim(anchorEl: HTMLElement, sprintSlug: string, sprintName: string, pool: ReadonlyArray<MenuRow>, deps: MenuDeps): void;
+  openDepends(cardEl: HTMLElement, slug: string, others: ReadonlyArray<MenuRow>, deps: MenuDeps): Promise<void>;
+}
+
 declare global {
   interface Window {
     PenelopeTraversal?: TraversalGlobal;
     PenelopeCard?: CardGlobal;
     PenelopeStandup?: StandupGlobal;
     PenelopeTopology?: TopologyGlobal;
+    PenelopeSprintBar?: SprintBarGlobal;
+    PenelopeMenus?: MenusGlobal;
   }
 }
 
@@ -104,6 +135,17 @@ function mount(): void {
   // The topology-header seam (the Sprints view's receding-sublimes header).
   window.PenelopeTopology = {
     renderHeader: (root, topo, deps) => renderTopologyHeader(root, topo, deps),
+  };
+
+  // The sprint-bar seam (the lens chips) + the menus seam (move/aim/depends pickers).
+  window.PenelopeSprintBar = {
+    render: (wrap, sprints, lens, deps) => renderSprintBar(wrap, sprints, lens, deps),
+    setLensButtons: (lens) => setLensButtons(lens),
+  };
+  window.PenelopeMenus = {
+    openMove: (cardEl, slug, sprints, planning, deps) => openMoveMenu(cardEl, slug, sprints, planning, deps),
+    openAim: (anchorEl, sprintSlug, sprintName, pool, deps) => openAimMenu(anchorEl, sprintSlug, sprintName, pool, deps),
+    openDepends: (cardEl, slug, others, deps) => openDependsMenu(cardEl, slug, others, deps),
   };
 
   const modal = document.getElementById("tv-modal");

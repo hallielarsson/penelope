@@ -1,0 +1,56 @@
+// THE SPRINT-BAR SLICE (strangled from penelope.js — sprint-strangle-the-monolith-now).
+// The lens chips at the top of the board: each sprint is a lure, and clicking one picks
+// the lens to read the board by. Same shape as topology.ts/card.ts: the PURE strings
+// (the chip className, the chip innerHTML, the short-name derivation) live in
+// compiler-checked functions an equiv harness proves byte-identical to the monolith; the
+// thin DOM shell wires the impure click/dblclick handlers (setLens/api/load) handed across
+// the seam. Neither side imports the other.
+import { escapeHtml } from "./fit.js";
+// ── the pure model (the equiv-provable part) ──────────────────────────────────
+/** Short chip name: drop the "Sprint: " prefix and the "— gloss" tail, so a chip reads
+ *  "The Graph Reads True" not the full sentence. Verbatim from the monolith (r36). */
+export function sprintShortName(content) {
+    let s = (content || "").replace(/^Sprint:\s*/i, "");
+    const dash = s.search(/\s[—–-]\s/);
+    if (dash > 0)
+        s = s.slice(0, dash);
+    return s.trim().slice(0, 28) || content;
+}
+/** A sprint chip's className — byte-identical to the monolith: base + current + active.
+ *  Active when the lens is in sprint-mode AND its slug matches this chip. */
+export function sprintChipClass(s, lens) {
+    return "sb-sprint" + (s.is_current ? " current" : "")
+        + (lens.mode === "sprint" && lens.sprint === s.slug ? " active" : "");
+}
+/** A sprint chip's innerHTML — the escaped short name + optional grieve candle, verbatim. */
+export function sprintChipHtml(s) {
+    return escapeHtml(sprintShortName(s.content || s.slug))
+        + (s.grieving && s.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯</span>` : "");
+}
+// ── the DOM shell (thin, impure) ──────────────────────────────────────────────
+/** Render the sprint bar into `wrap`. Builds a chip per sprint using the pure fns and wires
+ *  the click (pick lens) / dblclick (make current) handlers via deps. Mirrors the monolith's
+ *  renderSprintBar exactly except it takes wrap + data + deps instead of reading globals. */
+export function renderSprintBar(wrap, sprints, lens, deps) {
+    wrap.innerHTML = "";
+    sprints.forEach((s) => {
+        const b = document.createElement("button");
+        b.className = sprintChipClass(s, lens);
+        b.title = s.content || s.slug;
+        b.innerHTML = sprintChipHtml(s);
+        b.onclick = () => { deps.setLens(s.slug); };
+        b.ondblclick = async (e) => {
+            e.stopPropagation();
+            await deps.api(`/sprints/${s.slug}/current`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
+            deps.load();
+        };
+        wrap.appendChild(b);
+    });
+}
+/** Toggle the lens/sprint button active classes to match `lens` — the monolith's setLensButtons.
+ *  Pure-ish DOM toggling, no model; exported so main.ts can mount it as deps.refreshLensButtons. */
+export function setLensButtons(lens) {
+    document.querySelectorAll(".sb-lens").forEach((b) => b.classList.toggle("active", b.dataset.lens === lens.mode));
+    document.querySelectorAll(".sb-sprint").forEach((b) => b.classList.remove("active"));
+}
+//# sourceMappingURL=sprintbar.js.map

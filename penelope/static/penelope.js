@@ -93,32 +93,22 @@ function sprintShortName(content) {
 }
 
 // ── sprint bar: sprints are lures; pick the lens to read the board by ───────
+// STRANGLED → web/src/sprintbar.ts (window.PenelopeSprintBar), proven faithful (32 equiv
+// assertions, 0 diffs). The chip class/HTML/short-name logic lives typed behind the seam;
+// the LENS global + the setLens triple stay in the monolith, wired via deps.
 function renderSprintBar() {
   const wrap = document.getElementById("sb-sprints");
   if (!wrap) return;
-  wrap.innerHTML = "";
-  STATE.sprints.forEach(s => {
-    const b = document.createElement("button");
-    b.className = "sb-sprint" + (s.is_current ? " current" : "")
-      + (LENS.mode === "sprint" && LENS.sprint === s.slug ? " active" : "");
-    // chip shows the SHORT NAME only (strip "Sprint: " and the "— …" gloss); the full
-    // content lives in the tooltip. 14 full-sentence chips made a 405px wall (Hallie:
-    // "sprint selector is clogged"). r36.
-    b.title = s.content || s.slug;
-    b.innerHTML = escapeHtml(sprintShortName(s.content || s.slug))
-      + (s.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯</span>` : "");
-    b.onclick = () => { LENS = { mode: "sprint", sprint: s.slug }; setLensButtons(); load(); };
-    // double-click to make current (the active lure)
-    b.ondblclick = async (e) => {
-      e.stopPropagation();
-      await api(`/sprints/${s.slug}/current`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
-      load();
-    };
-    wrap.appendChild(b);
+  if (!window.PenelopeSprintBar) { wrap.innerHTML = ""; return; }
+  window.PenelopeSprintBar.render(wrap, STATE.sprints || [], LENS, {
+    api, load,
+    setLens: (slug) => { LENS = { mode: "sprint", sprint: slug }; setLensButtons(); load(); },
+    refreshLensButtons: () => setLensButtons(),
   });
 }
 
 function setLensButtons() {
+  if (window.PenelopeSprintBar) return window.PenelopeSprintBar.setLensButtons(LENS);
   document.querySelectorAll(".sb-lens").forEach(b =>
     b.classList.toggle("active", b.dataset.lens === LENS.mode));
   document.querySelectorAll(".sb-sprint").forEach(b => b.classList.remove("active"));
@@ -776,136 +766,31 @@ function sprintsPlanning(slug) {
     .map(e => e.subject);
 }
 
-// AIM-INTO-CUT menu (story-precipitated-sprint-is-fillable): from a sprint band, pick an
-// UNAIMED story to pull in — sprint --plans--> story. The reverse of openMoveMenu (there a
-// card picks a sprint; here a cut picks a story). Lists the backlog (unaimed) first so a
-// fresh precipitated cut fills from the open pool. Reuses the move-menu shape + dismiss.
-async function openAimMenu(anchorEl, sprintSlug) {
-  document.querySelectorAll(".move-menu").forEach(m => m.remove());
+// STRANGLED → web/src/menus.ts (window.PenelopeMenus), proven faithful (48 equiv assertions,
+// 0 diffs). The .move-menu shape, head/item HTML, dismiss/Escape/focus wiring all live typed
+// behind the seam now. These shims compute the STATE-derived data and delegate; the impure
+// /topology fetch in openDependsMenu lives in the slice's shell.
+function openAimMenu(anchorEl, sprintSlug) {
+  if (!window.PenelopeMenus) return;
   const board = STATE.board && STATE.board.columns;
-  // unaimed stories = the backlog (planned by no sprint yet); fall back to up_next if thin
   const pool = [ ...((board && board.backlog) || []), ...((board && board.up_next) || []) ];
-  const menu = document.createElement("div");
-  menu.className = "move-menu";
-  menu.setAttribute("role", "menu");
-  menu.innerHTML = `<div class="mm-head">Aim a story into “${escapeHtml(sprintShortName(sprintSlug))}”</div>`;
-  if (!pool.length) {
-    menu.innerHTML += `<div class="mm-empty">no unaimed stories — the backlog is empty</div>`;
-  }
-  pool.slice(0, 60).forEach(c => {
-    const item = document.createElement("button");
-    item.className = "mm-item";
-    item.setAttribute("role", "menuitem");
-    item.innerHTML = escapeHtml((c.content || c.slug).slice(0, 70));
-    item.onclick = async (ev) => {
-      ev.stopPropagation();
-      await api(`/sprints/${sprintSlug}/plan`, {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ story_slug: c.slug }),
-      });
-      menu.remove();
-      load();
-    };
-    menu.appendChild(item);
-  });
-  anchorEl.appendChild(menu);
-  const onAway = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("mousedown", onAway); } };
-  setTimeout(() => document.addEventListener("mousedown", onAway), 0);
-  menu.addEventListener("keydown", (ev) => { if (ev.key === "Escape") menu.remove(); });
-  const first = menu.querySelector(".mm-item");
-  if (first) first.focus();
+  window.PenelopeMenus.openAim(anchorEl, sprintSlug, sprintShortName(sprintSlug), pool, { api, load });
 }
 
-// a small, keyboard-operable menu of sprints; picking one POSTs /sprints/{t}/plan.
 function openMoveMenu(cardEl, slug) {
-  document.querySelectorAll(".move-menu").forEach(m => m.remove());   // one at a time
+  if (!window.PenelopeMenus) return;
   const planning = new Set(sprintsPlanning(slug));
-  const sprints = (STATE.sprints || []).filter(s => s.kind === "sprint" || s.kind === "version" || s.is_current || true);
-  const menu = document.createElement("div");
-  menu.className = "move-menu";
-  menu.setAttribute("role", "menu");
-  menu.innerHTML = `<div class="mm-head">Move “${escapeHtml((slug || "").slice(0, 28))}” into a sprint</div>`;
-  (STATE.sprints || []).forEach(s => {
-    const here = planning.has(s.slug);
-    const item = document.createElement("button");
-    item.className = "mm-item" + (here ? " mm-here" : "");
-    item.setAttribute("role", "menuitem");
-    item.dataset.target = s.slug;
-    item.innerHTML = `${here ? "✓ " : ""}${escapeHtml(s.content || s.slug)}`
-      + (s.is_current ? ` <span class="mm-cur">current</span>` : "");
-    item.onclick = async (ev) => {
-      ev.stopPropagation();
-      if (here) { menu.remove(); return; }                  // already planned here — no-op
-      await api(`/sprints/${s.slug}/plan`, {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ story_slug: slug }),
-      });
-      menu.remove();
-      load();
-    };
-    menu.appendChild(item);
-  });
-  // position near the card; dismiss on outside-click or Escape
-  cardEl.appendChild(menu);
-  const onAway = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("mousedown", onAway); } };
-  setTimeout(() => document.addEventListener("mousedown", onAway), 0);
-  menu.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { menu.remove(); } });
-  const first = menu.querySelector(".mm-item");
-  if (first) first.focus();
+  window.PenelopeMenus.openMove(cardEl, slug, STATE.sprints || [], planning, { api, load });
 }
 
-// the DEPENDS-ON picker (the 3rd topology door): pick another story this one leans on.
-// `dependent --depends-on--> dependency` — a change in the dependency re-racks the dependent.
-// Cross-sprint by nature (the dep is between stories, not their sprints). Reuses the
-// move-menu shape; lists the OTHER stories on the board; ✓ marks ones already depended on.
-async function openDependsMenu(cardEl, slug) {
-  document.querySelectorAll(".move-menu").forEach(m => m.remove());   // one at a time
-  // gather the other stories from the board columns (the pickable grounds)
+function openDependsMenu(cardEl, slug) {
+  if (!window.PenelopeMenus) return;
   const cols = (STATE.board && STATE.board.columns) || {};
   const others = [];
   ["in_progress", "up_next", "backlog"].forEach(k => (cols[k] || []).forEach(c => {
     if (c.slug !== slug) others.push(c);
   }));
-  // current deps for this story (✓ the ones already laid)
-  const topo = await api("/topology").catch(() => ({ deps: [] }));
-  const already = new Set((topo.deps || []).filter(d => d.dependent === slug).map(d => d.dependency));
-  const menu = document.createElement("div");
-  menu.className = "move-menu";
-  menu.setAttribute("role", "menu");
-  menu.innerHTML = `<div class="mm-head">“${escapeHtml((slug || "").slice(0, 24))}” depends on…</div>`;
-  if (!others.length) {
-    menu.innerHTML += `<div class="mm-empty">no other stories to depend on</div>`;
-  }
-  others.forEach(c => {
-    const here = already.has(c.slug);
-    const item = document.createElement("button");
-    item.className = "mm-item" + (here ? " mm-here" : "");
-    item.setAttribute("role", "menuitem");
-    item.innerHTML = `${here ? "✓ " : ""}${escapeHtml(c.content || c.slug)}`;
-    item.onclick = async (ev) => {
-      ev.stopPropagation();
-      if (here) {                                   // toggle off — drop the dep
-        await api("/stories/undepend", {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ dependent: slug, dependency: c.slug }),
-        });
-      } else {
-        await api("/stories/depend", {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ dependent: slug, dependency: c.slug }),
-        });
-      }
-      menu.remove();
-      load();
-    };
-    menu.appendChild(item);
-  });
-  cardEl.appendChild(menu);
-  const onAway = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("mousedown", onAway); } };
-  setTimeout(() => document.addEventListener("mousedown", onAway), 0);
-  menu.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { menu.remove(); } });
-  const first = menu.querySelector(".mm-item");
-  if (first) first.focus();
+  window.PenelopeMenus.openDepends(cardEl, slug, others, { api, load });
 }
 
 // ── gravity field (d3-force) — nodes are Trello-card / UML boxes, prehensions
