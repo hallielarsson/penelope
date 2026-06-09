@@ -353,6 +353,12 @@ class PlanIn(BaseModel):
     story_slug: str
 
 
+class PrecipitateIn(BaseModel):
+    slug: str
+    content: str
+    from_sublime: str = "sublime-ct-near-future"   # CT (near) by default; NJ for a far cut
+
+
 class AssignIn(BaseModel):
     person: str
 
@@ -384,6 +390,19 @@ def create_sprint(body: SprintIn) -> dict:
             service.prehend(conn, body.slug, "prehends", body.predecessor)
         conn.commit()
     return {"slug": body.slug, "kind": "version"}
+
+
+@app.post("/sprints/precipitate")
+def precipitate_sprint(body: PrecipitateIn) -> dict:
+    """Schedule a sprint by PRECIPITATING it from a sublime (story-sprints-precipitate-from-ct):
+    a concrete cut coalesces out of the near-haze (CT) born ALREADY-LURED — not an empty
+    container you then fill. The sprint becomes and the `sublime --lures--> sprint` edge is laid
+    in the same breath. from_sublime defaults to CT (near); pass NJ for a far cut. WHICH sprints
+    precipitate is planning content (a projection, aimed by the human); this is just the door."""
+    with db.connect() as conn:
+        service.precipitate_sprint(conn, body.slug, body.content, fromsublime=body.from_sublime)
+        conn.commit()
+    return {"slug": body.slug, "kind": "sprint", "precipitated_from": body.from_sublime}
 
 
 @app.post("/sprints/{slug}/plan")

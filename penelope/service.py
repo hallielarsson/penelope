@@ -376,6 +376,24 @@ def unplan_story(conn: psycopg.Connection, sprint_slug: str, story_slug: str) ->
     return dissolve(conn, sprint_slug, "plans", story_slug)
 
 
+def precipitate_sprint(conn: psycopg.Connection, slug: str, content: str,
+                       fromsublime: str = "sublime-ct-near-future",
+                       line: str | None = None) -> str:
+    """Schedule a sprint by PRECIPITATING it from a sublime (story-sprints-precipitate-from-ct).
+    The process-true inverse of create-a-container-then-fill-it: a concrete sprint is BORN
+    already-lured, coalescing out of the near-haze (CT) — you pull a cut from the green light,
+    you don't make an empty box. So the precipitation IS a `sublime --lures--> sprint` edge laid
+    AT BIRTH: the sprint becomes, and the same breath records that the sublime lures it (the cut
+    is never un-lured, never a free-floating bucket). Default fromsublime = CT (the Near-Future
+    sublime, where near work coalesces); pass sublime-nj-all-future for a far cut.
+
+    This is the MECHANISM (the named door). WHICH sprints precipitate, and from how near a haze,
+    is planning CONTENT — a projection Hallie aims, lured by sublime-perfect-sprint-planning."""
+    become(conn, slug, content, became_by=line or "precipitation")
+    prehend(conn, fromsublime, "lures", slug, line=line or "precipitation")
+    return slug
+
+
 def record_hit(conn: psycopg.Connection, slug: str, content: str,
               lands_on: str | None = None, perceived_by: str | None = None,
               line: str | None = None) -> str:
