@@ -76,6 +76,20 @@ CREATE TABLE prehension (
     -- relocated onto the node — the death mask we caught (rem-miss-claude-6-4-
     -- partial). Forbid it at the schema level so the grammar CAN'T regrow it.
     CONSTRAINT no_self_felt_miss CHECK (NOT (predicate = 'felt-miss' AND subject = object)),
+    -- NO grasping the sublime (Hallie 6/9). A sublime/mysterium is the receding center
+    -- everything is LURED TOWARD — ungraspable by definition. So a sublime may be the OBJECT
+    -- of a LIVE edge only when the SUBJECT is itself a sublime (or the event-horizon): only a
+    -- mysterium reaches toward a mysterium — the gradient of receding centers luring each
+    -- other. Anything below — a story, hit, observation, demo — pointing AT a sublime is the
+    -- category error (grasping the ungraspable), the substance move at its deepest. Forbid it
+    -- at the schema level so the grammar CAN'T regrow it. (Perished violations are history,
+    -- exempt — currency is being-prehended-now, §7.) Caught the day claude inverted a lure.
+    CONSTRAINT no_grasping_the_sublime CHECK (
+        dissolved_at IS NOT NULL
+        OR object NOT LIKE 'sublime%'
+        OR subject LIKE 'sublime%'
+        OR subject = 'event-horizon'
+    ),
     note         TEXT,
     -- the LINE: whose thread this prehension belongs to. Pastness is line-relative
     -- (rem-ontology-landing-hallie-6-4-2): which line the observer calls itself
