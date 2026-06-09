@@ -139,6 +139,70 @@ def focus(conn: psycopg.Connection, slug: str, observer: str | None = None) -> d
     return {"slug": slug, "here": here, "circle": circle, "lures": lures, "grounds": grounds}
 
 
+def propositions(conn: psycopg.Connection, observer: str | None = None) -> list[dict]:
+    """The legacy `/propositions` read, native. The old call-site asked the substance
+    schema for every node WITH its stored kind/phase/confidence — exactly the residue
+    the spike sheds. Here there is no proposition TABLE: there are occasions, and every
+    modal quality is read at the prehension by board_card(). So "list the propositions"
+    becomes "read every occasion's card from `observer`'s frame", densest first — the
+    mass that curves the planning space (§1), computed live, never a stored status (§7).
+
+    Same shape as board() because in the one-table grammar a board card IS the projection
+    of an occasion; we differ only in ordering (density-first, the legacy contract) so the
+    endpoint can move onto the service without the caller noticing the grammar changed
+    underneath it. That invisibility is the strangler working — the fig grew, the leaf
+    looks the same."""
+    rows = board(conn, observer)
+    rows.sort(key=lambda r: (-(r.get("density") or 0), r.get("slug") or ""))
+    return rows
+
+
+def prehensions(conn: psycopg.Connection) -> list[dict]:
+    """The live prehensions — the edges, the only way occasions relate (no `is`, §1).
+    Reads `live_prehension` (the view that already hides dissolved edges: currency IS
+    being-prehended-now, §7), so a dissolved prehension simply isn't here. The board
+    draws these as the association lines between cards."""
+    with conn.cursor() as cur:
+        cur.execute(
+            f"SELECT subject, predicate, object FROM {SCHEMA}.live_prehension ORDER BY subject"
+        )
+        cols = [c.name for c in cur.description]
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def remainders(conn: psycopg.Connection, observer: str | None = None) -> list[dict]:
+    """The misses, read native. In the old schema a remainder was a side-table row with a
+    `resolved_into` flag; open-vs-rested was a stored fact. Here "open miss" is READ at the
+    prehension by reads_as_open_miss() — an occasion felt-miss by someone AND not yet
+    divided-into. So this is the grief inbox computed live: the occasions that read as a
+    still-open miss (or a contested landing — a landing that has NOT laundered away a live
+    miss; board_card checks contested FIRST so the map can't say handled while the territory
+    says miss). Densest first — the heaviest grief leans on the most."""
+    return [
+        r for r in propositions(conn, observer)
+        if r.get("reads_open") or r.get("role") in ("miss", "contested")
+    ]
+
+
+def hits(conn: psycopg.Connection) -> list[dict]:
+    """The landings, read native. A Hit was a side-table row; here it is a `lands-on`
+    prehension — a perceived landing pointing at the occasion it landed on (including,
+    now, a landing on a raw remainder: the symmetric Miss the old FK wall forbade). We
+    read the edges, not a table: subject (the hit-occasion), object (what it landed on),
+    and the hit-occasion's own content via the join, so the call-site gets the landing
+    AND what it says without a second query."""
+    with conn.cursor() as cur:
+        cur.execute(
+            f"""SELECT lp.subject AS slug, o.content, lp.object AS lands_on
+                  FROM {SCHEMA}.live_prehension lp
+                  JOIN {SCHEMA}.occasion o ON o.slug = lp.subject
+                 WHERE lp.predicate = 'lands-on'
+                 ORDER BY lp.subject""",
+        )
+        cols = [c.name for c in cur.description]
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
 def occasion_count(conn: psycopg.Connection) -> int:
     """How many occasions the grammar holds — a tiny read that proves the service is
     pointed at a live, populated schema (used by the health/readiness check)."""
