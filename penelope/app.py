@@ -623,6 +623,35 @@ def accept_story(slug: str, body: AcceptIn) -> dict:
     return {"slug": slug, "accepted_by": body.by, **result}
 
 
+class RequireSignoffIn(BaseModel):
+    by: str                            # the IAP frame that owes the sign-off
+    note: str | None = None            # why this frame must sign (the felt obligation)
+
+
+@app.post("/stories/{slug}/require-signoff")
+def require_signoff(slug: str, body: RequireSignoffIn) -> dict:
+    """Lay a PROJECTED sign-off (§12.2): the IAP `by` owes a sign-off on this story. The one
+    primitive behind policy / frames-for / accrual (§12.4). Does NOT stop work — it sits as
+    the event that must perish before the story reads closed FROM `by`'s frame."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no story: {slug}")
+        service.require_signoff(conn, slug, body.by, note=body.note)
+        conn.commit()
+        closure = service.closure_by_frame(conn, slug)
+    return {"slug": slug, "owes": f"frame-{body.by.removeprefix('frame-')}", **closure}
+
+
+@app.get("/stories/{slug}/closure")
+def story_closure(slug: str) -> dict:
+    """The per-frame closure vector (§12.3) — NO global done. For each frame that owes a
+    sign-off, has its salt landed? The unfilled ones are what the story still openly owes."""
+    with db.connect() as conn:
+        return service.closure_by_frame(conn, slug)
+
+
 # ── retrospective interface (r14) ──────────────────────────────────────────
 @app.get("/retro")
 def retro_overview() -> list[dict]:
