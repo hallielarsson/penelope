@@ -623,6 +623,118 @@ def downstream_sprints(conn: psycopg.Connection, slug: str) -> list[str]:
     return sorted(seen)
 
 
+# ── EMERGENCY: an expensive, accountable, traceable Actual Event ─────────────────────
+# (rem-directive-hallie-6-9-the-state) A state of emergency must NOT be a free escape hatch.
+# It is an OCCASION — an actual event with a felt cost: WHO signed it, WHY (the reason as
+# felt-quality), and HOW MANY FEATURES IT MAKES UNUSABLE (the transitive freeze closure it
+# caused). The cost is READ live, never stored — it climbs as more work piles behind the
+# freeze. Traceable both ways: emergency → what it froze; a frozen feature → which emergency
+# (and why). This makes the Pathetic Governor account for its own panic.
+
+def declare_emergency(conn: psycopg.Connection, slug: str, by: str, reason: str,
+                      freezes_cut: str) -> dict:
+    """Declare a state of emergency — an expensive, signed, traceable event. The emergency
+    BECOMES (an actual occasion, not free); the frame SIGNS it (a felt-miss carrying the
+    reason — the emergency IS a hamartia, recorded as felt, never laundered); and the
+    emergency PREHENDS the cut it freezes, so every feature frozen behind that cut is
+    traceable back to THIS emergency and its why. Returns the live cost. `by` is a frame
+    (the signer); `reason` is the felt why; `freezes_cut` is the sprint everything waits on."""
+    line = by.removeprefix("frame-")
+    become(conn, slug, f"EMERGENCY (signed {by}): {reason}", became_by=by)
+    # the signer's frame felt-misses the emergency — it is a hamartia, owned, not free
+    become(conn, _frame_slug(by), f"the frame {by} declares from", became_by=by)
+    prehend(conn, _frame_slug(by), "felt-miss", slug, line=line, note=reason)
+    # the emergency prehends (is the cause of the freeze on) the cut everything waits on
+    prehend(conn, slug, "freezes", freezes_cut, line=line, note=reason)
+    return emergency_cost(conn, slug)
+
+
+def emergency_cost(conn: psycopg.Connection, slug: str) -> dict:
+    """The live cost of an emergency (READ, never stored): how many features it makes
+    unusable = the transitive set of stories frozen behind the cut it froze, plus its
+    provenance (who signed, why). The count climbs as more work piles behind the freeze —
+    the emergency gets MORE expensive the longer it stands. This is the hamartia made legible."""
+    s = SCHEMA
+    with conn.cursor() as cur:
+        # what cut does this emergency freeze?
+        cur.execute(
+            f"SELECT object, note FROM {s}.live_prehension WHERE subject=%s AND predicate='freezes' LIMIT 1",
+            (slug,),
+        )
+        row = cur.fetchone()
+        froze_cut, reason = (row[0], row[1]) if row else (None, None)
+        # who signed it (the frame that felt-miss'd it)
+        cur.execute(
+            f"SELECT subject FROM {s}.live_prehension WHERE object=%s AND predicate='felt-miss' LIMIT 1",
+            (slug,),
+        )
+        sr = cur.fetchone()
+        signed_by = sr[0] if sr else None
+        # the frozen features: everything that (transitively) depends-on the frozen cut
+        frozen: set[str] = set()
+        if froze_cut:
+            frontier = [froze_cut]
+            seen = set()
+            while frontier:
+                cur_slug = frontier.pop()
+                cur.execute(
+                    f"SELECT subject FROM {s}.live_prehension WHERE object=%s AND predicate='depends-on'",
+                    (cur_slug,),
+                )
+                for (subj,) in cur.fetchall():
+                    if subj not in seen:
+                        seen.add(subj); frozen.add(subj); frontier.append(subj)
+    return {
+        "emergency": slug,
+        "signed_by": signed_by,
+        "reason": reason,
+        "freezes_cut": froze_cut,
+        "features_frozen": len(frozen),     # THE COST — read live, climbs with the freeze
+        "frozen": sorted(frozen),
+    }
+
+
+def emergencies(conn: psycopg.Connection) -> list[dict]:
+    """All live emergencies with their costs (the ledger — every panic, accounted). Read
+    live; an emergency perishes (stops costing) when its `freezes` edge dissolves."""
+    s = SCHEMA
+    with conn.cursor() as cur:
+        cur.execute(
+            f"SELECT DISTINCT subject FROM {s}.live_prehension WHERE predicate='freezes' ORDER BY subject"
+        )
+        slugs = [r[0] for r in cur.fetchall()]
+    return [emergency_cost(conn, sl) for sl in slugs]
+
+
+def emergency_of(conn: psycopg.Connection, story: str) -> dict | None:
+    """Trace a frozen feature BACK to the emergency that froze it (and why). The other
+    direction of accountability: from a feature you can't touch → the panic that caused it.
+    Returns the nearest emergency on the dependency path, or None if the story is free."""
+    s = SCHEMA
+    with conn.cursor() as cur:
+        # walk up the depends-on chain to a cut that an emergency freezes
+        seen = set()
+        frontier = [story]
+        while frontier:
+            cur_slug = frontier.pop()
+            cur.execute(
+                f"SELECT object FROM {s}.live_prehension WHERE subject=%s AND predicate='depends-on'",
+                (cur_slug,),
+            )
+            for (obj,) in cur.fetchall():
+                # is this cut frozen by an emergency?
+                cur.execute(
+                    f"SELECT subject, note FROM {s}.live_prehension WHERE object=%s AND predicate='freezes' LIMIT 1",
+                    (obj,),
+                )
+                em = cur.fetchone()
+                if em:
+                    return {"frozen_story": story, "by_emergency": em[0], "reason": em[1], "frozen_cut": obj}
+                if obj not in seen:
+                    seen.add(obj); frontier.append(obj)
+    return None
+
+
 # ── sign-off as projected event (§12) ──────────────────────────────────────────────
 def _frame_slug(who: str) -> str:
     """The frame-occasion an IAP signs from. `frame-<who>` is the convention already in the

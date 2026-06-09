@@ -102,6 +102,48 @@ def standup(cut: str | None = None) -> dict:
         return service.standup(conn, cut=cut)
 
 
+class EmergencyIn(BaseModel):
+    slug: str
+    by: str                      # the frame that signs the emergency (the signer)
+    reason: str                  # the felt WHY — why the panic was necessary
+    freezes_cut: str             # the cut everything else waits on while the emergency stands
+
+
+@app.get("/emergencies")
+def list_emergencies() -> list[dict]:
+    """The emergency ledger — every state of emergency with its LIVE cost (how many features
+    it makes unusable), who signed it, and why. An emergency is expensive + accountable; this
+    is where its hamartia is read (rem-directive-hallie-6-9-the-state)."""
+    with db.connect() as conn:
+        return service.emergencies(conn)
+
+
+@app.post("/emergencies")
+def declare_emergency(body: EmergencyIn) -> dict:
+    """Declare a state of emergency — an expensive, signed, traceable Actual Event. NOT a free
+    escape hatch: the emergency becomes, the signer's frame felt-misses it (the reason as
+    felt — it IS a hamartia), and it freezes a cut. Returns the live cost (features frozen)."""
+    with db.connect() as conn:
+        out = service.declare_emergency(conn, body.slug, body.by, body.reason, body.freezes_cut)
+        conn.commit()
+    return out
+
+
+@app.get("/emergencies/{slug}/cost")
+def emergency_cost(slug: str) -> dict:
+    """The live cost of one emergency — features frozen (climbs the longer it stands) + why."""
+    with db.connect() as conn:
+        return service.emergency_cost(conn, slug)
+
+
+@app.get("/stories/{slug}/frozen-by")
+def frozen_by(slug: str) -> dict:
+    """Trace a frozen feature BACK to the emergency that froze it (and why) — the other
+    direction of accountability. Returns null-ish if the story is free."""
+    with db.connect() as conn:
+        return service.emergency_of(conn, slug) or {"frozen_story": slug, "by_emergency": None}
+
+
 @app.get("/topology")
 def topology() -> dict:
     """The planning topology (projection layer) for the sprint view's controls: the
