@@ -332,16 +332,55 @@ const STANDUP_COLS = [
   { key: "doing",   label: "Doing",   hint: "assigned, in flight", dot: "doing" },
   { key: "next",    label: "Next",    hint: "do-able, not started", dot: "next" },
 ];
+// render one card into a stand-up column (shared aimCard + the blocked-reason tag)
+function standupCardEl(card, colKey) {
+  STATE.assignees[card.slug] = card.assignees || STATE.assignees[card.slug] || [];
+  const el = aimCard(card);
+  if (colKey === "blocked" && card.blocked_by) {
+    const tag = document.createElement("div");
+    tag.className = "su-block-why";
+    tag.textContent = card.blocked_by === "dependency" ? "⇲ waiting on a dependency" : "✋ awaiting sign-off";
+    el.insertBefore(tag, el.firstChild);
+  }
+  return el;
+}
+// render the 4-column strip from a {done,blocked,doing,next} card-map (flat or one lane)
+function standupColumns(colMap, { compact = false } = {}) {
+  const cols = document.createElement("div");
+  cols.className = "su-cols" + (compact ? " su-cols-compact" : "");
+  STANDUP_COLS.forEach(c => {
+    const list = (colMap && colMap[c.key]) || [];
+    const col = document.createElement("div");
+    col.className = `su-col su-col-${c.key}`;
+    col.innerHTML = `<div class="su-col-head"><span class="su-dot su-dot-${c.dot}"></span>`
+      + `${c.label}<span class="su-col-count">${list.length}</span>`
+      + (compact ? "" : `<span class="su-col-hint">${c.hint}</span>`);
+    const cards = document.createElement("div");
+    cards.className = "su-col-cards";
+    if (!list.length) {
+      const e = document.createElement("div"); e.className = "su-empty"; e.textContent = "—";
+      cards.appendChild(e);
+    } else {
+      list.forEach(card => cards.appendChild(standupCardEl(card, c.key)));
+    }
+    col.appendChild(cards);
+    cols.appendChild(col);
+  });
+  return cols;
+}
+
+// the stand-up's grouping (story-standup-grouped-by-person): "flat" = one 4-column board;
+// "person" = a swimlane PER PERSON (whose turn to speak — the round-robin's spatial home),
+// each lane its own 4 columns over only that person's cards, 'unclaimed' (no holder) last.
+let STANDUP_BY = "flat";
 async function renderStandup() {
   const root = document.getElementById("standupview");
   if (!root) return;
   root.innerHTML = "<div class='sv-loading'>reading the stand-up…</div>";
-  const data = await api("/standup").catch(() => ({ cut: null, columns: { done: [], blocked: [], doing: [], next: [] } }));
+  const data = await api("/standup").catch(() => ({ cut: null, columns: { done: [], blocked: [], doing: [], next: [] }, lanes: [] }));
   root.innerHTML = "";
-  // the header names the CUT the stand-up runs on (story-standup-runs-on-the-cut)
-  const cutName = data.cut
-    ? (STATE.props[data.cut]?.content || data.cut)
-    : null;
+  // the header names the CUT the stand-up runs on (story-standup-runs-on-the-cut) + the toggle
+  const cutName = data.cut ? (STATE.props[data.cut]?.content || data.cut) : null;
   const head = document.createElement("div");
   head.className = "su-head";
   head.innerHTML = cutName
@@ -349,41 +388,30 @@ async function renderStandup() {
       + (data.fallback ? ` <span class="su-nocut">(no current set — showing the most-aimed cut)</span>` : "")
       + `</span>`
     : `<span class="su-title">🧍 Stand Up</span><span class="su-cut su-nocut">no cut to stand up on — precipitate one from CT (Sprints), then aim stories into it</span>`;
+  // group-by toggle (flat board ⇄ a lane per person, the round-robin)
+  const toggle = document.createElement("div");
+  toggle.className = "su-groupby";
+  toggle.innerHTML =
+    `<button class="su-gb ${STANDUP_BY==='flat'?'active':''}" data-by="flat">▦ Board</button>`
+    + `<button class="su-gb ${STANDUP_BY==='person'?'active':''}" data-by="person">🧍 By person</button>`;
+  toggle.querySelectorAll(".su-gb").forEach(b => b.onclick = () => { STANDUP_BY = b.dataset.by; renderStandup(); });
+  head.appendChild(toggle);
   root.appendChild(head);
 
-  const cols = document.createElement("div");
-  cols.className = "su-cols";
-  STANDUP_COLS.forEach(c => {
-    const list = (data.columns && data.columns[c.key]) || [];
-    const col = document.createElement("div");
-    col.className = `su-col su-col-${c.key}`;
-    col.innerHTML = `<div class="su-col-head"><span class="su-dot su-dot-${c.dot}"></span>`
-      + `${c.label}<span class="su-col-count">${list.length}</span>`
-      + `<span class="su-col-hint">${c.hint}</span></div>`;
-    const cards = document.createElement("div");
-    cards.className = "su-col-cards";
-    if (!list.length) {
-      const e = document.createElement("div"); e.className = "su-empty"; e.textContent = "—";
-      cards.appendChild(e);
-    } else {
-      list.forEach(card => {
-        // carry assignees so the shared aimCard renders seats
-        STATE.assignees[card.slug] = card.assignees || STATE.assignees[card.slug] || [];
-        const el = aimCard(card);
-        // a small reason tag on blocked cards (dependency vs sign-off)
-        if (c.key === "blocked" && card.blocked_by) {
-          const tag = document.createElement("div");
-          tag.className = "su-block-why";
-          tag.textContent = card.blocked_by === "dependency" ? "⇲ waiting on a dependency" : "✋ awaiting sign-off";
-          el.insertBefore(tag, el.firstChild);
-        }
-        cards.appendChild(el);
-      });
-    }
-    col.appendChild(cards);
-    cols.appendChild(col);
-  });
-  root.appendChild(cols);
+  if (STANDUP_BY === "person" && (data.lanes || []).length) {
+    // a swimlane per person; each lane its own 4-column strip over that person's cards
+    data.lanes.forEach(lane => {
+      const n = lane.done.length + lane.blocked.length + lane.doing.length + lane.next.length;
+      const laneEl = document.createElement("div");
+      laneEl.className = "su-lane" + (lane.who === "unclaimed" ? " su-lane-unclaimed" : "");
+      const who = lane.who === "unclaimed" ? "◌ unclaimed" : "◗ " + lane.who.replace(/^frame-/, "");
+      laneEl.innerHTML = `<div class="su-lane-head">${escapeHtml(who)}<span class="su-lane-count">${n}</span></div>`;
+      laneEl.appendChild(standupColumns(lane, { compact: true }));
+      root.appendChild(laneEl);
+    });
+  } else {
+    root.appendChild(standupColumns(data.columns));
+  }
 }
 
 async function renderSprintView() {

@@ -348,18 +348,32 @@ def standup(conn: psycopg.Connection, cut: str | None = None) -> dict:
         owes = {r[0] for r in cur.fetchall()}
         signoff_block = {o for o in owes if o not in done}
         blocked = dep_block | signoff_block
+    def column_of(slug: str, assignees: list) -> str:
+        if slug in done:
+            return "done"
+        if slug in blocked:
+            return "blocked"
+        return "doing" if assignees else "next"
+    # lanes: the stand-up grouped BY PERSON (story-standup-grouped-by-person — whose turn to
+    # speak; the round-robin's spatial home). Each person gets the same 4 columns over only
+    # THEIR cards; cards no one holds land in an "unclaimed" lane (the team's shared next).
+    # A card with N assignees shows in N lanes (each person speaks to what they hold). The
+    # flat `columns` stay too — the view toggles between flat and lanes.
+    lanes: dict[str, dict] = {}
+    def lane_for(who: str) -> dict:
+        return lanes.setdefault(who, {"who": who, "done": [], "blocked": [], "doing": [], "next": []})
     for slug, content in planned:
         assignees = assign_engine.assignees_of(conn, slug)
         card = {"slug": slug, "content": content, "assignees": assignees}
-        if slug in done:
-            out["columns"]["done"].append(card)
-        elif slug in blocked:
+        col = column_of(slug, assignees)
+        if col == "blocked":
             card["blocked_by"] = "dependency" if slug in dep_block else "sign-off"
-            out["columns"]["blocked"].append(card)
-        elif assignees:
-            out["columns"]["doing"].append(card)
-        else:
-            out["columns"]["next"].append(card)
+        out["columns"][col].append(card)
+        # lane placement: each holder's lane, or the shared 'unclaimed' lane if none hold it
+        for who in (assignees or ["unclaimed"]):
+            lane_for(who)[col].append(card)
+    # order lanes: real people first (alpha), 'unclaimed' last (the shared pool reads bottom)
+    out["lanes"] = [lanes[w] for w in sorted(lanes, key=lambda w: (w == "unclaimed", w))]
     return out
 
 

@@ -753,6 +753,21 @@ body.field-mode.legend-dismissed #legend-reopen {
 .su-col-done .su-col-cards { opacity: .82; }
 .su-col-blocked { box-shadow: inset 0 0 0 1px rgba(181,71,8,.25); }
 
+/* group-by toggle (flat board ⇄ a lane per person — story-standup-grouped-by-person) */
+.su-groupby { margin-left: auto; display: flex; gap: 4px; }
+.su-gb { font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid #36404e;
+  background: #0f1620; color: #c4ccd6; border-radius: 7px; padding: 3px 10px; }
+.su-gb.active { background: #14331f; border-color: #2e7d5b; color: #8ee0aa; }
+/* a swimlane per person: their name, then a compact 4-column strip over only their cards */
+.su-lane { margin-bottom: 14px; }
+.su-lane-head { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px;
+  display: flex; align-items: center; gap: 7px; }
+.su-lane-count { background: rgba(9,30,66,.08); color: var(--ink-soft); border-radius: 10px; padding: 0 8px; font-size: 11px; }
+.su-lane-unclaimed .su-lane-head { color: var(--ink-soft); font-style: italic; }
+.su-cols-compact { min-height: 0; gap: 10px; }
+.su-cols-compact .su-col { padding: 7px; }
+.su-cols-compact .su-col-head { font-size: 12px; }
+
 /* ── ⊹ One-table muslin (spike grammar, read-only) ───────────────────────── */
 .spikeview-head .spikeview-sub { font-weight: 400; color: #6b778c; font-size: 13px; }
 .spikeview-counts { font-family: ui-monospace, monospace; font-size: 11px; color: #6b778c; }
