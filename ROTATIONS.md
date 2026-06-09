@@ -1388,3 +1388,31 @@ defer the strangle as future debt, she made it an **unplanned NOW event**:
 
 Backups: `db/backups/penelope-spike-r76-{PRE,POST}STRANGLE-*`. Signed event:
 `rem-signed-event-hallie-6-9-on`. THE NOW WORK IS THE STRANGLE — do it before any feature work.
+
+---
+
+## r83–r84 — STRANGLE COMPLETE, emergency LIFTED
+
+- **r83** sprint-view (168/0) + focus-view (704/0) → typed slices (2 parallel agents).
+- **r84 FINALE** renderField → web/src/fieldview.ts (2318/0 — fully deterministic field, no
+  force sim, so almost all pure). + sprintStratifiedLayout (slice-owned).
+
+**ALL RENDER FNS ARE NOW THIN DELEGATING SHIMS.** penelope.js: 2024 → 948 lines, 0 live render
+logic. The typed web/src slices (card, grief-inbox, traversal, field-filter, fit, ontology +
+the 9 strangled this arc: standup, topology, sprintbar, menus, aimboard, spikeview, sprintview,
+focusview, fieldview) own the rendering, each equiv-proven against the monolith oracle.
+
+**emergency-strangle-the-monolith LIFTED**: story-resolve-the-strangle-emergency landed (a Hit
+lands-on it), emergency_cost reads resolved:true, features_frozen → 0. The 72 frozen features
+are free. The cybernetic loop closed itself: monolith dead → resolver lands → emergency over.
+
+NEXT (post-strangle, now unfrozen): the SPRINT METHOD (rem-sprint-method-hallie-6-9) — stories
+prehend concrete artifacts via implemented-by (witness edge, no reflow), + collects for sagas
+(mereological 3rd edge family); the enabling fix = predicate-aware prehension_closure
+(inertia.py:80). AND the cutover-stragglers (rem-big-hamartia: commit-as-perishing broken since
+cutover; assign/set-current/perishing all INSERT the proposition VIEW) = finish-the-write-cutover.
+
+MULTI-AGENT NOTE: the strangle ran 5 rounds; rounds 4-5 used parallel sub-agents (each writing
+one .ts slice + equiv harness; parent integrates main.ts serially). It works well; the recipe
+is in the perished frame methods. Heredoc commits (git commit -F - <<EOF) silently failed twice
+— use git commit -F <file> instead.
