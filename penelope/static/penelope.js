@@ -508,15 +508,19 @@ function aimCard(c) {
     +   `<button class="moveb" title="move this story into a sprint (a click, not a drag — keyboard-ok, always works)">↪ move ▾</button>`
     +   `<button class="banish" title="send to New Jersey — out of sight until it resurfaces">🌙 New Jersey</button>`
     + `</div>`
-    // the sign-off form (hidden until ✓ sign off): NOT a binary — a hit and/or miss (each
-    // with its felt-quality) and an ALWAYS-present remainder field (invite the texture no
-    // matter what — Mr. Fusion). At least one of {a verdict+felt, a remainder} is needed.
+    // the sign-off form (hidden until ✓ sign off): NOT a binary, and you DON'T pre-classify
+    // (rem-miss-hallie-6-9-dont-make — auto-calc the verdict from the fields you fill). You
+    // just say what you felt; whether that was a Hit or a Miss is read from one quiet
+    // did-it-land choice (default NEITHER = a plain felt note). The remainder field is ALWAYS
+    // present — invite the texture no matter what (Mr. Fusion). The verdict is inferred, not
+    // demanded up front.
     + `<form class="signoff-form" hidden>`
-    +   `<label class="so-verdict"><input type="radio" name="v-${c.slug}" value="hit"> ✓ Hit</label>`
-    +   `<label class="so-verdict"><input type="radio" name="v-${c.slug}" value="miss"> ✗ Miss</label>`
-    +   `<label class="so-verdict"><input type="radio" name="v-${c.slug}" value="" checked> ◌ just a note</label>`
-    +   `<input class="so-felt" type="text" placeholder="what you felt (required for Hit/Miss)">`
-    +   `<input class="so-rem" type="text" placeholder="a remainder — anything you noticed (optional, always welcome)">`
+    +   `<input class="so-felt" type="text" placeholder="how was it? what you felt…">`
+    +   `<div class="so-land" title="did it land? (optional — leave both off for a plain note)">`
+    +     `<button type="button" class="so-landed" data-land="hit" aria-pressed="false">✓ landed</button>`
+    +     `<button type="button" class="so-landed" data-land="miss" aria-pressed="false">✗ didn't</button>`
+    +   `</div>`
+    +   `<input class="so-rem" type="text" placeholder="a remainder — anything else you noticed (always welcome)">`
     +   `<div class="so-actions"><button type="submit" class="so-submit">sign off</button>`
     +     `<button type="button" class="so-cancel">cancel</button></div>`
     + `</form>`;
@@ -550,16 +554,36 @@ function aimCard(c) {
   };
   soForm.querySelector(".so-cancel").onclick = (e) => { e.stopPropagation(); soForm.hidden = true; };
   soForm.onclick = (e) => e.stopPropagation();   // don't open the drawer while filling
+  // the did-it-land toggle: two buttons, at most ONE pressed (the other clears). Pressing the
+  // pressed one again clears back to NEITHER (= a plain felt note). The verdict is READ from
+  // this, never demanded as a first step — she says what she felt; this just says whether it
+  // landed. (rem-miss-hallie-6-9-dont-make — auto-calc, don't pre-classify.)
+  soForm.querySelectorAll(".so-landed").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const wasOn = btn.getAttribute("aria-pressed") === "true";
+      soForm.querySelectorAll(".so-landed").forEach(b => b.setAttribute("aria-pressed", "false"));
+      btn.setAttribute("aria-pressed", wasOn ? "false" : "true");
+    };
+  });
   soForm.onsubmit = async (e) => {
     e.preventDefault(); e.stopPropagation();
-    const verdict = (soForm.querySelector(`input[name="v-${c.slug}"]:checked`) || {}).value || null;
+    const pressed = soForm.querySelector('.so-landed[aria-pressed="true"]');
+    const verdict = pressed ? pressed.dataset.land : null;   // read, not pre-classified
     const felt = soForm.querySelector(".so-felt").value.trim();
     const remainder = soForm.querySelector(".so-rem").value.trim();
-    if (verdict && !felt) { soForm.querySelector(".so-felt").focus(); return; }  // mandatory felt
-    if (!verdict && !remainder) { soForm.querySelector(".so-rem").focus(); return; }  // need something
+    // auto-calc the act from what's filled: a landed-choice makes felt the verdict's quality;
+    // felt with no landed-choice is itself a remainder (a plain note); the rem field is its own
+    // remainder. At least SOMETHING must be said.
+    if (verdict && !felt) { soForm.querySelector(".so-felt").focus(); return; }  // a verdict needs its felt
+    if (!verdict && !felt && !remainder) { soForm.querySelector(".so-felt").focus(); return; }  // say something
+    // felt-with-no-verdict folds into the remainder stream (a plain felt note IS a remainder).
+    const rem = !verdict
+      ? [felt, remainder].filter(Boolean).join(" — ") || null
+      : (remainder || null);
     await api(`/stories/${c.slug}/sign-off`, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ by: "hallie", verdict, felt: felt || null, remainder: remainder || null }),
+      body: JSON.stringify({ by: "hallie", verdict, felt: verdict ? felt : null, remainder: rem }),
     });
     load();
   };

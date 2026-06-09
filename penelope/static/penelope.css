@@ -132,11 +132,19 @@ html, body {
   margin-top: 6px; padding: 8px; border: 1px solid #4a90d9; border-radius: 8px;
   background: #11161f; display: flex; flex-direction: column; gap: 6px;
 }
-.signoff-form .so-verdict {
-  font-size: 12px; font-weight: 600; color: #f2f5f9; cursor: pointer; margin-right: 12px;
-  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+/* the did-it-land toggle (auto-verdict, rem-miss-hallie-6-9-dont-make): two buttons, at most
+   one pressed; default neither = a plain felt note. Verdict is READ from this, not demanded. */
+.signoff-form .so-land { display: flex; gap: 6px; }
+.signoff-form .so-landed {
+  font-size: 11px; font-weight: 600; color: #c4ccd6; cursor: pointer;
+  border: 1px solid #36404e; background: #0f1620; border-radius: 7px; padding: 3px 10px;
 }
-.signoff-form .so-verdict input { margin: 0; }
+.signoff-form .so-landed[data-land="hit"][aria-pressed="true"] {
+  color: #8ee0aa; border-color: #2e7d5b; background: #14331f;
+}
+.signoff-form .so-landed[data-land="miss"][aria-pressed="true"] {
+  color: #f0a0a0; border-color: #8a3a3a; background: #331717;
+}
 .signoff-form .so-felt, .signoff-form .so-rem {
   font-size: 11px; padding: 3px 6px; border: 1px solid #36404e; border-radius: 6px;
   background: #0f1620; color: #e3e9f0;
