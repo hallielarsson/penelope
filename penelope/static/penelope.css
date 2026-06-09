@@ -113,6 +113,13 @@ html, body {
   border-radius: 10px; font-size: 11px; padding: 1px 8px; cursor: pointer;
 }
 .card .assign-add:hover { border-color: var(--board-bg-2); color: var(--board-bg-2); }
+/* UAT accept — the human signature (§8). Green, distinct from the dashed assign. */
+.card .uat-row { margin-top: 4px; }
+.card .uat-accept {
+  border: 1px solid #2e7d5b; background: #14331f; color: #7fd6a0;
+  border-radius: 10px; font-size: 11px; padding: 1px 9px; cursor: pointer;
+}
+.card .uat-accept:hover { border-color: #7fd6a0; background: #1a4327; }
 
 /* ── the AIM board (r9): columns = aim, state = card appearance ───────────── */
 #aimboard { display: flex; gap: 12px; align-items: flex-start; padding: 16px; overflow-x: auto; height: calc(100% - 56px - 38px); }

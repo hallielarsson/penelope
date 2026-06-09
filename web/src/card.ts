@@ -313,6 +313,33 @@ export function renderCard(input: CardInput, deps: CardDeps, shortCap: number = 
     };
     row.appendChild(add);
     el.appendChild(row);
+
+    // UAT: the human signature (§8) — accepting records a Hit (with an optional note,
+    // the felt-quality of the landing) and REFLOWS the downstream sprint society. The one
+    // act the AI can't do; the card is where Hallie does it. Only on story cards (where
+    // assign exists), since you accept a story, not a raw miss.
+    const uat = document.createElement("div");
+    uat.className = "uat-row";
+    const accept = document.createElement("button");
+    accept.className = "uat-accept";
+    accept.textContent = "✓ accept";
+    accept.title = "Accept this story (UAT) — records your Hit + re-racks downstream sprints";
+    accept.onclick = async (e): Promise<void> => {
+      e.stopPropagation();
+      const ask = deps.prompt ?? ((msg: string) => window.prompt(msg));
+      // a note is OPTIONAL — empty is a bare ✓; text is the felt-quality of the landing.
+      const note = ask("Accept — what did you see? (optional)") ?? "";
+      const r = (await deps.api(`/stories/${slug}/accept`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ by: "hallie", note: note.trim() || null }),
+      })) as { reflowed?: string[] } | undefined;
+      const n = r && r.reflowed ? r.reflowed.length : 0;
+      if (n > 0) accept.title = `accepted — ${n} downstream sprint${n === 1 ? "" : "s"} reflowed`;
+      deps.load();
+    };
+    uat.appendChild(accept);
+    el.appendChild(uat);
   }
 
   el.onclick = (): void => deps.openDrawer(slug);
