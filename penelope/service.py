@@ -389,6 +389,69 @@ def record_hit(conn: psycopg.Connection, slug: str, content: str,
     return slug
 
 
+def downstream_sprints(conn: psycopg.Connection, slug: str) -> list[str]:
+    """The sprint-occasions that (transitively) prehend `slug` — the society downstream of
+    it, native. When `slug`'s truth changes (a human accepts it), these re-concresce: their
+    plans leaned on `slug` being what it was. Cycle-safe; walks live prehensions only."""
+    seen: set[str] = set()
+    frontier = [slug]
+    with conn.cursor() as cur:
+        while frontier:
+            cur_slug = frontier.pop()
+            cur.execute(
+                f"""SELECT lp.subject FROM {SCHEMA}.live_prehension lp
+                     WHERE lp.object = %s AND lp.subject LIKE 'sprint%%'""",
+                (cur_slug,),
+            )
+            for (subj,) in cur.fetchall():
+                if subj not in seen:
+                    seen.add(subj)
+                    frontier.append(subj)
+    seen.discard(slug)
+    return sorted(seen)
+
+
+def accept(conn: psycopg.Connection, slug: str, by: str = "hallie",
+           note: str | None = None) -> dict:
+    """A human ACCEPTS a story (UAT): the one act the AI structurally can't do (§8). It is a
+    Hit — a perceived landing, recorded for its own sake (§4: a story isn't true, its
+    being-tested-true is the fact). The `note` is the human's felt-quality of the landing —
+    what they saw on acceptance, carried IN the Hit's content (a Hit is felt, not filed).
+    Acceptance is a new salt datum, so the sprints that prehended this story RE-RACK against
+    the firmer ground: a 🕯 reflow remainder lands on each downstream sprint (rendered grief).
+
+    Two native moves: record the accept-Hit (become + lands-on the story), then reflow the
+    downstream sprint-society. Returns {hit, reflowed: [sprint slugs newly grieving]}."""
+    body = f"{by} accepted: {slug} tested true (UAT)"
+    if note:
+        body += f" — {note}"
+    hit_slug = unique_slug(conn, slugify(f"accepted {slug} by {by}", prefix="hit"))
+    record_hit(conn, hit_slug, body, lands_on=slug, perceived_by=by, line=by)
+    # reflow: each downstream sprint gets a felt-miss reflow occasion (rendered, idempotent)
+    reflowed: list[str] = []
+    for ds in downstream_sprints(conn, slug):
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""SELECT 1 FROM {SCHEMA}.live_prehension
+                     WHERE object = %s AND predicate = 'felt-miss'
+                       AND subject LIKE 'rem-reflow%%' LIMIT 1""",
+                (ds,),
+            )
+            if cur.fetchone():
+                continue  # already grieving this sprint — don't pile on
+        rem = unique_slug(conn, slugify(f"reflow {ds} after accept {slug}", prefix="rem-reflow"))
+        # the frame must BECOME before any edge points from it (FK on prehension.subject).
+        become(conn, "frame-reflow", "the frame the reflow engine reports from", became_by="reflow")
+        become(conn, rem, f"reflow: {ds} requires reconciliation — its ground {slug} "
+                          f"was accepted (tested true). Reconcile into a new sprint plan.",
+               became_by="reflow")
+        prehend(conn, "frame-reflow", "felt-miss", rem, line="reflow")
+        # the reflow miss prehends the sprint it concerns (so focus shows it there)
+        prehend(conn, rem, "prehends", ds, line="reflow")
+        reflowed.append(ds)
+    return {"hit": hit_slug, "reflowed": reflowed}
+
+
 def occasion_count(conn: psycopg.Connection) -> int:
     """How many occasions the grammar holds — a tiny read that proves the service is
     pointed at a live, populated schema (used by the health/readiness check)."""

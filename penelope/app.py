@@ -574,6 +574,12 @@ class HitIn(BaseModel):
     content: str
     perceived_by: str | None = None    # a human, or a test runner ("pytest", CI)
     confirms: str | None = None        # the projection this hit confirms landed
+    note: str | None = None            # the felt-quality of the landing — what you saw
+
+
+class AcceptIn(BaseModel):
+    by: str = "hallie"                 # who accepts (the human signature — §8)
+    note: str | None = None            # UAT comment: what you noticed on acceptance
 
 
 @app.get("/hits")
@@ -588,15 +594,33 @@ def list_hits() -> list[dict]:
 def record_hit(body: HitIn) -> dict:
     """Record a perceived landing — a human perception of progress, OR a machine
     landing (a green test run, perceived_by='pytest', confirms=<tested story>). A
-    hit perishes into salt the moment it's perceived; it is already an actual event."""
+    hit perishes into salt the moment it's perceived; it is already an actual event.
+    `note` carries the felt-quality of the landing (what you saw) IN the hit's content."""
+    content = body.content + (f" — {body.note}" if body.note else "")
     with db.connect() as conn:
-        slug = service.unique_slug(conn, service.slugify(body.content, prefix="hit"))
+        slug = service.unique_slug(conn, service.slugify(content, prefix="hit"))
         # native: the hit BECOMES + lands-on what it confirms (incl a raw remainder —
         # the symmetric Miss the old FK wall forbade).
-        service.record_hit(conn, slug, body.content,
+        service.record_hit(conn, slug, content,
                            lands_on=body.confirms, perceived_by=body.perceived_by)
         conn.commit()
     return {"slug": slug, "kind": "hit"}
+
+
+@app.post("/stories/{slug}/accept")
+def accept_story(slug: str, body: AcceptIn) -> dict:
+    """UAT: a human ACCEPTS a story — the one act the AI can't do (§8). Records the
+    accept-Hit (with your `note` as its felt-quality) and REFLOWS the downstream sprint
+    society — each sprint that leaned on this story now re-racks against the firmer ground.
+    Returns {hit, reflowed: [sprints newly grieving]} so the UI can show the ripple."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)  # 404 if the story doesn't exist
+        except KeyError:
+            raise HTTPException(404, f"no story: {slug}")
+        result = service.accept(conn, slug, by=body.by, note=body.note)
+        conn.commit()
+    return {"slug": slug, "accepted_by": body.by, **result}
 
 
 # ── retrospective interface (r14) ──────────────────────────────────────────
