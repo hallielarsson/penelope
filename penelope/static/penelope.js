@@ -275,50 +275,12 @@ function societyHeader(title, sub) {
 // TOP of the sprint view — the green lights that LURE the cuts below. This is where you AIM
 // the projection: precipitate a sprint from CT (pull a cut from the near-haze, born lured).
 // dates/deps render on their bands below. Everything here is a projection, read live.
+// STRANGLED → web/src/topology.ts (window.PenelopeTopology), proven faithful (21 equiv
+// assertions, 0 diffs). The head HTML, sublime-card innerHTML, slug-derivation, and the
+// precipitate handler all live typed behind the seam now; this shim delegates.
 function renderTopologyHeader(root, topo) {
-  const near = (topo.sublimes || []).find(s => s.slug === "sublime-ct-near-future");
-  const far  = (topo.sublimes || []).find(s => s.slug === "sublime-nj-all-future");
-  if (!near && !far) return;   // topology not laid yet — nothing to head
-  const wrap = document.createElement("div");
-  wrap.className = "sv-topology";
-  wrap.innerHTML = `<div class="sv-topo-head">⌖ the receding horizons`
-    + `<span class="sv-topo-sub">sublimes that LURE the cuts below — aim the projection here</span></div>`;
-  const lights = document.createElement("div");
-  lights.className = "sv-sublimes";
-  const sublimeCard = (s, label, hint, canPrecip) => {
-    if (!s) return null;
-    const n = (topo.precipitated || []).filter(p => p.sublime === s.slug).length;
-    const el = document.createElement("div");
-    el.className = "sv-sublime";
-    el.innerHTML = `<span class="sv-sublime-name">${label}</span>`
-      + `<span class="sv-sublime-hint">${hint}</span>`
-      + `<span class="sv-sublime-count" title="sprints precipitated from here">${n} precipitated</span>`;
-    if (canPrecip) {
-      const b = document.createElement("button");
-      b.className = "sv-precip-btn";
-      b.textContent = "✛ precipitate a sprint";
-      b.title = "pull a concrete cut out of this near-haze — a sprint born already-lured";
-      b.onclick = async (e) => {
-        e.stopPropagation();
-        const content = prompt("Precipitate a sprint from CT — what's the cut? (its name/aim)");
-        if (!content || !content.trim()) return;
-        const slug = "sprint-" + content.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
-        await api("/sprints/precipitate", {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ slug, content: content.trim(), from_sublime: s.slug }),
-        });
-        load();
-      };
-      el.appendChild(b);
-    }
-    return el;
-  };
-  const ctCard = sublimeCard(near, "🌫 Connecticut", "Near Future — cuts coalesce here", true);
-  const njCard = sublimeCard(far, "🌙 New Jersey", "All Future — the far horizon", false);
-  if (ctCard) lights.appendChild(ctCard);
-  if (njCard) lights.appendChild(njCard);
-  wrap.appendChild(lights);
-  root.appendChild(wrap);
+  if (!window.PenelopeTopology) return;   // seam not loaded — no header (no dark period crash)
+  window.PenelopeTopology.renderHeader(root, topo, { api, load });
 }
 
 // THE STAND UP VIEW (story-standup-*): the Trello-legible board, worked backward from a

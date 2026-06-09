@@ -26,6 +26,11 @@ import {
   STANDUP_COLS,
   type StandupDeps,
 } from "./standup.js";
+import {
+  renderTopologyHeader,
+  type TopologyRead,
+  type TopologyDeps,
+} from "./topology.js";
 
 interface TraversalGlobal {
   open(slug: string): void;
@@ -62,11 +67,18 @@ interface StandupGlobal {
   cols: typeof STANDUP_COLS;
 }
 
+/** The topology-header seam: the monolith hands in /topology data + its impure deps and gets
+ *  the receding-sublimes header (with the precipitate control) appended to the Sprints view. */
+interface TopologyGlobal {
+  renderHeader(root: HTMLElement, topo: TopologyRead, deps: TopologyDeps): void;
+}
+
 declare global {
   interface Window {
     PenelopeTraversal?: TraversalGlobal;
     PenelopeCard?: CardGlobal;
     PenelopeStandup?: StandupGlobal;
+    PenelopeTopology?: TopologyGlobal;
   }
 }
 
@@ -87,6 +99,11 @@ function mount(): void {
     columns: (colMap, deps, compact) => standupColumns(colMap, deps, compact),
     openSlot: (el, slug, colKey, deps) => openBecomingSlot(el, slug, colKey, deps),
     cols: STANDUP_COLS,
+  };
+
+  // The topology-header seam (the Sprints view's receding-sublimes header).
+  window.PenelopeTopology = {
+    renderHeader: (root, topo, deps) => renderTopologyHeader(root, topo, deps),
   };
 
   const modal = document.getElementById("tv-modal");

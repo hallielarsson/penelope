@@ -12,6 +12,7 @@ import { TraversalView } from "./traversal.js";
 import "./field-filter.js";
 import { renderCard, renderRemainderCard, cardModel, remainderModel, } from "./card.js";
 import { standupColumns, openBecomingSlot, STANDUP_COLS, } from "./standup.js";
+import { renderTopologyHeader, } from "./topology.js";
 function mount() {
     // The card seam binds UNCONDITIONALLY — it owns no container, so it must be
     // available even on pages without the traversal modal (and before the early
@@ -28,6 +29,10 @@ function mount() {
         columns: (colMap, deps, compact) => standupColumns(colMap, deps, compact),
         openSlot: (el, slug, colKey, deps) => openBecomingSlot(el, slug, colKey, deps),
         cols: STANDUP_COLS,
+    };
+    // The topology-header seam (the Sprints view's receding-sublimes header).
+    window.PenelopeTopology = {
+        renderHeader: (root, topo, deps) => renderTopologyHeader(root, topo, deps),
     };
     const modal = document.getElementById("tv-modal");
     const svg = document.getElementById("tv-svg");
