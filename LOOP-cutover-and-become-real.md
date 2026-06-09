@@ -150,3 +150,23 @@ These error LOUDLY under canon (anti-lie), each a story for Hallie. The legibili
 hamartia (rerack lanes) + analytics story await her taste too.
 NEXT TICK: check t for Hallie's design aims or new direction; if none, HOLD (don't
 manufacture work, don't force-port). Trello Layer-2 stays Hallie+me live.
+
+---
+## LOOP STOPPED CLEAN (2026-06-09 ~11:15, r49) — canon arc complete, rest is Hallie's
+The autonomous arc is DONE through everything that doesn't need Hallie's design aim:
+  ✓ r44 grief-cost ceiling test (pays out; grief-is-one-species landing)
+  ✓ r45 drift closed (spike re-migrated fresh from public)
+  ✓ r46 PHILOSOPHY fold + TS-frontend verified
+  ✓ r47 /propositions + /prehensions native (kind derived live)
+  ✓ r48 SPIKE IS CANON — whole app reads+writes occasion grammar; verified by eye
+  ✓ r49 /sprints create native; analytics user story promoted; un-modeled writes flagged
+Penelope runs on its own grammar. public = superseded legacy (kept, backed up). All
+tagged + pushed. Loop stopped (not paused) because the remaining work is 4 grammar-DESIGN
+questions that are Hallie's, not loop-ports:
+  1. is_current — "the current sprint" in no-`is`? (blocks /current, aim-into-in_progress)
+  2. New-Jersey/backlog snooze — dated edge? (blocks /banish /recall /defer /tick)
+  3. users/assignment — frame-occasions + assigned-to edges? (blocks /assign /unassign)
+  4. git perishing linkage — became_by → commit_sha (blocks /perishings/sync, commits)
+Plus: the legibility hamartia (rerack lanes incoherent to newcomers) awaits her taste,
+and the Trello Layer-2 mapping is explicitly Hallie+me LIVE (the HAL/SAL lesson — not a
+heuristic). To resume: pick any of the above and re-run /loop, or just dive in together.
