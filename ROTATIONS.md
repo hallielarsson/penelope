@@ -1225,3 +1225,93 @@ handing user stories, catching process drift — and the loop metabolized it. Hi
 
 Loop stopped cleanly (cron d61d0d11 cancelled). The plan records what's done, what's open,
 and the open forks — no lies. `hit` for the graceful landing.
+
+## r40 — the postmortem and the strangler-fig spike: the metaphysics outran the schema (2026-06-04)
+
+Hallie called it: *"we're accruing enough hamartia that we should register it, do a
+postmortem, and discuss whether we've accrued enough tech debt in the prototype to
+dissolve what we've built and start fresh from what works."* Penelope doing to Penelope
+exactly what Penelope is for (§5: versioning is perishing; every perishing carries a
+hamartia). See `POSTMORTEM-r40.md` for the full evidence.
+
+**The structural hamartia (the load-bearing misses):**
+- **The side-table FK wall** — `prehension.object → proposition(slug)`, but `remainder`
+  is a separate table, so a remainder *cannot be the object of a prehension*. A Hit can't
+  land on a miss; the symmetric Miss can't be modeled. Worked around ~5 builds by promoting
+  remainders to stories. The workaround was the smell.
+- **Stored modality** — `kind`/`phase` columns ON the node (substance residue); the
+  anti-lie guarantee wants modality *read at the prehension*, never stored.
+- **Monofile** (penelope.js 1396, app.py 589, penelope.css 543) + **documentation-by-NOT**
+  (Hallie crit ×4 each). Ontology landing AFTER the code, repeatedly.
+
+**The decision (Hallie):** CRIT FIRST, then decide — freeze live Penelope green and
+demoable, take it to a code review (the tenth, most-unforgiving stakeholder), let the crit
+be more evidence before any spike or lock. A nine-advocate stakeholder panel (mama-bear
+firm, Strength not Chariot) converged on **C → B**: spike the doubled-datum/edges-not-state
+slice; if it dissolves the side-table wall, grieve the prototype into the fresh paradigm
+with the salt as seed. The crit landed a cross-team **hit** — an ND designer on the other
+team got the process-metaphysics framing (it *clicked* for a substance-native outsider, §11),
+and Hallie's boss's independent "Work/Yield = what moves the needle" turned out to be our
+Actual-Event/Datum under another name (two vocabularies, one joint — added to the glossary).
+
+**Built — the strangler-fig spike (option C, isolated in schema `spike`):** the one-table
+grammar. ONE node-type `occasion` (slug/content/became_by/became_at — no kind, no phase),
+ONE edge `prehension` (subject/predicate/object/line/dissolved_at). The FK on `object`
+references `occasion`, so a prehension can point at ANYTHING. A CHECK forbids `predicate =
+'is'` — the no-`is` rule enforced in the schema itself. Modality READ at-prehension by SQL
+resolvers: `phase_at` (density → volatile/fluid/salt, observer-line-relative), `board_card`
+(role/yield/contested computed, contested checked FIRST so a landing can't launder a live
+miss), `reads_as_open_miss`, `yield_at`, `landings_on`, `prehend`, `dissolve`. 600 occasions
++ 487 prehensions migrated from public.
+
+**THE FIG LIVES** (acceptance test `rem-the-fig-must-live-hallie`, all three verified on
+live data): (1) `story-rerack-feels-jittery --prehends--> rem-rerack-flickers` — a prehension
+points at a raw remainder, FK wall gone; (2) `hit-rerack-settles --lands-on-->
+rem-rerack-flickers` (+3 more) — a Hit lands on a remainder, the symmetric Miss the old
+schema structurally forbade; (3) phase computed at the prehension, no stored column. Not a
+death-mask (remainders merely moved) — a living branch the old tree could not grow.
+
+**The cutover path DECIDED (Hallie):** NATIVE occasion-grammar, NO compat views. Rewrite
+reads + the 18 write endpoints to speak occasion+prehension DIRECTLY so the old vocabulary
+(proposition/remainder/hit) is GONE from call-sites, not frozen behind views (which would
+re-grow the exact death-mask debt the spike was built to avoid). Most work now, zero
+permanent debt. Multi-session, incremental, one endpoint at a time, each verified in Chrome,
+`public` kept as the recoverable safety net throughout (supersedes-not-delete, no Year-Zero).
+`STRANGLER-BRIEF.md` is the standing mandate. The dissolve LOCK stays Hallie's (§8).
+
+## r41 — the service layer: the cutover keystone, reads complete (2026-06-04 → 2026-06-09)
+
+The native cutover does NOT happen by rewriting inline SQL across ~18 endpoints (that
+re-scatters the grammar — the duplicated-logic bug, one level up). Hallie's keystone
+(`rem-architecture-hallie-the-keystone`): put **one service layer** between the endpoints
+and the storage. `penelope/service.py` — `SCHEMA = "spike"` is the single swap point; flip
+that one string (and the write path) and the whole app's grammar flips, no call-site
+touched. The spike SQL functions ARE the interface in the DB; the module is the thin typed
+wrapper. Grow it one method at a time, each verified before the next.
+
+**Built — the read side, complete:**
+- `board(observer)` + `focus(slug, observer)` (the earlier strokes): the board read in the
+  one-table grammar; focus DEFINES its center (the sublime it's lured toward, walked up the
+  lure-chain) rather than receiving it — a circle is center+radius, not infinite sides.
+- `propositions(observer)` — every occasion's board_card, density-first (legacy contract);
+  no proposition TABLE, no stored kind/phase. The leaf looks the same; the fig grew.
+- `prehensions()` — live_prehension edges (dissolved hidden; currency IS being-prehended).
+- `remainders(observer)` — the grief inbox computed live (reads_as_open_miss / contested),
+  never a stored resolved flag.
+- `hits()` — the lands-on landings, including 4 landing on raw remainders (the symmetric
+  Miss made native).
+
+Verified on live spike data: 600 occasions, 462 live edges, density ordering holds, the
+symmetric-Miss landings present. `public` untouched; backups dumped + verified first. Hit
+recorded in the live plan (`hit-service-py-reads-complete-propositions`, confirms
+`story-service-py-reads-done-board`). Tagged `penelope-service-reads-complete`.
+
+**▶ NEXT — open lures (seriated):**
+- `story-service-py-writes-wrap-spike`: wrap the writes (`prehend`/`dissolve` +
+  record/resolve/promote/plan/aim) through the service, native.
+- `sprint-thin-the-endpoints`: point the ~18 endpoints at the service (no SQL in call-sites).
+- `sprint-the-swap`: flip `SCHEMA` — the whole app reads the one-table grammar; confirm
+  public fully retired from call-sites (`story-retire-public-reads-confirm-no`).
+- The frontend (downstream): bespoke pure-TS reactive read-projection layer, ~150 LOC, our
+  own grammar (NOT React/framework — they ship a borrowed metaphysics). d3 keeps the SVG.
+- The dissolve LOCK and the human sign-off stay **Hallie's** (§8). The AI grows the fig.
