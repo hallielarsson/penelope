@@ -53,11 +53,23 @@ lose almost nothing. That's the whole thesis, dogfooded.*
      (classes/title/meta/seats), NOT the action row — so the UAT row can change freely.
      See `rem-finding-r63-re-5-6-the`. **#3 dropdown** deferred to Hallie; **#4 dead
      sprint-view top buttons** still open (kill + resurface live hamartia).
-2. **The planning-topology roadmap** (`sublime-perfect-sprint-planning`, luring 6 features):
-   NJ/CT are SUBLIMES not sprints (receding green lights that LURE work); sprints PRECIPITATE
-   from CT; Predicted-Dates are PROJECTED prehensions on sprints (time lives there, not in
-   the sprint's shape); cross-sprint deps; is_current is READ (furthest-coalesced-from-CT)
-   not stored; the whole topology is a PROJECTION (plan-as-lure), never laundered into now.
+2. **The planning-topology roadmap** (`sublime-perfect-sprint-planning`, luring 6 features) —
+   **MECHANISM COMPLETE as of r68; the rest is Hallie's CONTENT/forks (see `rem-loop-landing-r61-r68`).**
+   The named doors now exist (the grammar can express the whole topology):
+   - r65 NJ/CT BECAME sublimes (`sublime-nj-all-future` / `sublime-ct-near-future`, read
+     `kind=sublime`, each `--lures--> sublime-perfect-sprint-planning`).
+   - r66 `service.precipitate_sprint` + `POST /sprints/precipitate` — a sprint born already-
+     lured from CT (`sublime --lures--> sprint` at birth, not create-container-then-fill).
+   - r67 `service.predict_date` + `POST /sprints/predict-date` — `date --predicts--> sprint`,
+     time in the Date not the sprint's shape; **projection-ness is READ from phase, not flagged**.
+   - r68 `service.depend` + `POST /stories/depend` — `story --depends-on--> story`, cross-
+     sprint; the dep GRAPH reads live via `GET /prehensions` (predicate=`depends-on`).
+   - `planning-topology-is-projection` satisfied in principle (read-projection-from-phase).
+   **What's Hallie's** (the loop did NOT guess): the projection CONTENT (which sprints/dates/deps);
+   `is-current-is-read-not-stored` — her decision on HOW recession-position is measured (LIVE GAP:
+   `is_current` NULL on the spike canon, nothing reads current — `rem-finding-r66`); the 65
+   CT-as-bucket edges direction-flip (`rem-finding-r65`); UAT #3 dropdown + #5/#6 sign-off VIEW
+   fork (`rem-finding-r63`). The MECHANISM/CONTENT line is the load-bearing method of this arc.
 
 ## How Hallie works (honor this — it's why today worked)
 - **The miss is the signal.** Drop misses into the tool (`POST /remainders reported_by`),

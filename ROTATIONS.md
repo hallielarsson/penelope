@@ -1352,3 +1352,17 @@ backup → commit → push → tag. HANDOFF-for-apprentice.md is the recovery do
 - Still lured + open: sprints-precipitate-from-ct, predicted-dates-as-projected-prehension,
   cross-sprint-feature-deps (predicate `depends-on` already in the grammar),
   is-current-is-read-not-stored, planning-topology-is-projection.
+
+**r67–r68 — topology mechanism completed, loop stopped clean:**
+- **r67** `story-predicted-dates-as-projected-prehension` — `service.predict_date` + POST
+  /sprints/predict-date: `date --predicts--> sprint` (time in the Date, not the sprint shape;
+  resolves it's-the-shape-not-the-time). Projection-ness is READ from phase (un-perished =
+  projective), never a flag — perished as a method.
+- **r68** `story-cross-sprint-feature-deps` — `service.depend`/undepend + POST /stories/depend:
+  `story --depends-on--> story`, cross-sprint; dep-graph reads via GET /prehensions (no new
+  endpoint). The LAST mechanism door. `planning-topology-is-projection` satisfied in principle.
+
+**Loop stopped here (r68) by design** — the topology MECHANISM is exhausted; what remains is
+Hallie's CONTENT (which sprints/dates/deps — aim via the doors) + her taste/lock forks
+(is-current measure, the 65 CT-as-bucket edge-flip, UAT #3 dropdown, #5/#6 sign-off view).
+The loop did not manufacture content. Full arc + what's-hers: `rem-loop-landing-r61-r68`.
