@@ -246,10 +246,13 @@ class DeferIn(BaseModel):
 
 @app.post("/remainders")
 def drop_remainder(body: RemainderIn) -> dict:
-    """Record a raw 'this doesn't work right' into the graph. No story required —
-    the structure grows toward it later. Returns the slug it landed under."""
+    """Record a raw 'this doesn't work right' into the graph, NATIVE (spike canon). A miss
+    becomes an occasion + a frame felt-miss edge (being-a-miss is relational, §4.1). No
+    story required — structure grows toward it later. Returns the slug it landed under."""
     with db.connect() as conn:
-        slug = remainder_engine.drop(conn, body.content, body.reported_by)
+        slug = service.unique_slug(conn, service.slugify(body.content, prefix="rem"))
+        service.record_remainder(conn, slug, body.content, reported_by=body.reported_by)
+        conn.commit()
     return {"slug": slug, "status": "open"}
 
 
@@ -273,9 +276,10 @@ def resolve_remainder(slug: str, body: ResolveIn) -> dict:
             inertia_engine.inertia_of(conn, body.into_slug)  # 404 if target missing
         except KeyError:
             raise HTTPException(404, f"no proposition to resolve into: {body.into_slug}")
-        ok = remainder_engine.resolve(conn, slug, body.into_slug)
-        if not ok:
-            raise HTTPException(404, f"no open remainder: {slug}")
+        # native: lay a `into_slug --divides-into--> slug` prehension (rests the miss by
+        # the edge, read-at-prehension — no stored resolved flag).
+        service.resolve_remainder(conn, slug, body.into_slug)
+        conn.commit()
     return {"slug": slug, "resolved_into": body.into_slug, "status": "rested"}
 
 
@@ -285,10 +289,18 @@ def promote_remainder(slug: str, body: PromoteIn) -> dict:
     path). kind='bugfix' (a fix) or kind='story' (a NEW clarity that wasn't there
     before). Records `story --prehends--> remainder` (the story gathers the miss as
     its origin) and rests the remainder. Returns the new story slug."""
-    with db.connect() as conn:
-        new_slug = remainder_engine.promote(conn, slug, kind=body.kind, title=body.title)
-        if new_slug is None:
-            raise HTTPException(404, f"no open remainder: {slug}")
+    with db.connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT content FROM occasion WHERE slug = %s", (slug,))
+        row = cur.fetchone()
+        if row is None:
+            raise HTTPException(404, f"no occasion: {slug}")
+        prefix = "story" if body.kind == "story" else "bugfix"
+        title = body.title or row[0]
+        new_slug = service.unique_slug(conn, service.slugify(title, prefix=prefix))
+        # native: the story BECOMES + prehends/divides-into the miss (gathers it as origin,
+        # which rests it — read live, not a flag).
+        service.promote_remainder(conn, slug, new_slug, title)
+        conn.commit()
     return {"slug": slug, "promoted_to": new_slug, "kind": body.kind, "status": "rested"}
 
 
@@ -378,7 +390,9 @@ def plan_story(slug: str, body: PlanIn) -> dict:
                 inertia_engine.inertia_of(conn, s)
             except KeyError:
                 raise HTTPException(404, f"no proposition: {s}")
-        sprint_engine.plan(conn, slug, body.story_slug)
+        # native: a `sprint --plans--> story` prehension (lures-toward, not containment).
+        service.plan_story(conn, slug, body.story_slug)
+        conn.commit()
     return {"sprint": slug, "plans": body.story_slug}
 
 
@@ -571,8 +585,12 @@ def record_hit(body: HitIn) -> dict:
     landing (a green test run, perceived_by='pytest', confirms=<tested story>). A
     hit perishes into salt the moment it's perceived; it is already an actual event."""
     with db.connect() as conn:
-        slug = hit_engine.record(conn, body.content,
-                                 perceived_by=body.perceived_by, confirms=body.confirms)
+        slug = service.unique_slug(conn, service.slugify(body.content, prefix="hit"))
+        # native: the hit BECOMES + lands-on what it confirms (incl a raw remainder —
+        # the symmetric Miss the old FK wall forbade).
+        service.record_hit(conn, slug, body.content,
+                           lands_on=body.confirms, perceived_by=body.perceived_by)
+        conn.commit()
     return {"slug": slug, "kind": "hit"}
 
 

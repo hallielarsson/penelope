@@ -80,8 +80,10 @@ CREATE OR REPLACE VIEW spike.remainder AS
         o.content,
         o.became_by AS reported_by,
         o.became_at AS reported_at,
-        (SELECT di.object FROM spike.live_prehension di WHERE di.subject = o.slug AND di.predicate = 'divides-into' LIMIT 1) AS resolved_into,
-        (SELECT di.created_at FROM spike.live_prehension di WHERE di.subject = o.slug AND di.predicate = 'divides-into' LIMIT 1) AS resolved_at,
+        -- the miss is the OBJECT of a divides-into edge (story --divides-into--> rem);
+        -- resolved_into = the subject (the successor that gathered it). rests it, read live.
+        (SELECT di.subject FROM spike.live_prehension di WHERE di.object = o.slug AND di.predicate = 'divides-into' LIMIT 1) AS resolved_into,
+        (SELECT di.created_at FROM spike.live_prehension di WHERE di.object = o.slug AND di.predicate = 'divides-into' LIMIT 1) AS resolved_at,
         NULL::text AS backlog,
         NULL::timestamptz AS surface_at
       FROM spike.occasion o

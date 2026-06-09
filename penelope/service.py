@@ -23,9 +23,31 @@ recoverable safety net throughout — supersedes-not-delete, no Year-Zero.
 """
 from __future__ import annotations
 
+import re
+
 import psycopg
 
 from . import db
+
+
+def slugify(content: str, *, prefix: str = "", maxlen: int = 60) -> str:
+    """Content → a slug stem (the legacy _slugify shape: first ~5 lowercase word-tokens,
+    hyphenated), optionally prefixed. The caller de-dupes against existing occasions."""
+    words = re.findall(r"[a-z0-9]+", content.lower())[:6]
+    stem = "-".join(words) or "occasion"
+    return (f"{prefix}-{stem}" if prefix else stem)[:maxlen]
+
+
+def unique_slug(conn: psycopg.Connection, base: str) -> str:
+    """`base`, or base-2/base-3/… — the first not already an occasion."""
+    with conn.cursor() as cur:
+        slug, n = base, 1
+        while True:
+            cur.execute(f"SELECT 1 FROM {SCHEMA}.occasion WHERE slug = %s", (slug,))
+            if cur.fetchone() is None:
+                return slug
+            n += 1
+            slug = f"{base}-{n}"
 
 # THE SWAP POINT. Today the live app still reads `public` via the legacy engines; this
 # service reads the one-table grammar from `SCHEMA`. When every endpoint has moved onto
