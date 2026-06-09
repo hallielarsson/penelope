@@ -377,8 +377,13 @@ def create_sprint(body: SprintIn) -> dict:
                 inertia_engine.inertia_of(conn, body.predecessor)
             except KeyError:
                 raise HTTPException(404, f"no predecessor sprint: {body.predecessor}")
-        slug = sprint_engine.create(conn, body.slug, body.content, predecessor=body.predecessor)
-    return {"slug": slug, "kind": "version"}
+        # native: the sprint occasion BECOMES; if it has a predecessor it prehends it
+        # (joins the society — a later change there reflows here, §5).
+        service.become(conn, body.slug, body.content)
+        if body.predecessor:
+            service.prehend(conn, body.slug, "prehends", body.predecessor)
+        conn.commit()
+    return {"slug": body.slug, "kind": "version"}
 
 
 @app.post("/sprints/{slug}/plan")
