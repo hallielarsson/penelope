@@ -133,3 +133,20 @@ NEXT-TICK AGENDA (fork-independent canon cleanup):
      perishing) are public bridges — each a real "how does this live in no-`is`?" design
      question for Hallie, not a loop-port.
 Tag each step. Lock stays Hallie's. Trello Layer-2 stays Hallie+me LIVE.
+
+---
+## LOOP STATE (updated 2026-06-09 ~10:48, r49) — canon edges reached
+SPIKE CANON solid (r48). Clean writes all native now (r49): /remainders drop/resolve/
+promote, /hits, /sprints/plan, /sprints create. Analytics user story promoted.
+REACHED THE FORK-INDEPENDENT EDGE — what remains needs Hallie's GRAMMAR-DESIGN aims,
+not loop-ports (HAL/SAL: don't force-port a mechanic unthought):
+  - is_current: how does "the current sprint" live in no-`is` grammar? (a lures-now edge?
+    a frame's focus?) Blocks /sprints/current + aim-into-in_progress/up_next.
+  - New-Jersey/backlog snooze: surface_at timing — a dated dread-edge? Blocks /banish/
+    /recall/defer/tick.
+  - users/assignment: app_user as frame-occasions + assigned-to edges? Blocks /assign.
+  - git perishing linkage: became_by → commit_sha. Blocks /perishings/sync, commits.
+These error LOUDLY under canon (anti-lie), each a story for Hallie. The legibility
+hamartia (rerack lanes) + analytics story await her taste too.
+NEXT TICK: check t for Hallie's design aims or new direction; if none, HOLD (don't
+manufacture work, don't force-port). Trello Layer-2 stays Hallie+me live.
