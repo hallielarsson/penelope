@@ -65,6 +65,12 @@ lose almost nothing. That's the whole thesis, dogfooded.*
    - r68 `service.depend` + `POST /stories/depend` — `story --depends-on--> story`, cross-
      sprint; the dep GRAPH reads live via `GET /prehensions` (predicate=`depends-on`).
    - `planning-topology-is-projection` satisfied in principle (read-projection-from-phase).
+   - **r69–r70 the doors are now OPERABLE IN THE TOOL** (Hallie asked "is the interface enough
+     to review it?" — it wasn't; the doors were API-only/invisible. THE DOOR IS THE BUTTON.):
+     `GET /topology` + `service.topology()` feed the **Sprints view**, which gained a receding-
+     sublimes header (Connecticut **✛ precipitate** button + New Jersey) and per-band **📅 by…**
+     predict-date buttons (dates render as chips). The **aim card** gained a **⇲ depends** picker
+     (toggle on/off, `POST /stories/undepend`) + a deps chip. All three doors usable without curl.
    **What's Hallie's** (the loop did NOT guess): the projection CONTENT (which sprints/dates/deps);
    `is-current-is-read-not-stored` — her decision on HOW recession-position is measured (LIVE GAP:
    `is_current` NULL on the spike canon, nothing reads current — `rem-finding-r66`); the 65
