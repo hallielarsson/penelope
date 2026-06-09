@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Muslin — drag semantics on the Stand Up View</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; background: #0f1620; color: #e3e9f0; margin: 0; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #9aa7b6; margin: 0 0 22px; max-width: 760px; }
+  .rule { background: rgba(120,170,255,.08); border: 1px dashed rgba(120,170,255,.4); border-radius: 10px; padding: 12px 16px; margin-bottom: 22px; max-width: 760px; }
+  .rule b { color: #8ee0aa; }
+  .opts { display: flex; gap: 16px; flex-wrap: wrap; }
+  .opt { flex: 1 1 300px; background: #161d28; border: 1px solid #2a3340; border-radius: 12px; padding: 16px; }
+  .opt h2 { font-size: 16px; margin: 0 0 2px; }
+  .opt .tag { font-size: 11px; font-weight: 700; border-radius: 8px; padding: 1px 8px; }
+  .lean { box-shadow: 0 0 0 2px rgba(46,125,91,.5); }
+  .lean h2::after { content: "  ← I lean here"; color: #8ee0aa; font-size: 12px; font-weight: 600; }
+  .cols { display: flex; gap: 6px; margin: 12px 0; }
+  .col { flex: 1; border-radius: 7px; padding: 6px 4px; text-align: center; font-size: 10px; font-weight: 700; }
+  .c-done { background: rgba(46,125,91,.18); color: #8ee0aa; }
+  .c-blocked { background: rgba(181,71,8,.18); color: #f0a878; }
+  .c-doing { background: rgba(255,171,74,.15); color: #ffc98a; }
+  .c-next { background: rgba(107,118,134,.2); color: #aeb8c6; }
+  .drop-ok { outline: 2px dashed #8ee0aa; }
+  .drop-no { opacity: .5; }
+  .drop-form { outline: 2px dotted #f0a878; }
+  .legend { font-size: 11px; color: #9aa7b6; margin-top: 6px; }
+  .legend span { margin-right: 12px; }
+  .tradeoff { font-size: 12px; color: #c4ccd6; margin-top: 10px; }
+  .tradeoff .good::before { content: "✓ "; color: #8ee0aa; }
+  .tradeoff .bad::before { content: "✗ "; color: #f0a878; }
+  code { background: #0c1118; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h1>Drag semantics — the Stand Up View · 3 muslins</h1>
+  <p class="sub">The columns are <b>computed readings</b> (Done = a sign-off Hit landed; Blocked = a live
+  dep / owed sign-off; Doing = assigned; Next = the rest). So some "drags" are real re-prehensions
+  and some would <i>fake a status</i>. Three ways to resolve — pick the beat frequency.</p>
+
+  <div class="rule">
+    The hard rule: <b>don't fake a status.</b> A column is a reading, not a bucket. A drag that
+    would <b>lie</b> (drop into Done without saying what you felt) must open the <b>real act</b>,
+    never silently set a flag. Doing/Next drops ARE real (assign / unassign). Done/Blocked are the
+    fork.
+  </div>
+
+  <div class="opts">
+
+    <div class="opt lean">
+      <h2>A · drag the moves that ARE moves</h2>
+      <div class="cols">
+        <div class="col c-done drop-no">Done</div>
+        <div class="col c-blocked drop-no">Blocked</div>
+        <div class="col c-doing drop-ok">Doing</div>
+        <div class="col c-next drop-ok">Next</div>
+      </div>
+      <div class="legend"><span class="drop-ok-l">▢ dashed = accepts a drop</span> <span>faded = drop-disabled, use the card button</span></div>
+      <p class="tradeoff">
+        <span class="good">Doing/Next accept drops → assign / unassign, silent, true Trello feel.</span><br>
+        <span class="good">Done/Blocked drop-disabled; their on-card buttons (sign-off / depends) do the act.</span><br>
+        <span class="bad">two interaction grammars on one board (drag some, button others).</span>
+      </p>
+    </div>
+
+    <div class="opt">
+      <h2>B · drag everywhere, acts open a form</h2>
+      <div class="cols">
+        <div class="col c-done drop-form">Done</div>
+        <div class="col c-blocked drop-form">Blocked</div>
+        <div class="col c-doing drop-ok">Doing</div>
+        <div class="col c-next drop-ok">Next</div>
+      </div>
+      <div class="legend"><span>▢ dashed = silent drop</span> <span style="color:#f0a878">⋯ dotted = drop opens a form</span></div>
+      <p class="tradeoff">
+        <span class="good">most Trello-like — every column accepts a drag.</span><br>
+        <span class="bad">Done/Blocked drop pops a form mid-drag (snap back if cancelled) — the drag
+        "lies then asks." The motion implies done before it's true.</span>
+      </p>
+    </div>
+
+    <div class="opt">
+      <h2>C · no drag — pure readings, all acts are buttons</h2>
+      <div class="cols">
+        <div class="col c-done drop-no">Done</div>
+        <div class="col c-blocked drop-no">Blocked</div>
+        <div class="col c-doing drop-no">Doing</div>
+        <div class="col c-next drop-no">Next</div>
+      </div>
+      <div class="legend"><span>no column accepts a drop — the board never pretends a drag changes truth</span></div>
+      <p class="tradeoff">
+        <span class="good">purest to the philosophy — columns stay honest readings, period.</span><br>
+        <span class="good">every act is a named button on the card (assign / sign-off / depend).</span><br>
+        <span class="bad">least Trello muscle-memory — looks like a board you can't drag.</span>
+      </p>
+    </div>
+
+  </div>
+</body>
+</html>
