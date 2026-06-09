@@ -11,7 +11,7 @@ lose almost nothing. That's the whole thesis, dogfooded.*
    (kill stale uvicorns first — `pkill -9 -f "uvicorn penelope.app"`; a stale one shadowing
    the port bit me twice today.)
 2. `git log --oneline -8` + `git tag | grep penelope/r | sort -V | tail` — the rotation tail
-   is the human-readable perishing record. We're at **r60** as of this writing.
+   is the human-readable perishing record. We are at **r63** as of this writing.
 3. **Read the plan FROM THE GRAPH, not from memory or a stale doc** (the first loop rule):
    `curl localhost:8011/board`, and the recent remainders:
    `psql "$DSN" -tA -c "SET search_path TO spike,public; SELECT slug, left(content,80) FROM remainder WHERE resolved_into IS NULL ORDER BY reported_at DESC LIMIT 30"`
@@ -34,11 +34,25 @@ lose almost nothing. That's the whole thesis, dogfooded.*
 
 ## The two live piles (the now-work — both in the graph, both Hallie's to aim)
 1. **The 7 UAT-jank misses** (`rem-miss-hallie-6-9-*`) — the bar Hallie named: *make the
-   tool dogfoodable so she can drop misses IN it, not in chat.* Root cause = card renderers
-   are inconsistent (aimCard vs cardEl vs grief-inbox); unify the card and fixes propagate
-   (this also fixes "can't withhold sign-off on the grief board"). Then auto-verdict (read
-   hit/miss from the filled fields, don't make her pre-classify), then contrast + the
-   un-dismissable move dropdown.
+   tool dogfoodable so she can drop misses IN it, not in chat.*
+   - **#1 contrast** — DONE (r61). **#2 auto-verdict** — DONE (r62): the sign-off form is
+     felt-primary + a quiet two-state did-it-land toggle (default neither = a plain note);
+     the verdict is READ, never pre-classified.
+   - **#5/#6 (re-scoped r63 — read this before touching it):** the sign-off BACKEND is DONE
+     and three-state-correct. `closure_by_frame` AND `all_closures` both read `signed` /
+     `missed` (= reject-with-hamartia, the WITHHELD sign-off — "unfilled ≠ rejected, MUST
+     read differently") / `owed`. `sign_off(verdict="miss")` already lays the withhold.
+     The remaining gap is PURELY FRONTEND + TASTE: (a) NO `owes-signoff` edges exist in the
+     live graph yet, so closure renders nothing — laying them (story owes frame-qa /
+     frame-product-owner) is a projection act and WHICH frames owe what is Hallie's call;
+     (b) the "grief board" = `#board` = the 🕯 Grief Inbox renders REMAINDERS (raw misses,
+     Promote/Defer), NOT stories-owing-sign-off — so the withhold path isn't reachable there
+     by construction; which view should surface owes-signoff is a Hallie fork; (c) the typed
+     `web/src/card.ts renderCard` still has the STALE pre-r53 `✓ accept` button, not the r62
+     sign-off form. NOTE: `card.equiv.mjs` (134,215 assertions) guards the card BODY only
+     (classes/title/meta/seats), NOT the action row — so the UAT row can change freely.
+     See `rem-finding-r63-re-5-6-the`. **#3 dropdown** deferred to Hallie; **#4 dead
+     sprint-view top buttons** still open (kill + resurface live hamartia).
 2. **The planning-topology roadmap** (`sublime-perfect-sprint-planning`, luring 6 features):
    NJ/CT are SUBLIMES not sprints (receding green lights that LURE work); sprints PRECIPITATE
    from CT; Predicted-Dates are PROJECTED prehensions on sprints (time lives there, not in
