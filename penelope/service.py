@@ -203,6 +203,126 @@ def hits(conn: psycopg.Connection) -> list[dict]:
         return [dict(zip(cols, row)) for row in cur.fetchall()]
 
 
+# ── the write side: three primitives, then the composites built FROM them ──────────
+# Every write in the one-table grammar is one of exactly three moves: an occasion
+# BECOMES (a node), a prehension is laid (an edge felt), or a prehension DISSOLVES (an
+# edge perishes — never deleted, currency is being-prehended-now). The legacy composite
+# writes (record/promote/plan/aim/hit) are not new verbs — they are *compositions* of
+# these three. Expressing them as compositions, not as bespoke SQL, is what keeps the
+# fig alive instead of a death-mask: the grammar has ONE home, the moves don't drift.
+
+def become(conn: psycopg.Connection, slug: str, content: str,
+           became_by: str | None = None) -> str:
+    """An occasion BECOMES — the node-writer. Idempotent on slug (re-becoming revises the
+    content: a re-conception of the same occasion, not an error), so the write path is
+    safe to retry. 'become', not 'create': it doesn't get constructed and then sit
+    being-itself — it becomes, by a prior occasion, at a moment. The verb is the ontology."""
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT {SCHEMA}.become(%s, %s, %s)", (slug, content, became_by))
+        return cur.fetchone()[0]
+
+
+def prehend(conn: psycopg.Connection, subject: str, predicate: str, object: str,
+            line: str | None = None, note: str | None = None) -> int:
+    """A prehension is laid — the edge-writer, the only way occasions relate (no `is`, §1).
+    Upsert-with-revive: re-prehending a dissolved edge revives it (a lure is a perished
+    datum felt live). Returns the prehension id. The `line` is the observer's own thread
+    (pastness is line-relative); the `note` is the felt quality, optional."""
+    with conn.cursor() as cur:
+        cur.execute(
+            f"SELECT {SCHEMA}.prehend(%s, %s, %s, %s, %s)",
+            (subject, predicate, object, line, note),
+        )
+        return int(cur.fetchone()[0])
+
+
+def dissolve(conn: psycopg.Connection, subject: str, predicate: str, object: str) -> int:
+    """A prehension DISSOLVES — it perishes WRT now, it is not deleted. Only a live
+    prehension can perish; dissolving an already-perished one raises (supersede is
+    idempotent on intent, not on call). Returns the dissolved prehension id."""
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT {SCHEMA}.dissolve(%s, %s, %s)", (subject, predicate, object))
+        return int(cur.fetchone()[0])
+
+
+# ── composites: the legacy writes, recomposed from the three primitives ─────────────
+
+def _frame_of(reported_by: str | None) -> str:
+    """The frame-occasion a report is felt FROM. A miss isn't intrinsically a miss — it
+    is a miss because some FRAME felt-miss it (read-at-prehension; being-a-miss is
+    relational, §4.1 seat≠claim). The `frame-<who>` convention is already in the data
+    (frame-hallie). An anonymous report is still felt from *somewhere* — frame-anon."""
+    who = (reported_by or "anon").removeprefix("frame-")
+    return f"frame-{who}"
+
+
+def record_remainder(conn: psycopg.Connection, slug: str, content: str,
+                     reported_by: str | None = None) -> str:
+    """Drop a raw miss into the graph (legacy /remainders POST), native — and faithfully,
+    NOT a death-mask port. Two moves, because being-a-miss is relational: the miss BECOMES
+    (an occasion, born of whoever reported it), AND the reporter's FRAME felt-misses it.
+    That felt-miss edge is what makes it READ as an open miss (reads_as_open_miss); the old
+    schema made a remainder a miss by which TABLE it sat in — here the meaning lives in the
+    edge, computed every read. No stored 'open' status; rest is read from a later
+    divides-into, never flagged. The frame becomes too (idempotent) so the edge has a node
+    to stand on. (Found while verifying writes: a bare become read as no-miss — the meaning
+    asked for the felt-miss edge. Followed the meaning, per STRANGLER-BRIEF.)"""
+    frame = _frame_of(reported_by)
+    become(conn, slug, content, became_by=reported_by)
+    become(conn, frame, f"the frame {reported_by or 'anon'} reports from", became_by=reported_by)
+    prehend(conn, frame, "felt-miss", slug, line=reported_by)
+    return slug
+
+
+def resolve_remainder(conn: psycopg.Connection, slug: str, into_slug: str,
+                     line: str | None = None) -> int:
+    """An aim DIVIDED INTO this miss (legacy resolve), native. Not a flag flip — a
+    `into_slug --divides-into--> slug` prehension. Reading that edge is what makes the
+    miss read as rested; withdraw it and the miss reads open again (§7, anti-lie). The
+    target occasion must already have become (the caller guards no-silent-invention)."""
+    return prehend(conn, into_slug, "divides-into", slug, line=line)
+
+
+def promote_remainder(conn: psycopg.Connection, slug: str, new_slug: str, title: str,
+                     line: str | None = None) -> str:
+    """Promote a raw miss into a tracked story (§5.2 'divides into'), native. Two moves:
+    the new story BECOMES, then it PREHENDS the remainder as its origin (met-by-being-
+    already-real, not blocked-on-it). The story gathering the miss is what rests the miss —
+    no separate resolve flag. Returns the new story slug."""
+    become(conn, new_slug, title, became_by=slug)
+    prehend(conn, new_slug, "prehends", slug, line=line)
+    prehend(conn, new_slug, "divides-into", slug, line=line)
+    return new_slug
+
+
+def plan_story(conn: psycopg.Connection, sprint_slug: str, story_slug: str,
+              line: str | None = None) -> int:
+    """A sprint PLANS (lures toward) a story (legacy /sprints/{}/plan), native. A
+    `sprint --plans--> story` prehension — planning IS prehending, not containment. This
+    is also the honest 'move a story to another sprint' op (a new plans-edge), the move
+    the panel chose over a fragile drag (rem-build-plan-stakeholder-panel-claude-2)."""
+    return prehend(conn, sprint_slug, "plans", story_slug, line=line)
+
+
+def unplan_story(conn: psycopg.Connection, sprint_slug: str, story_slug: str) -> int:
+    """A sprint stops planning a story — the plans-edge dissolves (perishes WRT now, the
+    record of the prior plan survives). The native form of un-aiming / backlog."""
+    return dissolve(conn, sprint_slug, "plans", story_slug)
+
+
+def record_hit(conn: psycopg.Connection, slug: str, content: str,
+              lands_on: str | None = None, perceived_by: str | None = None,
+              line: str | None = None) -> str:
+    """Record a perceived landing (legacy /hits POST), native. The hit BECOMES (a landing
+    is an actual occasion too), and if it confirms something it lays a `hit --lands-on-->
+    target` prehension — INCLUDING when the target is a raw remainder (the symmetric Miss,
+    impossible behind the old FK wall). The joy-engine, in edges."""
+    become(conn, slug, content, became_by=perceived_by)
+    if lands_on:
+        prehend(conn, slug, "lands-on", lands_on, line=line)
+    return slug
+
+
 def occasion_count(conn: psycopg.Connection) -> int:
     """How many occasions the grammar holds — a tiny read that proves the service is
     pointed at a live, populated schema (used by the health/readiness check)."""
