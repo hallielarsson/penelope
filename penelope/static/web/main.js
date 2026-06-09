@@ -19,6 +19,7 @@ import { renderAimBoard, } from "./aimboard.js";
 import { renderSpikeView, } from "./spikeview.js";
 import { renderSprintView, } from "./sprintview.js";
 import { renderFocus, } from "./focusview.js";
+import { renderField, } from "./fieldview.js";
 function mount() {
     // The card seam binds UNCONDITIONALLY — it owns no container, so it must be
     // available even on pages without the traversal modal (and before the early
@@ -63,6 +64,11 @@ function mount() {
     };
     window.PenelopeFocus = {
         render: (modal, svgEl, slug, deps, titleEl) => renderFocus(modal, svgEl, slug, deps, titleEl),
+    };
+    // The gravity-field seam (the LAST render fn — when the monolith delegates this, it holds
+    // 0 live render logic and the strangle emergency can lift).
+    window.PenelopeField = {
+        render: (svgEl, deps) => renderField(svgEl, deps),
     };
     const modal = document.getElementById("tv-modal");
     const svg = document.getElementById("tv-svg");

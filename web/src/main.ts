@@ -65,6 +65,10 @@ import {
   renderFocus,
   type FocusViewDeps,
 } from "./focusview.js";
+import {
+  renderField,
+  type FieldViewDeps,
+} from "./fieldview.js";
 
 interface TraversalGlobal {
   open(slug: string): void;
@@ -146,6 +150,14 @@ interface FocusViewGlobal {
   render(modal: HTMLElement, svgEl: SVGSVGElement, slug: string, deps: FocusViewDeps, titleEl?: HTMLElement | null): Promise<string>;
 }
 
+/** The gravity-field seam: the monolith hands in the #field svg + deps (state, FIELD_FILTER,
+ *  the field-filter predicate seam, d3, EDGE, openDrawer, rerender); the slice renders the
+ *  deterministic stratified field. The last render fn — when this delegates, penelope.js
+ *  holds 0 live render logic. */
+interface FieldViewGlobal {
+  render(svgEl: SVGSVGElement, deps: FieldViewDeps): void;
+}
+
 declare global {
   interface Window {
     PenelopeTraversal?: TraversalGlobal;
@@ -158,6 +170,7 @@ declare global {
     PenelopeSpikeView?: SpikeViewGlobal;
     PenelopeSprintView?: SprintViewGlobal;
     PenelopeFocus?: FocusViewGlobal;
+    PenelopeField?: FieldViewGlobal;
   }
 }
 
@@ -210,6 +223,12 @@ function mount(): void {
   };
   window.PenelopeFocus = {
     render: (modal, svgEl, slug, deps, titleEl) => renderFocus(modal, svgEl, slug, deps, titleEl),
+  };
+
+  // The gravity-field seam (the LAST render fn — when the monolith delegates this, it holds
+  // 0 live render logic and the strangle emergency can lift).
+  window.PenelopeField = {
+    render: (svgEl, deps) => renderField(svgEl, deps),
   };
 
   const modal = document.getElementById("tv-modal");

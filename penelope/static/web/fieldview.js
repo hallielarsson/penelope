@@ -1,0 +1,561 @@
+// THE STRANGLED "GRAVITY FIELD" VIEW (strangled from penelope.js — renderField).
+//
+// This is the LAST and biggest render function: the field-mode SVG of EVERY occasion
+// the graph holds, laid out as a sprint-stratified ribbon (top=future/lures →
+// bottom=past/hamartia). Unlike focusview, this view runs NO force simulation — the
+// layout is DETERMINISTIC (sprintStratifiedLayout, a pure placement). So a LARGE part
+// of renderField is genuinely PURE and equiv-proven here (web/fieldview.equiv.mjs):
+//
+//   PURE (proven, this file, byte/number-identical to the monolith):
+//     · fieldWidth        — the W = max(640, parentW − 24) viewport-bounding calc.
+//     · fuzzOf            — phase + grounding-density + leaning-on-dissolved-ground → fuzz.
+//     · isHorizon/isLure/isPastSalt/dropSprint — the node classification predicates.
+//     · buildBuckets      — slug→bucket ("doable"/"concresce"/"invalid") from the rerack.
+//     · fieldNodes        — turning STATE.props (post-filter) into the node model
+//                           (mass/horizon/bucket/fuzz + w/h sizing per kind).
+//     · sprintStratifiedLayout — the ENTIRE deterministic placement (seriality strata,
+//                           BFS ownership, rank bands, wrap-to-width, x/y assignment).
+//     · fieldHeight       — the grow-down-to-fit H2.
+//     · clip / KIND_LABEL / fieldNodeHtml — the node-face innerHTML (horizon / green-
+//                           star / card), verbatim from the monolith's node.html(d => …).
+//     · fuzzOpacity / fuzzFilter — the fuzz→fidelity style derivations.
+//
+//   IMPURE (the thin shell below — NOT proven, correct for a DOM view):
+//     · d3 select/append/attr chains, EDGE.defs/draw/tick, the a11y tree DOM wiring,
+//       the filter-toggle buttons, openDrawer click/keydown handlers, scrollIntoView,
+//       and the FIELD_FILTER / window.PenelopeFieldFilter seam reads (passed in via deps).
+//
+// The field FILTER decision is already strangled (web/src/field-filter.ts); this view
+// calls it through deps.fieldFilter (the seam) exactly as the monolith does, with the
+// same inline past-salt fallback. penelope.js is untouched and still runs.
+import { escapeHtml, cardFitHeight, sublimeFitWidth, sublimeFitHeight } from "./fit.js";
+const CARD_W = 168;
+// ── the PURE model (equiv-proven) ─────────────────────────────────────────────
+/** The field width: viewport-bounded so the layout wraps and the page scrolls
+ *  VERTICALLY (Hallie's legible=testable). Verbatim from the monolith:
+ *    W = max(640, (parentWidth || svgWidth || 1000) − 24).
+ *  The caller passes the already-resolved container width; this is the clamp. PURE. */
+export function fieldWidth(containerWidth) {
+    return Math.max(640, containerWidth - 24);
+}
+/** Is this an event-horizon (the one bound, the wide bar)? PURE. */
+export function isHorizon(p) {
+    return p.kind === "event-horizon";
+}
+/** Is this a lure (∞ mass — event-horizon OR sublime green-star)? PURE. */
+export function isLureKind(p) {
+    return p.kind === "event-horizon" || p.kind === "sublime";
+}
+// FUZZ (r31): a projection renders at a FIDELITY = how actual it is. Crisp = salted +
+// grounded (near-actual); fuzzy = volatile + ungrounded (far/speculative). Computed
+// ONLY from phase (inertia) + grounding density + whether its ground dissolved
+// (invalidated). fuzz ∈ [0,1]; 0 = sharp.
+const PHASE_FUZZ = { salt: 0, locked: 0, fluid: 0.4, volatile: 0.75 };
+/** A node's fuzz given the prop and its bucket (only the "invalid" bucket matters).
+ *  Verbatim from the monolith's fuzzOf. PURE. */
+export function fuzzOf(p, bucket) {
+    if (isLureKind(p))
+        return 0; // green lights stay iconic-crisp (recede in POSITION, not focus)
+    let f = PHASE_FUZZ[p.phase] ?? 0.6;
+    const density = p.prehension_density ?? 0;
+    f += density >= 3 ? 0 : (3 - density) * 0.08; // ungrounded → fuzzier (max +0.24)
+    if (bucket === "invalid")
+        f += 0.15; // leaning on dissolved ground → less real
+    return Math.max(0, Math.min(1, f));
+}
+/** Build the slug→bucket map from the rerack (do_able_now / concrescing / invalidated).
+ *  Verbatim from the monolith's bucketOf construction. PURE. */
+export function buildBuckets(rerack) {
+    const bucketOf = {};
+    const r = rerack || {};
+    (r.do_able_now || []).forEach((s) => (bucketOf[s.slug] = "doable"));
+    (r.concrescing || []).forEach((s) => (bucketOf[s.slug] = "concresce"));
+    (r.invalidated || []).forEach((s) => (bucketOf[s.slug] = "invalid"));
+    return bucketOf;
+}
+/** The set of sprint slugs that plan something LIVE (a non-salt child). Used by the
+ *  declutter rule to drop salted sprints that plan nothing live. PURE. */
+export function liveSprintPlans(state) {
+    const live = new Set();
+    (state.prehensions || []).forEach((e) => {
+        if (e.predicate === "plans") {
+            const child = state.props[e.object];
+            if (child && child.phase !== "salt")
+                live.add(e.subject);
+        }
+    });
+    return live;
+}
+/** Declutter: a salted sprint that plans nothing live is perished history; drop it
+ *  from the live field. Verbatim. PURE. */
+export function dropSprint(p, livePlans) {
+    return p.kind === "sprint" && p.phase === "salt" && !livePlans.has(p.slug);
+}
+/** The inline past-salt predicate (the field-filter fallback when the seam is absent).
+ *  Verbatim from the monolith's isPastSalt. PURE. */
+export function isPastSaltInline(p) {
+    return (p.phase === "salt" &&
+        !isLureKind(p) &&
+        (p.kind === "user-story" ||
+            p.kind === "version" ||
+            p.kind === "proposition" ||
+            p.kind === "artifact"));
+}
+/** The node box width per kind: horizon = wide banner (300); sublime = content-fit
+ *  green-star width; everything else = standard CARD_W. Verbatim. PURE. */
+export function nodeWidth(p) {
+    return isHorizon(p) ? 300 : p.kind === "sublime" ? sublimeFitWidth(p.content || p.slug) : CARD_W;
+}
+/** The node box height per kind: horizon = 40; sublime = content-fit star height;
+ *  everything else = text-fitted card height. Verbatim. PURE. */
+export function nodeHeight(p) {
+    return isHorizon(p)
+        ? 40
+        : p.kind === "sublime"
+            ? sublimeFitHeight(p.content || p.slug)
+            : cardFitHeight(p.content || p.slug, p.kind);
+}
+/** Shape the (already-filtered) props into the node model: mass (∞ for lures), horizon
+ *  flag, bucket, fuzz, and box w/h. x/y start at 0 (the layout fills them). The caller
+ *  passes the filtered+declutter-dropped prop list and the bucket map. Verbatim from the
+ *  monolith's `.map(p => ({...}))`. PURE: same props+buckets → same nodes. */
+export function fieldNodes(props, bucketOf) {
+    return props.map((p) => ({
+        slug: p.slug,
+        content: p.content,
+        phase: p.phase,
+        kind: p.kind,
+        is_current: p.is_current,
+        mass: isLureKind(p) ? Infinity : (p.prehension_density ?? 0) + 1, // lures = ∞ mass
+        horizon: isHorizon(p),
+        bucket: bucketOf[p.slug],
+        fuzz: fuzzOf(p, bucketOf[p.slug]),
+        w: nodeWidth(p),
+        h: nodeHeight(p),
+        x: 0,
+        y: 0,
+    }));
+}
+// ── SPRINT-STRATIFIED layout (r30/r38) — PURE deterministic placement ─────────
+// The field's vertical axis IS the sprint society in time AND the lure-cascade depth,
+// unified. Top→bottom: horizon → sublimes → [latest sprint stratum] … [earliest] →
+// hamartia. Within a stratum a node's order = prehension hop-distance from the sprint.
+// Mutates each node's x/y in place (and returns the nodes for convenience). PURE:
+// same (nodes, prehensions, byslug, W, sprints) → same final x/y on every node.
+export function sprintStratifiedLayout(nodes, prehensions, byslug, W, _sprintList) {
+    // outgoing edges (subject → object): what a node leans toward / lures / plans.
+    const out = {};
+    nodes.forEach((n) => {
+        out[n.slug] = [];
+    });
+    prehensions.forEach((e) => {
+        if (byslug[e.subject] && byslug[e.object])
+            out[e.subject].push(e.object);
+    });
+    const isLure = (s) => {
+        const k = byslug[s]?.kind;
+        return k === "event-horizon" || k === "sublime";
+    };
+    const isPast = (s) => {
+        const k = byslug[s]?.kind;
+        return k === "remainder" || k === "hamartia";
+    };
+    const isSprint = (s) => byslug[s]?.kind === "sprint";
+    // Strata order from the SOCIETY's arrow of SERIALITY only — NOT clock time. Each
+    // sprint `prehends` its predecessor; seriality-depth = position along that chain.
+    // DEEPER = LATER = HIGHER (stratum 0 = the latest seriated sprint). A sprint with no
+    // predecessor-edge is unseriated — it groups at the chain's head (depth 0).
+    const allSprints = nodes.filter((n) => n.kind === "sprint").map((n) => n.slug);
+    const predecessorOf = {};
+    prehensions.forEach((e) => {
+        if (e.predicate === "prehends" && isSprint(e.subject) && isSprint(e.object))
+            predecessorOf[e.subject] = e.object; // subject is the LATER member
+    });
+    const seriality = {};
+    function serial(s, seen = new Set()) {
+        if (s in seriality)
+            return seriality[s];
+        if (seen.has(s))
+            return 0; // cycle guard
+        seen.add(s);
+        const p = predecessorOf[s];
+        return (seriality[s] = p && isSprint(p) ? serial(p, seen) + 1 : 0);
+    }
+    allSprints.forEach((s) => serial(s));
+    // deeper seriality = later = higher (stratum 0). Among equals, slug order (stable,
+    // substance-free tiebreak — no clock).
+    const sprintOrder = [...allSprints].sort((a, b) => seriality[b] - seriality[a] || (a < b ? -1 : 1));
+    const stratumOf = Object.fromEntries(sprintOrder.map((s, i) => [s, i]));
+    const nStrata = Math.max(sprintOrder.length, 1);
+    // For every node, find its OWNING SPRINT and HOP-DISTANCE: BFS from each sprint
+    // outward; the first sprint to reach a node (fewest hops) owns it. BFS in stratum
+    // order so later sprints claim shared nodes first.
+    const owner = {};
+    const hop = {};
+    sprintOrder.forEach((s) => {
+        owner[s] = s;
+        hop[s] = 0;
+    });
+    let frontier = sprintOrder.map((s) => s);
+    let dist = 0;
+    const seen = new Set(sprintOrder);
+    while (frontier.length) {
+        const next = [];
+        dist += 1;
+        frontier.forEach((cur) => {
+            (out[cur] || []).forEach((t) => {
+                if (seen.has(t))
+                    return;
+                if (isSprint(t) || isLure(t))
+                    return; // sprints/lures aren't owned by a sprint
+                seen.add(t);
+                owner[t] = owner[cur];
+                hop[t] = dist;
+                next.push(t);
+            });
+        });
+        frontier = next;
+    }
+    // assign a global RANK: ONE band per sprint stratum (r38 — the tall-ribbon fix).
+    //   horizon = 0, sublimes = 1, sprint strata = 2+stratumIndex, past at the floor.
+    const SUBLIME_ROWS = 2;
+    const PAST_RANK = SUBLIME_ROWS + nStrata + 1; // everything past sinks here
+    function rankOf(n) {
+        if (n.kind === "event-horizon")
+            return 0;
+        if (n.kind === "sublime")
+            return 1;
+        if (isPast(n.slug))
+            return PAST_RANK;
+        const s = owner[n.slug];
+        if (s == null)
+            return PAST_RANK - 1; // unowned non-past — just above the floor
+        return SUBLIME_ROWS + stratumOf[s]; // the sprint + its stories share this rank
+    }
+    const bands = {};
+    nodes.forEach((n) => {
+        const r = rankOf(n);
+        (bands[r] ?? (bands[r] = [])).push(n);
+    });
+    // within a band, the SPRINT leads (left), then its owned stories by hop-distance.
+    Object.values(bands).forEach((row) => row.sort((a, b) => (a.kind === "sprint" ? 0 : 1) - (b.kind === "sprint" ? 0 : 1) ||
+        (hop[a.slug] || 0) - (hop[b.slug] || 0)));
+    // ── place ranks top→bottom, wrapping each rank to fit W, scroll vertically. ──
+    const ranks = Object.keys(bands).map(Number).sort((a, b) => a - b);
+    const gapX = 24, gapY = 34, pad = 24;
+    let y = 50;
+    ranks.forEach((r) => {
+        const row = bands[r];
+        let lineW = pad;
+        const lines = [[]];
+        row.forEach((n) => {
+            if (lineW + n.w + gapX > W - pad && lines[lines.length - 1].length) {
+                lines.push([]);
+                lineW = pad;
+            }
+            lines[lines.length - 1].push(n);
+            lineW += n.w + gapX;
+        });
+        lines.forEach((line) => {
+            const total = line.reduce((s, n) => s + n.w + gapX, 0) - gapX;
+            let x = Math.max(pad, (W - total) / 2);
+            const rowH = Math.max(...line.map((n) => n.h));
+            line.forEach((n) => {
+                n.x = x + n.w / 2;
+                n.y = y + rowH / 2;
+                x += n.w + gapX;
+            });
+            y += rowH + gapY;
+        });
+        y += 18;
+    });
+    return nodes;
+}
+/** The grown-down canvas height: max(baseH, max(node.y + h/2) + 60). Verbatim from the
+ *  monolith's H2. PURE. (baseH is the monolith's starting H = 520.) */
+export function fieldHeight(nodes, baseH = 520) {
+    if (nodes.length === 0)
+        return baseH;
+    return Math.max(baseH, Math.max(...nodes.map((n) => n.y + n.h / 2)) + 60);
+}
+// ── node-face HTML (PURE) ─────────────────────────────────────────────────────
+/** Truncate at a WORD boundary with an ellipsis — never mid-word. The full text is
+ *  always in the card's title attr, so nothing is lost (r35). Verbatim. PURE. */
+export function clip(s, n) {
+    s = s || "";
+    if (s.length <= n)
+        return s;
+    const cut = s.slice(0, n);
+    const sp = cut.lastIndexOf(" ");
+    return (sp > n * 0.6 ? cut.slice(0, sp) : cut).trimEnd() + "…";
+}
+/** Plain-language KIND labels for the newcomer; the poetic meaning lives in the title
+ *  attr. Verbatim. */
+export const KIND_LABEL = {
+    "user-story": "story",
+    sprint: "sprint",
+    sublime: "goal",
+    "event-horizon": "goal",
+    remainder: "miss",
+    artifact: "artifact",
+    projection: "plan",
+    proposition: "note",
+    "user-frame": "person",
+};
+/** A node's face innerHTML — verbatim from the monolith's `node.html(d => …)`. Three
+ *  faces: the event-horizon banner, a sublime green-star, or a bucketed card. PURE. */
+export function fieldNodeHtml(d) {
+    if (d.horizon) {
+        return `<div class="fld-horizon" title="The Event Horizon — the apophatic bound · ∞ mass · recedes as you near it; not a goal, a limit">
+        ✦ The Event Horizon of the Knowable Future ✦</div>`;
+    }
+    if (d.kind === "sublime") {
+        return `<div class="fld-greenstar" title="${escapeHtml(d.content || d.slug)} — a guiding goal that recedes as you near it">
+        <span class="gs-star">✦</span>
+        <span class="gs-title">${escapeHtml(clip(d.content || d.slug, 90))}</span></div>`;
+    }
+    const cls = d.bucket === "doable" ? "fld-doable" : d.bucket === "invalid" ? "fld-invalid" : "";
+    return `<div class="fld-card ${cls}" data-phase="${d.phase}" title="${escapeHtml(d.content || d.slug)}">
+        <div class="fld-kind">${KIND_LABEL[d.kind] || d.kind || "note"}</div>
+        <div class="fld-title">${escapeHtml(clip(d.content || d.slug, 90))}</div>
+        <div class="fld-foot"><span class="chip phase-${d.phase}">${d.phase}</span></div>
+      </div>`;
+}
+/** fuzz → opacity: a gentle fade with speculativeness, always readable. Verbatim. PURE. */
+export function fuzzOpacity(fuzz) {
+    return (1 - fuzz * 0.4).toFixed(2);
+}
+/** fuzz → drop-shadow filter (the soft halo that grows with speculativeness; never
+ *  blurs the text). null below the 0.05 threshold. Verbatim. PURE. */
+export function fuzzFilter(fuzz) {
+    return fuzz > 0.05
+        ? `drop-shadow(0 0 ${(1 + fuzz * 7).toFixed(1)}px rgba(0,0,0,${(0.15 + fuzz * 0.25).toFixed(2)}))`
+        : null;
+}
+/** The node's full aria-label (kind + current flag + content + phase). Verbatim. PURE. */
+export function fieldAriaLabel(d) {
+    return (`${d.kind || "note"}${d.is_current ? " (current)" : ""}: ` +
+        `${d.content || d.slug} — phase ${d.phase}`);
+}
+// ── the thin DOM/d3 shell (impure — NOT equiv-proven) ─────────────────────────
+/**
+ * Render the gravity field into the #field svg, faithfully to the monolith's
+ * renderField. Pure decisions (width/fuzz/node-model/layout/height/html/styles) come
+ * from the functions above; the SVG plumbing, a11y tree, filter toggles, click handlers,
+ * and scroll-to-now are built here from the handed-in d3/EDGE/openDrawer/state. No
+ * globals: STATE and FIELD_FILTER come through deps.
+ *
+ * @param svgEl the #field svg element (cleared + drawn into)
+ * @param deps  the impure seam (state, filter, fieldFilter, d3, EDGE, openDrawer, rerender)
+ */
+export function renderField(svgEl, deps) {
+    const doc = deps.doc ?? document;
+    const FIELD_FILTER = deps.filter;
+    const STATE = deps.state;
+    const svg = deps.d3.select(svgEl);
+    // PURE: viewport-bound the width before resizing.
+    const node0 = svg.node();
+    const containerW = node0?.parentElement?.clientWidth || node0?.clientWidth || 1000;
+    const W = fieldWidth(containerW);
+    svg.selectAll("*").remove();
+    const H = 520;
+    svg.attr("width", W).attr("height", H).attr("viewBox", null);
+    // PURE: buckets, declutter, filter → the visible prop list.
+    const bucketOf = buildBuckets(STATE.rerack);
+    const livePlans = liveSprintPlans(STATE);
+    const FF = deps.fieldFilter;
+    const filtered = (p) => FF
+        ? FF.survives({
+            phase: p.phase ?? null,
+            kind: p.kind ?? null,
+            fuzz: fuzzOf(p, bucketOf[p.slug]),
+            resolved_into: p.resolved_into ?? null,
+        }, FIELD_FILTER)
+        : FIELD_FILTER.showPast || !isPastSaltInline(p); // graceful fallback if seam absent
+    const props = Object.values(STATE.props).filter((p) => !dropSprint(p, livePlans) && filtered(p));
+    // PURE: shape the node model + place it deterministically.
+    const nodes = fieldNodes(props, bucketOf);
+    const byslug = {};
+    for (const n of nodes)
+        byslug[n.slug] = n;
+    // edges via the ONE shared renderer (EDGE.flip), endpoints resolved to node objects.
+    const links = (STATE.prehensions || [])
+        .filter((e) => byslug[e.subject] && byslug[e.object])
+        .map((e) => deps.EDGE.flip(e))
+        .map((l) => ({ source: byslug[l.source], target: byslug[l.target], predicate: l.predicate }));
+    sprintStratifiedLayout(nodes, STATE.prehensions || [], byslug, W, STATE.sprints || []);
+    const H2 = fieldHeight(nodes, H); // PURE grow-down
+    svg.attr("width", W).attr("height", H2);
+    // accessible nav: the field is a tree of lures (DOM-queryable + keyboard-walkable).
+    svg
+        .attr("role", "tree")
+        .attr("aria-label", `Gravity field — ${nodes.length} nodes, the dependency graph of lures (read top=future to bottom=past)`)
+        .attr("tabindex", "0");
+    // ── filter toggles (impure DOM) ──
+    let fc = doc.getElementById("field-filter");
+    if (!fc) {
+        fc = doc.createElement("button");
+        fc.id = "field-filter";
+        fc.onclick = () => {
+            FIELD_FILTER.showPast = !FIELD_FILTER.showPast;
+            deps.rerender();
+        };
+        doc.body.appendChild(fc);
+    }
+    fc.className = "field-filter" + (FIELD_FILTER.showPast ? " showing-past" : "");
+    fc.textContent = FIELD_FILTER.showPast ? "✓ showing shipped past" : "◌ hiding shipped past";
+    fc.title = FIELD_FILTER.showPast
+        ? "click to hide perished/shipped (salt) nodes for a live birds-eye"
+        : "click to reveal the shipped/perished past (the full history)";
+    // structure-only toggle — only meaningful through the typed seam (it owns the
+    // actuality predicate), so it only appears when the seam is wired.
+    if (FF) {
+        let sc = doc.getElementById("field-structure");
+        if (!sc) {
+            sc = doc.createElement("button");
+            sc.id = "field-structure";
+            sc.onclick = () => {
+                FIELD_FILTER.structureOnly = !FIELD_FILTER.structureOnly;
+                deps.rerender();
+            };
+            doc.body.appendChild(sc);
+        }
+        sc.className =
+            "field-filter field-structure" + (FIELD_FILTER.structureOnly ? " showing-structure" : "");
+        sc.textContent = FIELD_FILTER.structureOnly ? "✦ skeleton only" : "◌ show full haze";
+        sc.title = FIELD_FILTER.structureOnly
+            ? "click to reveal the volatile haze (raw remainders + unpromoted stories) — the full field"
+            : "click to collapse the volatile haze to the live skeleton (sprints/versions/lures/grounded work)";
+    }
+    deps.EDGE.defs(svg);
+    const g = svg.append("g");
+    const link = deps.EDGE.draw(g, links);
+    const node = g.append("g").selectAll("foreignObject").data(nodes).join("foreignObject");
+    // d3 per-datum attrs/styles take a FUNCTION of the datum; reach through the impure
+    // boundary for the datum-keyed sets (the d3 runtime accepts both forms).
+    const nodeAny = node;
+    nodeAny
+        .attr("width", (d) => d.w)
+        .attr("height", (d) => d.h)
+        .style("overflow", () => "visible")
+        .style("cursor", () => "pointer")
+        .attr("x", (d) => d.x - d.w / 2)
+        .attr("y", (d) => d.y - d.h / 2)
+        .attr("data-fuzz", (d) => d.fuzz.toFixed(2)) // PURE-derived
+        .style("opacity", (d) => fuzzOpacity(d.fuzz)) // PURE
+        .style("filter", (d) => fuzzFilter(d.fuzz)) // PURE
+        .on("click", (_e, d) => deps.openDrawer(d.slug))
+        .attr("role", "treeitem")
+        .attr("data-slug", (d) => d.slug)
+        .attr("data-kind", (d) => d.kind || "note")
+        .attr("data-phase", (d) => d.phase ?? "")
+        .attr("tabindex", "-1")
+        .attr("aria-label", (d) => fieldAriaLabel(d)) // PURE
+        .on("keydown", (e, d) => {
+        const ke = e;
+        if (ke.key === "Enter" || ke.key === " ") {
+            ke.preventDefault();
+            deps.openDrawer(d.slug);
+        }
+    })
+        .html((d) => fieldNodeHtml(d)); // PURE face
+    // ── complete the ARIA tree + keyboard traversal (impure DOM wiring) ──
+    {
+        const items = nodeAny.nodes();
+        const byRow = new Map();
+        items.forEach((el) => {
+            const d = el.__data__;
+            const ry = Math.round((d.y || 0) / 8) * 8;
+            const arr = byRow.get(ry) ?? byRow.set(ry, []).get(ry);
+            arr.push(el);
+        });
+        const rowKeys = [...byRow.keys()].sort((a, b) => a - b);
+        rowKeys.forEach((ry, level) => {
+            const row = byRow.get(ry).sort((a, b) => (a.__data__.x || 0) - (b.__data__.x || 0));
+            row.forEach((el, i) => {
+                el.setAttribute("aria-level", String(level + 1));
+                el.setAttribute("aria-setsize", String(row.length));
+                el.setAttribute("aria-posinset", String(i + 1));
+            });
+        });
+        const order = rowKeys.flatMap((ry) => byRow.get(ry).slice().sort((a, b) => (a.__data__.x || 0) - (b.__data__.x || 0)));
+        let active = 0;
+        const setActive = (i, focus = true) => {
+            if (!order.length)
+                return;
+            i = Math.max(0, Math.min(order.length - 1, i));
+            order[active]?.setAttribute("tabindex", "-1");
+            active = i;
+            const el = order[active];
+            el.setAttribute("tabindex", "0");
+            if (focus)
+                el.focus({ preventScroll: false });
+        };
+        if (order.length)
+            order[0].setAttribute("tabindex", "0");
+        const onKey = (e) => {
+            const ai = order.indexOf(doc.activeElement);
+            if (ai >= 0)
+                active = ai;
+            switch (e.key) {
+                case "ArrowDown":
+                case "ArrowRight":
+                    e.preventDefault();
+                    setActive(active + 1);
+                    break;
+                case "ArrowUp":
+                case "ArrowLeft":
+                    e.preventDefault();
+                    setActive(active - 1);
+                    break;
+                case "Home":
+                    e.preventDefault();
+                    setActive(0);
+                    break;
+                case "End":
+                    e.preventDefault();
+                    setActive(order.length - 1);
+                    break;
+                default:
+                    return;
+            }
+        };
+        svg.on("keydown", onKey);
+        nodeAny.on("keydown", (e, d) => {
+            const ke = e;
+            if (ke.key === "Enter" || ke.key === " ") {
+                ke.preventDefault();
+                deps.openDrawer(d.slug);
+            }
+            else
+                onKey(ke);
+        });
+        // expose a DOM-queryable traversal API for a non-visual agent (no clicking needed).
+        svgEl.__a11yTree = {
+            items: order.map((el) => el.getAttribute("data-slug")),
+            level: (s) => {
+                const el = order.find((e) => e.getAttribute("data-slug") === s);
+                return el ? +el.getAttribute("aria-level") : null;
+            },
+            focusSlug: (s) => {
+                const i = order.findIndex((e) => e.getAttribute("data-slug") === s);
+                if (i >= 0)
+                    setActive(i);
+                return i >= 0;
+            },
+            activeSlug: () => order[active]?.getAttribute("data-slug") || null,
+        };
+    }
+    // static: positions fixed by the layout, so draw edges once (no loop).
+    deps.EDGE.tick(link);
+    // land a newcomer on NOW, not the top of a tall ribbon. The current flag lives on
+    // STATE.sprints (list_sprints), not STATE.props.
+    const curSlug = (STATE.sprints || []).find((s) => s.is_current)?.slug;
+    if (curSlug)
+        requestAnimationFrame(() => {
+            const cur = svgEl.querySelector(`[role=treeitem][data-slug="${curSlug}"]`);
+            if (cur && cur.scrollIntoView)
+                cur.scrollIntoView({ block: "center", behavior: "auto" });
+        });
+}
+//# sourceMappingURL=fieldview.js.map
