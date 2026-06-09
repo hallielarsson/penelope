@@ -29,13 +29,28 @@ def dsn() -> str:
 
 
 def connect() -> psycopg.Connection:
-    return psycopg.connect(dsn())
+    """Connect with the spike grammar as CANON (Hallie, 2026-06-09: "make the spike
+    the main"). `search_path = spike, public` means every unqualified engine query
+    (FROM proposition, FROM live_prehension, …) resolves against spike's COMPUTED
+    compat views (db/spike_canon.sql) — the one-table occasion grammar, modality read
+    at the prehension, not stored. `public` is the fallback for machinery not yet grown
+    in-grammar (app_user/assignment, the git perishing linkage) and the superseded
+    legacy tables — kept, not dropped (supersedes-not-delete §5). Flip this back to
+    `public` alone to revert the whole cutover in one line."""
+    conn = psycopg.connect(dsn())
+    with conn.cursor() as cur:
+        cur.execute("SET search_path TO spike, public")
+    conn.commit()
+    return conn
 
 
 def apply_schema() -> None:
     """Idempotently apply db/schema.sql. Safe to call on every boot — the schema
     is all CREATE ... IF NOT EXISTS / CREATE OR REPLACE."""
     sql = SCHEMA_PATH.read_text()
+    # the legacy schema is DDL on `public` (the superseded predecessor); apply it in
+    # public, not under the spike-canon search_path (where the app role only has SELECT).
     with connect() as conn, conn.cursor() as cur:
+        cur.execute("SET search_path TO public")
         cur.execute(sql)
         conn.commit()
