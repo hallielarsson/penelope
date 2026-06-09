@@ -504,6 +504,78 @@ felt (the Kantian sublime — the mind reaching for a totality it cannot present
 never presented as fact. The honest tool marks the unprovable *as* unprovable
 rather than smuggle it past its own `is`.
 
+---
+
+## 12. Acceptance: IAPs, sign-off as projected event, and closure-per-frame
+
+*Derived in dialogue, Hallie ↔ Claude (Opus 4.8), 2026-06-09, dogfooding the tool through
+its own UAT. This section is the read-side of §8 (the human signs) made into structure.*
+
+### 12.1 The IAP — a frame, defined by its relation to the work
+An **IAP** (Interested and/or Affected Person — the environmental-studies update of
+"stakeholder") is the process-shaped replacement for "stakeholder." A stakeholder
+presumes a *stake* — a thing held (substance). An IAP is a **relation**: you are an IAP
+*because you are interested in and/or affected by* the work. So an IAP **is a frame** (§4.1),
+defined by its prehension of the occasion, not by a possession. (The *and/or* is load-bearing:
+interested ≠ affected; they project different salts.)
+
+### 12.2 A sign-off is a projected event, born with the story
+When a story is created it carries its required **sign-offs as projected (not-yet-actual)
+events** — one per IAP frame it owes (built-by-claude, accepted-by-hallie, works-for-the-user,
+passed-QA…). These are *projections* (lures, future-anthropology), not salt yet.
+
+- **They do not stop the work.** Work proceeds, commits perish toward the story, even one
+  frame's sign-off can land. The unfilled sign-offs just *sit in the way* — the events that
+  must perish into actuality before the story reads closed **from that frame**.
+- A sign-off **changes the now, never history** (§5): your ✓ does not reach back and edit a
+  perished sprint; it lands forward as your frame's new salt. A late sign-off does not get to
+  rewrite the past — it means more work must be **done and/or accounted**, against a
+  *projected* boundary (assume best intent; what spills the cut is carried-forward grief, not
+  a lie papered over).
+
+### 12.3 "Closed" is per-frame, read live — there is no global *done*
+The story is closed **from Hallie's frame** iff her owed sign-off has perished into actuality;
+closed **from the user's frame** iff theirs has. Closure is a **vector of per-frame verdicts**,
+computed at the read (§7) — never a stored global flag. An unfilled sign-off renders as a
+**projected event glowing "awaiting your salt."** That glow *is* the UAT queue, correctly
+modeled: not "55 things in a column," but *this story owes you a sign-off, projected-but-unfilled*.
+Two frames can disagree (built✓ / accepted✗) and the disagreement is **preserved** (parallax) —
+that gap is the most valuable datum (the build-vs-acceptance windage).
+
+### 12.4 One primitive, three onramps — what declares a required sign-off
+A required sign-off is just `IAP --owes-signoff-on--> story` (a projected edge). It can be
+laid by any of three callers, which are **not competing** — three occasions laying the same
+thing:
+- **Policy** — the sprint/project is an IAP-by-default; its sign-offs attach at the story's
+  birth (*seeding* — IAP known at birth).
+- **Frames-it-is-for** — a story `--for--> jr-dev` *is* the jr-dev frame being affected; that
+  relation projects a sign-off by construction (*entailment*, §4.1 — the claim is the obligation).
+- **Accrual** — anyone who *becomes* an IAP (assigned, tagged, flagged-affected) projects
+  theirs then (*emergence* — IAP discovered in flight).
+
+`closed-from-frame-X` reads identically however X's sign-off got projected. The requirement
+**is** the IAP relation, whatever its onramp.
+
+### 12.5 Sign-off weight = blast radius = prehension-closure (versions vs sprints)
+A **version** is a sign-off target — a cut of the *product*; IAPs accept it. A **sprint** is a
+process-work target — a cut of the *process*; it gets done. (Two societies — §"sprints are
+societies of the process, versions of the product".)
+
+How many sign-offs a version owes is **not** a rule keyed to its version digit. It falls out
+of the IAP model: a version's required sign-offs **are its prehension-closure** — the same
+quantity grief-cost measures. A major (1s/10s-place) version touches many frames → many IAPs
+affected → many owed sign-offs (expensive *because* the change is wide). A hotfix
+(hundredths) touches almost nothing → few/no IAPs → cheap. **The version digit is just the
+human-legible name for "how big is the closure."** This is why we don't draw a line at a
+digit — *the closure draws it*. And the dangerous case proves the model: a hotfix that
+*happens* to touch a load-bearing thing has a closure bigger than its digit implies, so it
+correctly owes more sign-offs than its small number suggests — the "innocent hotfix that broke
+prod," flagged before it ships.
+
+*Acceptance, then, is not a gate bolted on at the end — it is a member of the plan from birth,
+a projection that either perishes into a frame's salt (closing that frame) or sits, glowing,
+as the work the plan still openly owes.*
+
 ```
                  the play renders itself, falling.
 ```

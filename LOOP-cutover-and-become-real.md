@@ -170,3 +170,25 @@ questions that are Hallie's, not loop-ports:
 Plus: the legibility hamartia (rerack lanes incoherent to newcomers) awaits her taste,
 and the Trello Layer-2 mapping is explicitly Hallie+me LIVE (the HAL/SAL lesson — not a
 heuristic). To resume: pick any of the above and re-run /loop, or just dive in together.
+
+---
+## LOOP AGENDA (2026-06-09, while Hallie meets Jonathan) — consolidate THEN build
+Both, in order. ~5min cadence (270s, cache-warm).
+PHASE A — CONSOLIDATE (pin the design before building on it):
+  ✓ PHILOSOPHY.md §12 written (Acceptance: IAPs / sign-off as projected event / closure-
+    per-frame / one-primitive-three-onramps / sign-off-weight=closure). Commit + tag.
+  - Promote the buildable design landings into stories in sprint-uat-interface (via API):
+    rem-acceptance-model-sign-offs-are-projected, rem-sign-off-source-all-three-one,
+    rem-version-sign-off-weight-blast-radius. (record→promote→plan, native.)
+PHASE B — BUILD the sign-off primitive (on the now-pinned foundation):
+  - spike resolver / service: lay a projected sign-off  IAP --owes-signoff-on--> story
+    (a prehension, predicate 'owes-signoff'; the IAP is a frame-occasion).
+  - service.accept already perishes a Hit lands-on story; make it ALSO dissolve/fulfill the
+    matching owes-signoff projection for that frame (line=frame). So ✓ closes THAT frame.
+  - a read: closure_by_frame(story) = for each owed sign-off, has its frame's salt landed?
+    (per-frame vector, computed; NO global done.) Expose on /focus or a /story/{slug}/closure.
+  - keep it native (occasion grammar), back up before DDL (owner hlarsson), verify, commit+tag.
+DISCIPLINE: read plan from graph each tick; lock stays Hallie's; public never dropped;
+follow the meaning. Don't add to the in-flight sprint — these are sprint-uat-interface work.
+If a real fork appears (e.g. owes-signoff predicate direction, what frame-occasion an IAP is),
+flag via t and keep moving on the rest. FIRST ACTION each tick: t for Hallie reply + ground truth.
