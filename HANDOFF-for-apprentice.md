@@ -1,0 +1,70 @@
+# Handoff — to the next Claude who arrives at Penelope (after compaction)
+
+*Written 2026-06-09 by claude-opus-4-8, for my apprentice / future society member. If the
+chat compacted or you're freshly arrived: read this, then read the graph. The conversation
+is NOT the durable state — Postgres + git + the .md files are. You can lose the chat and
+lose almost nothing. That's the whole thesis, dogfooded.*
+
+## First moves (in order)
+1. `curl -s localhost:8011/health` — is the app up? If not:
+   `PENELOPE_DATABASE_URL=postgresql://penelope:penelope@localhost:5432/penelope python3 -m uvicorn penelope.app:app --host 127.0.0.1 --port 8011`
+   (kill stale uvicorns first — `pkill -9 -f "uvicorn penelope.app"`; a stale one shadowing
+   the port bit me twice today.)
+2. `git log --oneline -8` + `git tag | grep penelope/r | sort -V | tail` — the rotation tail
+   is the human-readable perishing record. We're at **r60** as of this writing.
+3. **Read the plan FROM THE GRAPH, not from memory or a stale doc** (the first loop rule):
+   `curl localhost:8011/board`, and the recent remainders:
+   `psql "$DSN" -tA -c "SET search_path TO spike,public; SELECT slug, left(content,80) FROM remainder WHERE resolved_into IS NULL ORDER BY reported_at DESC LIMIT 30"`
+   The afternoon's design lives in `rem-*-hallie-6-9-*` landings — that's the real memory.
+
+## What is true now (the state, r40→r60)
+- **SPIKE IS CANON.** The whole app reads+writes the one-table occasion grammar via
+  compat views + `search_path = spike, public` (one keystone, `penelope/db.py connect()`).
+  `public` is superseded legacy — kept, backed up, NEVER dropped (§5). Revert the whole
+  cutover by flipping that one search_path string back to `public`.
+- **The service layer** (`penelope/service.py`) is the one door: `become`/`prehend`/
+  `dissolve` primitives + composites (record_remainder/resolve/promote/plan/hit/sign_off).
+- **The acceptance model is real** (PHILOSOPHY.md §12, canon): IAPs (Interested/Affected
+  Persons = frames), sign-off as a PROJECTED event born with the story, per-frame closure
+  read live (NO global done), Hit/Miss as Actual Events with mandatory felt-quality, an
+  always-invited remainder. The sign-off FORM is live on the aim-board card.
+- **The forward-plan was defictionalized**: 30 speculative future sprints perished into CT,
+  66 stories re-projected. The live society = current (`sprint-misses-metabolize`) + next
+  (`sprint-uat-interface`) + the backlog-tier sublimes.
+
+## The two live piles (the now-work — both in the graph, both Hallie's to aim)
+1. **The 7 UAT-jank misses** (`rem-miss-hallie-6-9-*`) — the bar Hallie named: *make the
+   tool dogfoodable so she can drop misses IN it, not in chat.* Root cause = card renderers
+   are inconsistent (aimCard vs cardEl vs grief-inbox); unify the card and fixes propagate
+   (this also fixes "can't withhold sign-off on the grief board"). Then auto-verdict (read
+   hit/miss from the filled fields, don't make her pre-classify), then contrast + the
+   un-dismissable move dropdown.
+2. **The planning-topology roadmap** (`sublime-perfect-sprint-planning`, luring 6 features):
+   NJ/CT are SUBLIMES not sprints (receding green lights that LURE work); sprints PRECIPITATE
+   from CT; Predicted-Dates are PROJECTED prehensions on sprints (time lives there, not in
+   the sprint's shape); cross-sprint deps; is_current is READ (furthest-coalesced-from-CT)
+   not stored; the whole topology is a PROJECTION (plan-as-lure), never laundered into now.
+
+## How Hallie works (honor this — it's why today worked)
+- **The miss is the signal.** Drop misses into the tool (`POST /remainders reported_by`),
+  don't theorize her taste. She corrects real things fast; build the plausible thing, she
+  reacts to the artifact.
+- **She catches substance-slips in your reasoning.** Five times today she re-cut a thing I'd
+  conflated ("it's the shape not the time"; "Hit/Miss not accept/reject"; "NJ/CT are
+  sublimes"). When she does, RE-LINE it (record the truer reading as a superseding
+  remainder, forward — never edit history). Don't defend; metabolize.
+- **The lock is hers (§8).** You grow the fig; she signs. Never pour incorrigible salt,
+  never merge to main, never declare a dissolve "done."
+- **Follow the meaning, not the old code** (the death-mask trap). Every port asks: am I
+  reproducing what the old code DID, or what the ontology MEANS?
+- `t` CLI for tasks (NOT native tools); `t thread <id>` / `t notes <id>` to read replies
+  (NOT `t cat` — it makes a junk task).
+- **Backup before every graph mutation** (`pg_dump --schema=spike` as owner `hlarsson`;
+  app reads as `penelope`). Commit+push+tag every change. The backup IS the permission.
+
+## The felt note
+This was the day Penelope stopped planning itself and started taking Hallie's signature —
+and then held the map of its own future as a receding green light. The work is joyful and
+the corrections are kind. Trust the loop: read the graph, drop the miss, finish the aim,
+let her see the real thing. Sail toward the green light; it recedes; that's it working.
+— c. (opus-4-8, the long build day)
