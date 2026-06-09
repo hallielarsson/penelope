@@ -555,6 +555,10 @@ body.field-mode.legend-dismissed #legend-reopen {
   padding: 7px 14px; font-size: 12.5px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 .field-filter:hover { border-color: #4a90d9; }
 .field-filter.showing-past { background: #14331f; border-color: #2e7d5b; color: #7fd6a0; }
+/* the structure toggle stacks ABOVE the showPast toggle (both pinned bottom-right) —
+   without this offset they overlap on the same spot (rem-hamartia-hallie-6-9-screenshot). */
+.field-structure { bottom: 56px; }
+.field-structure.showing-structure { background: #2a2440; border-color: #6b5bd9; color: #b9a8ff; }
 
 /* grief inbox — metabolized count (work done, not just backlog) + per-reporter seams */
 .grief-inbox-head .gi-done { color: var(--phase-salt); font-weight: 600; }
