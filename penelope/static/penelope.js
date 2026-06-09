@@ -74,6 +74,7 @@ async function load() {
   renderLanes();
   if (document.body.classList.contains("field-mode")) renderField();
   if (document.body.classList.contains("sprints-mode")) renderSprintView();
+  if (document.body.classList.contains("standup-mode")) renderStandup();
 }
 
 // apply the active lens to a list of rerack story-states
@@ -318,6 +319,71 @@ function renderTopologyHeader(root, topo) {
   if (njCard) lights.appendChild(njCard);
   wrap.appendChild(lights);
   root.appendChild(wrap);
+}
+
+// THE STAND UP VIEW (story-standup-*): the Trello-legible board, worked backward from a
+// stand-up. Four columns — Done / Blocked / Doing / Next — each a COMPUTED READING of edges
+// for the current cut (the sprint the stand-up is about). Cards are the SAME good aimCards.
+// The beat frequency: a Scrum board on the surface, prehension underneath; no column is a
+// bucket you drop a status-lie into — each falls out of sign-off/depends/owes/assign edges.
+const STANDUP_COLS = [
+  { key: "done",    label: "Done",    hint: "signed off since last", dot: "done" },
+  { key: "blocked", label: "Blocked", hint: "waiting on a dep or a sign-off", dot: "blocked" },
+  { key: "doing",   label: "Doing",   hint: "assigned, in flight", dot: "doing" },
+  { key: "next",    label: "Next",    hint: "do-able, not started", dot: "next" },
+];
+async function renderStandup() {
+  const root = document.getElementById("standupview");
+  if (!root) return;
+  root.innerHTML = "<div class='sv-loading'>reading the stand-up…</div>";
+  const data = await api("/standup").catch(() => ({ cut: null, columns: { done: [], blocked: [], doing: [], next: [] } }));
+  root.innerHTML = "";
+  // the header names the CUT the stand-up runs on (story-standup-runs-on-the-cut)
+  const cutName = data.cut
+    ? (STATE.props[data.cut]?.content || data.cut)
+    : null;
+  const head = document.createElement("div");
+  head.className = "su-head";
+  head.innerHTML = cutName
+    ? `<span class="su-title">🧍 Stand Up</span><span class="su-cut">on “${escapeHtml(sprintShortName(cutName))}”`
+      + (data.fallback ? ` <span class="su-nocut">(no current set — showing the most-aimed cut)</span>` : "")
+      + `</span>`
+    : `<span class="su-title">🧍 Stand Up</span><span class="su-cut su-nocut">no cut to stand up on — precipitate one from CT (Sprints), then aim stories into it</span>`;
+  root.appendChild(head);
+
+  const cols = document.createElement("div");
+  cols.className = "su-cols";
+  STANDUP_COLS.forEach(c => {
+    const list = (data.columns && data.columns[c.key]) || [];
+    const col = document.createElement("div");
+    col.className = `su-col su-col-${c.key}`;
+    col.innerHTML = `<div class="su-col-head"><span class="su-dot su-dot-${c.dot}"></span>`
+      + `${c.label}<span class="su-col-count">${list.length}</span>`
+      + `<span class="su-col-hint">${c.hint}</span></div>`;
+    const cards = document.createElement("div");
+    cards.className = "su-col-cards";
+    if (!list.length) {
+      const e = document.createElement("div"); e.className = "su-empty"; e.textContent = "—";
+      cards.appendChild(e);
+    } else {
+      list.forEach(card => {
+        // carry assignees so the shared aimCard renders seats
+        STATE.assignees[card.slug] = card.assignees || STATE.assignees[card.slug] || [];
+        const el = aimCard(card);
+        // a small reason tag on blocked cards (dependency vs sign-off)
+        if (c.key === "blocked" && card.blocked_by) {
+          const tag = document.createElement("div");
+          tag.className = "su-block-why";
+          tag.textContent = card.blocked_by === "dependency" ? "⇲ waiting on a dependency" : "✋ awaiting sign-off";
+          el.insertBefore(tag, el.firstChild);
+        }
+        cards.appendChild(el);
+      });
+    }
+    col.appendChild(cards);
+    cols.appendChild(col);
+  });
+  root.appendChild(cols);
 }
 
 async function renderSprintView() {
@@ -1667,20 +1733,24 @@ function escapeHtml(s) {
 }
 
 // ── wiring ──────────────────────────────────────────────────────────────────
-function setView(mode) {  // mode: board | lanes | field | sprints | spike
+function setView(mode) {  // mode: board | lanes | field | sprints | spike | standup
   document.body.classList.toggle("board-mode", mode === "board");
   document.body.classList.toggle("field-mode", mode === "field");
   document.body.classList.toggle("sprints-mode", mode === "sprints");
   document.body.classList.toggle("spike-mode", mode === "spike");
+  document.body.classList.toggle("standup-mode", mode === "standup");
   document.getElementById("view-board").classList.toggle("active", mode === "board");
   document.getElementById("view-lanes").classList.toggle("active", mode === "lanes");
   document.getElementById("view-field").classList.toggle("active", mode === "field");
   document.getElementById("view-sprints").classList.toggle("active", mode === "sprints");
   document.getElementById("view-spike").classList.toggle("active", mode === "spike");
+  document.getElementById("view-standup").classList.toggle("active", mode === "standup");
   if (mode === "field") renderField();
   if (mode === "sprints") renderSprintView();
   if (mode === "spike") renderSpikeView();
+  if (mode === "standup") renderStandup();
 }
+document.getElementById("view-standup").onclick = () => setView("standup");
 document.getElementById("view-board").onclick = () => setView("board");
 document.getElementById("view-lanes").onclick = () => setView("lanes");
 document.getElementById("view-field").onclick = () => setView("field");

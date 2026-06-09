@@ -269,6 +269,100 @@ def hits(conn: psycopg.Connection) -> list[dict]:
         return [dict(zip(cols, row)) for row in cur.fetchall()]
 
 
+def standup(conn: psycopg.Connection, cut: str | None = None) -> dict:
+    """The STAND UP VIEW (story-standup-*): the Trello-legible board worked BACKWARD from a
+    stand-up. Four columns, each a COMPUTED READING of prehension (never a stored status — the
+    beat frequency: Scrum surface, prehension-true depth). Runs on THE CUT (a sprint, default
+    the current one); a card is a story the cut plans:
+
+      done    — a sign-off Hit has landed on it (lands-on). 'finished since last stand-up.'
+      blocked — a live depends-on whose ground is NOT done, OR an owed sign-off not yet signed.
+                (the first thing the room should see — surfaced over doing.)
+      doing   — assigned + not blocked + not done. 'what I'm on now.'
+      next    — not assigned / not started, not blocked, not done. 'what I pick up next.'
+
+    Precedence done > blocked > doing > next (a card shows in exactly one). Grouped flat here;
+    the UI groups by person (story-standup-grouped-by-person). `cut` defaults to the current
+    sprint — the sprint the stand-up is ABOUT (story-standup-runs-on-the-cut)."""
+    from . import sprints as sprint_engine
+    from . import assignment as assign_engine
+    s = SCHEMA
+    fallback = False
+    if cut is None:
+        cut = sprint_engine.current(conn)
+    if cut is None:
+        # is_current is the live gap (story-is-current-is-read-not-stored) — nothing reads
+        # current yet. Until that's aimed, fall back to the sprint that plans the MOST stories
+        # (the most-aimed cut = the one a stand-up would most plausibly be about), so the view
+        # is reviewable now. Flagged so the UI can say "showing X (no current set)".
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""SELECT lp.subject, count(*) AS n
+                      FROM {s}.live_prehension lp
+                      JOIN {s}.occasion o ON o.slug = lp.subject AND o.slug LIKE 'sprint%'
+                     WHERE lp.predicate='plans'
+                     GROUP BY lp.subject ORDER BY n DESC LIMIT 1"""
+            )
+            row = cur.fetchone()
+            if row:
+                cut, fallback = row[0], True
+    out: dict = {"cut": cut, "fallback": fallback,
+                 "columns": {"done": [], "blocked": [], "doing": [], "next": []}}
+    if not cut:
+        return out
+    with conn.cursor() as cur:
+        # stories the cut plans
+        cur.execute(
+            f"""SELECT lp.object AS story, o.content
+                  FROM {s}.live_prehension lp JOIN {s}.occasion o ON o.slug = lp.object
+                 WHERE lp.subject = %s AND lp.predicate = 'plans' ORDER BY lp.object""",
+            (cut,),
+        )
+        planned = cur.fetchall()
+        if not planned:
+            return out
+        slugs = [r[0] for r in planned]
+        # which planned stories have a sign-off Hit landed (done)
+        cur.execute(
+            f"SELECT DISTINCT object FROM {s}.live_prehension WHERE predicate='lands-on' AND object = ANY(%s)",
+            (slugs,),
+        )
+        done = {r[0] for r in cur.fetchall()}
+        # which have a live depends-on whose GROUND is not itself done (blocked-by-dep)
+        cur.execute(
+            f"""SELECT lp.subject AS dependent, lp.object AS ground
+                  FROM {s}.live_prehension lp
+                 WHERE lp.predicate='depends-on' AND lp.subject = ANY(%s)""",
+            (slugs,),
+        )
+        dep_block = set()
+        for dependent, ground in cur.fetchall():
+            if ground not in done:           # ground unfinished → dependent is blocked
+                dep_block.add(dependent)
+        # which OWE a sign-off that hasn't landed (blocked-by-signoff)
+        cur.execute(
+            f"""SELECT DISTINCT object FROM {s}.live_prehension
+                 WHERE predicate='owes-signoff' AND object = ANY(%s)""",
+            (slugs,),
+        )
+        owes = {r[0] for r in cur.fetchall()}
+        signoff_block = {o for o in owes if o not in done}
+        blocked = dep_block | signoff_block
+    for slug, content in planned:
+        assignees = assign_engine.assignees_of(conn, slug)
+        card = {"slug": slug, "content": content, "assignees": assignees}
+        if slug in done:
+            out["columns"]["done"].append(card)
+        elif slug in blocked:
+            card["blocked_by"] = "dependency" if slug in dep_block else "sign-off"
+            out["columns"]["blocked"].append(card)
+        elif assignees:
+            out["columns"]["doing"].append(card)
+        else:
+            out["columns"]["next"].append(card)
+    return out
+
+
 def topology(conn: psycopg.Connection) -> dict:
     """The PLANNING TOPOLOGY read (the projection layer), for the sprint view's controls.
     The sublimes NJ/CT and the structure that hangs off them, all read live from edges:

@@ -93,6 +93,15 @@ def list_prehensions() -> list[dict]:
         return service.prehensions(conn)
 
 
+@app.get("/standup")
+def standup(cut: str | None = None) -> dict:
+    """The Stand Up View (story-standup-*): four columns (done/blocked/doing/next) computed
+    live from edges for THE CUT (a sprint; default the current one). The Trello-legible face
+    over prehension-true depth. cut= query param overrides which sprint the stand-up is about."""
+    with db.connect() as conn:
+        return service.standup(conn, cut=cut)
+
+
 @app.get("/topology")
 def topology() -> dict:
     """The planning topology (projection layer) for the sprint view's controls: the

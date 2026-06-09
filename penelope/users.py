@@ -36,15 +36,13 @@ def get_or_create(conn: psycopg.Connection, handle: str, *, kind: str = "human")
             row = cur.fetchone()
         uid, disp = row
         fslug = frame_slug(h)
-        # the seat-frame proposition (the standpoint this user reads/speaks from)
-        cur.execute(
-            """
-            INSERT INTO proposition (slug, content, kind, phase, confidence)
-            VALUES (%s, %s, 'user-frame', 'fluid', 0.7)
-            ON CONFLICT (slug) DO NOTHING
-            """,
-            (fslug, disp),
-        )
+        # the seat-frame occasion (the standpoint this user reads/speaks from). On the spike
+        # canon `proposition` is a VIEW whose `kind` is COMPUTED (frame-* → user-frame), so we
+        # can't INSERT the legacy row — we BECOME the occasion natively. kind falls out of the
+        # frame- slug shape; phase is read from density. (Was a 500 on the spike canon:
+        # rem-miss-found-r71-building-stand-up.)
+        from . import service
+        service.become(conn, fslug, disp, became_by=key)
         conn.commit()
     return {"id": uid, "handle": disp, "handle_key": key, "frame": fslug}
 

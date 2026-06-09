@@ -48,32 +48,18 @@ def ensure_person(conn: psycopg.Connection, person: str) -> str:
 def assign(conn: psycopg.Connection, story_slug: str, person: str) -> dict:
     """Assign `person` to `story`: project a '(person) completes (story)' event the
     story prehends. Idempotent on (person, story). Returns the seat + event slugs."""
+    from . import service
     pslug = ensure_person(conn, person)
     eslug = _event_slug(person, story_slug)
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO proposition (slug, content, kind, phase, confidence)
-            VALUES (%s, %s, 'projection', 'fluid', 0.5)
-            ON CONFLICT (slug) DO NOTHING
-            """,
-            (eslug, f"{person} completes {story_slug}"),
-        )
-        # story gathers its projected completion; the seat is the one who completes.
-        cur.execute(
-            "INSERT INTO prehension (subject,predicate,object) VALUES (%s,'prehends',%s) ON CONFLICT DO NOTHING",
-            (story_slug, eslug),
-        )
-        cur.execute(
-            "INSERT INTO prehension (subject,predicate,object) VALUES (%s,'completes',%s) ON CONFLICT DO NOTHING",
-            (pslug, eslug),
-        )
-        # if a prior unassign had dissolved these, revive them (currency = held-now)
-        cur.execute(
-            "UPDATE prehension SET dissolved_at = NULL WHERE object = %s AND dissolved_at IS NOT NULL",
-            (eslug,),
-        )
-        conn.commit()
+    # NATIVE (spike canon): the legacy INSERTs into the proposition VIEW fail (kind is
+    # computed, not updatable — rem-miss-found-r71). Express the assignment as the three
+    # native moves: the completion-event BECOMES, the story PREHENDS it (gathers its
+    # projected completion), and the seat COMPLETES it. prehend() revives a perished edge
+    # (ON CONFLICT → dissolved_at=NULL), so a re-assign after unassign just re-prehends.
+    service.become(conn, eslug, f"{person} completes {story_slug}", became_by=pslug)
+    service.prehend(conn, story_slug, "prehends", eslug)
+    service.prehend(conn, pslug, "completes", eslug)
+    conn.commit()
     return {"story": story_slug, "person": pslug, "event": eslug}
 
 

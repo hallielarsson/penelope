@@ -4,13 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=59" />
+  <link rel="stylesheet" href="/static/penelope.css?v=60" />
 </head>
 <body>
   <div class="topbar">
     <h1>Penelope</h1>
     <span class="tagline">tracking process · sailing toward the goal</span>
     <span class="spacer"></span>
+    <button id="view-standup">🧍 Stand Up</button>
     <button id="view-board" class="active">Board</button>
     <button id="view-lanes">🕯 Grief inbox</button>
     <button id="view-sprints">Sprints</button>
@@ -49,6 +50,11 @@
 
   <!-- "By state": the rerack buckets read as lists of cards (computed, read-only) -->
   <div id="board"></div>
+
+  <!-- "🧍 Stand Up": the Trello-legible view worked BACKWARD from a stand-up — four columns
+       (Done / Blocked / Doing / Next) COMPUTED live from edges for the current cut. The beat
+       frequency: Scrum surface, prehension-true depth. Columns are readings, never buckets. -->
+  <div id="standupview"></div>
 
   <!-- "Sprints": the data REFRAMED into the sprint society — vertical bands,
        future/haze at top → current → past dimmed at bottom (up=future grammar).
@@ -147,7 +153,7 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=64"></script>
+  <script src="/static/penelope.js?v=65"></script>
   <!-- TS strangler entry (compiled ES module). Loads beside the monolith; if its
        container is absent it no-ops, so the old path is never broken. -->
   <script type="module" src="/static/web/main.js?v=4"></script>

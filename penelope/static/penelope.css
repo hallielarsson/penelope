@@ -160,20 +160,26 @@ html, body {
    appear later in the file — otherwise those later equal-specificity rules win and
    the board never hides in field/sprints mode (the "Gravity field shows the board"
    bug). Hide-all per mode, then reveal the one. */
-body.board-mode   #board, body.board-mode   #field, body.board-mode   #sprintview, body.board-mode   #spikeview { display: none; }
-body.field-mode   #aimboard, body.field-mode   #board, body.field-mode   #sprintview, body.field-mode   #spikeview { display: none; }
-body.sprints-mode #aimboard, body.sprints-mode #board, body.sprints-mode #field, body.sprints-mode #spikeview { display: none; }
-body.spike-mode   #aimboard, body.spike-mode   #board, body.spike-mode   #field, body.spike-mode   #sprintview { display: none; }
-/* lanes mode = no mode class: hide the other four */
-body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode) #aimboard,
-body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode) #field,
-body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode) #spikeview,
-body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode) #sprintview { display: none; }
+body.board-mode   #board, body.board-mode   #field, body.board-mode   #sprintview, body.board-mode   #spikeview, body.board-mode   #standupview { display: none; }
+body.field-mode   #aimboard, body.field-mode   #board, body.field-mode   #sprintview, body.field-mode   #spikeview, body.field-mode   #standupview { display: none; }
+body.sprints-mode #aimboard, body.sprints-mode #board, body.sprints-mode #field, body.sprints-mode #spikeview, body.sprints-mode #standupview { display: none; }
+body.spike-mode   #aimboard, body.spike-mode   #board, body.spike-mode   #field, body.spike-mode   #sprintview, body.spike-mode   #standupview { display: none; }
+body.standup-mode #aimboard, body.standup-mode #board, body.standup-mode #field, body.standup-mode #sprintview, body.standup-mode #spikeview { display: none; }
+/* lanes mode = no mode class: hide the other five */
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode):not(.standup-mode) #aimboard,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode):not(.standup-mode) #field,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode):not(.standup-mode) #spikeview,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode):not(.standup-mode) #standupview,
+body:not(.board-mode):not(.field-mode):not(.sprints-mode):not(.spike-mode):not(.standup-mode) #sprintview { display: none; }
 
 body.board-mode   #aimboard  { display: flex; }
 body.field-mode   #field     { display: block; }
 body.sprints-mode #sprintview { display: flex; }
 body.spike-mode   #spikeview { display: block; }
+body.standup-mode #standupview { display: block; }
+/* the Lens bar is a board control — hide it in standup mode too (the cut is the lens here) */
+body.standup-mode #sprintbar { display: none; }
+#standupview { display: none; padding: 16px; overflow-x: auto; height: calc(100% - 56px); }
 #spikeview { display: none; padding: 16px; overflow-y: auto; height: calc(100% - 56px); }
 
 /* the SPRINT BAR is a board lens (pick which sprint to read the board by) — it's
@@ -724,6 +730,28 @@ body.field-mode.legend-dismissed #legend-reopen {
 .deps-row { font-size: 10px; color: #28527a; margin: 2px 0 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
 .dep-chip { background: rgba(58,110,165,.12); border: 1px solid rgba(58,110,165,.3);
   border-radius: 8px; padding: 0 6px; font-weight: 600; }
+
+/* ── THE STAND UP VIEW (story-standup-*): 4 computed columns, Trello-legible ── */
+.su-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.su-title { font-size: 18px; font-weight: 700; color: var(--ink); }
+.su-cut { font-size: 13px; color: var(--ink-soft); }
+.su-cut.su-nocut { color: #b54708; font-style: italic; }
+.su-cols { display: flex; gap: 14px; align-items: flex-start; min-height: 200px; }
+.su-col { flex: 1 1 0; min-width: 220px; background: var(--lane-bg); border-radius: 10px; padding: 10px; }
+.su-col-head { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 8px; flex-wrap: wrap; }
+.su-col-count { background: rgba(9,30,66,.08); color: var(--ink-soft); border-radius: 10px; padding: 0 8px; font-size: 12px; font-weight: 600; }
+.su-col-hint { flex-basis: 100%; font-size: 10px; color: var(--ink-soft); font-weight: 400; font-style: italic; }
+.su-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+.su-dot-done { background: #2e7d5b; }
+.su-dot-blocked { background: #b54708; }
+.su-dot-doing { background: var(--phase-fluid, #ffab4a); }
+.su-dot-next { background: #6b7686; }
+.su-col-cards { display: flex; flex-direction: column; gap: 8px; }
+.su-empty { color: var(--ink-soft); font-size: 12px; text-align: center; padding: 12px 0; opacity: .6; }
+.su-block-why { font-size: 10px; font-weight: 600; color: #b54708; margin-bottom: 4px; }
+/* the Done column is quieter (it's behind us); Blocked glows a touch (it's the alarm) */
+.su-col-done .su-col-cards { opacity: .82; }
+.su-col-blocked { box-shadow: inset 0 0 0 1px rgba(181,71,8,.25); }
 
 /* ── ⊹ One-table muslin (spike grammar, read-only) ───────────────────────── */
 .spikeview-head .spikeview-sub { font-weight: 400; color: #6b778c; font-size: 13px; }
