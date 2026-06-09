@@ -5,6 +5,19 @@ chat compacted or you're freshly arrived: read this, then read the graph. The co
 is NOT the durable state — Postgres + git + the .md files are. You can lose the chat and
 lose almost nothing. That's the whole thesis, dogfooded.*
 
+## ⚠️ ACTIVE FREEZE (Hallie-signed 6/9) — read FIRST
+There is an **unplanned NOW event** in effect: `sprint-strangle-the-monolith-now` is the current
+cut. r71–r75 (Stand Up View, drag-slots, topology controls) were built into `penelope.js` (the
+monolith), **not** the typed `web/src` strangler. Hallie signed on to that tech debt and made
+paying it down the NOW work. **EVERYTHING ELSE is frozen**: all 72 open user-stories now
+`--depends-on--> sprint-strangle-the-monolith-now`, so they read BLOCKED until the strangle lands.
+Its 5 work-stories: `story-strangle-standup-to-ts` (+ `-equiv`), `-drag-slots-to-ts`,
+`-topology-controls-to-ts`, `-audit-monolith-mass`. Do the strangle FIRST; don't build new
+feature work until it's done (that's the point of the freeze). Recoverable: backups
+`db/backups/penelope-spike-r76-*STRANGLE*`; `undepend` reverts the freeze. See
+`rem-signed-event-hallie-6-9-on`. (NOTE: `/sprints/{slug}/current` 500s — same proposition-VIEW
+cutover bug; `is_current` must become read-not-stored, `story-is-current-is-read-not-stored`.)
+
 ## First moves (in order)
 1. `curl -s localhost:8011/health` — is the app up? If not:
    `PENELOPE_DATABASE_URL=postgresql://penelope:penelope@localhost:5432/penelope python3 -m uvicorn penelope.app:app --host 127.0.0.1 --port 8011`

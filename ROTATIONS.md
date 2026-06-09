@@ -1366,3 +1366,25 @@ backup → commit → push → tag. HANDOFF-for-apprentice.md is the recovery do
 Hallie's CONTENT (which sprints/dates/deps — aim via the doors) + her taste/lock forks
 (is-current measure, the 65 CT-as-bucket edge-flip, UAT #3 dropdown, #5/#6 sign-off view).
 The loop did not manufacture content. Full arc + what's-hers: `rem-loop-landing-r61-r68`.
+
+---
+
+## ⚠️ r76 — STRANGLE FREEZE (unplanned NOW event, Hallie-signed 6/9)
+
+Mid-polish, Hallie caught that r71–r75 (Stand Up View, drag-slots, topology controls) were
+built into `penelope.js` (the live monolith), not the typed `web/src` strangler. Rather than
+defer the strangle as future debt, she made it an **unplanned NOW event**:
+
+- `sprint-strangle-the-monolith-now` BECAME the current cut (precipitated), with 5 work-stories
+  (standup.ts + equiv harness, drag-slots, topology, mass-audit).
+- **Signed on to the tech debt** (`hit-signed-on-monolith-debt`) — eyes open, not a silent slip.
+- **FREEZE**: all 72 open user-stories now `--depends-on--> sprint-strangle-the-monolith-now`.
+  Everything else waits; a change in the strangle re-racks all of them. Reverts via `undepend`.
+- Also reconciled the sprint-the-board-screen bookkeeping: the `/hits` field is `confirms` (NOT
+  `lands_on`) — earlier dogfood hits never landed; re-landed 9 shipped stories, cleared 2 stale
+  demo `depends-on` edges. done went 1→10 on that sprint.
+- Surfaced (again) that `/sprints/{slug}/current` 500s = the proposition-VIEW-update cutover bug
+  = `story-is-current-is-read-not-stored`. Now frozen on the strangle like everything else.
+
+Backups: `db/backups/penelope-spike-r76-{PRE,POST}STRANGLE-*`. Signed event:
+`rem-signed-event-hallie-6-9-on`. THE NOW WORK IS THE STRANGLE — do it before any feature work.
