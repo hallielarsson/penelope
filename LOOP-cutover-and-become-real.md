@@ -56,6 +56,17 @@ actual import for when she's back with the Trello data, but make the SHAPE ready
 - **Stop and raise a hand** (`t ask 392 ...`) only for a TRUE fork you can't resolve from the
   code + the graph + the recorded reasoning — not for routine moves. Self-direct otherwise.
 
+## Ontology landings this session (read these from the graph; fold into PHILOSOPHY.md on a tick)
+- **"cannot lie" was itself a lie** — all systems lie, Penelope makes it *uphill* (asymptotic). Done (r43).
+- **Grief is ONE species** (`rem-grief-is-one-species-hallie`, supersedes the sprint-telos +
+  correction remainders): we manage only *projections from propositions* (§0/§4) — sprint,
+  schema-assumption, story, "done" are all propositions aimed at an imagined world-state.
+  So there is no foundation-grief vs schedule-grief, no real-dependency vs membership: only
+  *a belief about world-state found false, and how much leans on it.* Grief-cost was RIGHT
+  as built — transitive closure × inertia, every edge the same relation (a projection leaning
+  on a projection). Do NOT exclude or specially-type `plans`-edges. **Fold this into §10.2 +
+  §0 on a tick** (it sharpens the metric by *removing* a taxonomy, not adding one).
+
 ## Where to start each tick
 1. Read the plan from the graph (`/board`, open remainders, the rem-lure-shift-hallie-6-9
    landing + this file), not from memory. Check `git log` + app health for ground truth.
