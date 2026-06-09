@@ -17,6 +17,8 @@ import { renderSprintBar, setLensButtons, } from "./sprintbar.js";
 import { openMoveMenu, openAimMenu, openDependsMenu, } from "./menus.js";
 import { renderAimBoard, } from "./aimboard.js";
 import { renderSpikeView, } from "./spikeview.js";
+import { renderSprintView, } from "./sprintview.js";
+import { renderFocus, } from "./focusview.js";
 function mount() {
     // The card seam binds UNCONDITIONALLY — it owns no container, so it must be
     // available even on pages without the traversal modal (and before the early
@@ -54,6 +56,13 @@ function mount() {
     };
     window.PenelopeSpikeView = {
         render: (root, observer, deps, setObserver) => renderSpikeView(root, observer, deps, setObserver),
+    };
+    // The sprint-view seam (the society bands) + the focus-view seam (the d3 "See as graph" modal).
+    window.PenelopeSprintView = {
+        render: (root, sprints, prehensions, deps, extras) => renderSprintView(root, sprints, prehensions, deps, extras),
+    };
+    window.PenelopeFocus = {
+        render: (modal, svgEl, slug, deps, titleEl) => renderFocus(modal, svgEl, slug, deps, titleEl),
     };
     const modal = document.getElementById("tv-modal");
     const svg = document.getElementById("tv-svg");

@@ -54,6 +54,17 @@ import {
   renderSpikeView,
   type SpikeViewDeps,
 } from "./spikeview.js";
+import {
+  renderSprintView,
+  type Band,
+  type PrehensionEdge,
+  type SprintViewDeps,
+  type SprintViewExtras,
+} from "./sprintview.js";
+import {
+  renderFocus,
+  type FocusViewDeps,
+} from "./focusview.js";
 
 interface TraversalGlobal {
   open(slug: string): void;
@@ -123,6 +134,18 @@ interface SpikeViewGlobal {
   render(root: HTMLElement, observer: string, deps: SpikeViewDeps, setObserver: (obs: string) => void): Promise<void>;
 }
 
+/** The sprint-view seam: the monolith hands in its sprints + prehensions + deps (incl the
+ *  already-strangled topology header + cardEl); the slice renders the society bands. */
+interface SprintViewGlobal {
+  render(root: HTMLElement, sprints: ReadonlyArray<Band>, prehensions: ReadonlyArray<PrehensionEdge>, deps: SprintViewDeps, extras?: SprintViewExtras): Promise<void>;
+}
+
+/** The focus-view seam (the "See as graph" d3 modal): the monolith hands in the modal/svg +
+ *  slug + deps (d3, EDGE, rectCollide, recenter); the slice does the force-sim. Returns the slug. */
+interface FocusViewGlobal {
+  render(modal: HTMLElement, svgEl: SVGSVGElement, slug: string, deps: FocusViewDeps, titleEl?: HTMLElement | null): Promise<string>;
+}
+
 declare global {
   interface Window {
     PenelopeTraversal?: TraversalGlobal;
@@ -133,6 +156,8 @@ declare global {
     PenelopeMenus?: MenusGlobal;
     PenelopeAimBoard?: AimBoardGlobal;
     PenelopeSpikeView?: SpikeViewGlobal;
+    PenelopeSprintView?: SprintViewGlobal;
+    PenelopeFocus?: FocusViewGlobal;
   }
 }
 
@@ -177,6 +202,14 @@ function mount(): void {
   };
   window.PenelopeSpikeView = {
     render: (root, observer, deps, setObserver) => renderSpikeView(root, observer, deps, setObserver),
+  };
+
+  // The sprint-view seam (the society bands) + the focus-view seam (the d3 "See as graph" modal).
+  window.PenelopeSprintView = {
+    render: (root, sprints, prehensions, deps, extras) => renderSprintView(root, sprints, prehensions, deps, extras),
+  };
+  window.PenelopeFocus = {
+    render: (modal, svgEl, slug, deps, titleEl) => renderFocus(modal, svgEl, slug, deps, titleEl),
   };
 
   const modal = document.getElementById("tv-modal");

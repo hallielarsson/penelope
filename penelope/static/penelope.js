@@ -215,286 +215,40 @@ function renderLanes() {
 // ladder; salt rungs are SHIPPED = past, kept visible because perished is
 // objectively-immortal — the ladder IS the history). Haze (kind=proposition) is
 // no longer a sprint, so it never reaches here.
-function bandsBySociety() {
-  const all = STATE.sprints || [];
-  const sprints = all.filter(s => (s.kind || "sprint") === "sprint");
-  const versions = all.filter(s => s.kind === "version");
-  const vIdx = Object.fromEntries(all.map((s, i) => [s.slug, i]));
-
-  // SPRINT SOCIETY ordered by its OWN arrow-of-time (the `prehends` chain), not by
-  // API/created order — newest (deepest in the chain) at the top so the future sits
-  // above and the current sprint anchors the live stack. Sprint-members ONLY: the
-  // `prehends` succession is the time-society's own relation; a version's edge must
-  // not contaminate the time-depth (panel: process-thinker's guard). The version
-  // society keeps its OWN ordering below — two axes, never mixed.
-  const sBySlug = Object.fromEntries(sprints.map(s => [s.slug, s]));
-  const predecessorOf = {};
-  (STATE.prehensions || []).forEach(e => {
-    if (e.predicate === "prehends" && sBySlug[e.subject] && sBySlug[e.object])
-      predecessorOf[e.subject] = e.object;   // subject is NEWER, prehends the older
-  });
-  const depth = {};
-  const depthOf = (slug, seen = new Set()) => {
-    if (slug in depth) return depth[slug];
-    if (seen.has(slug)) return 0;            // cycle guard
-    seen.add(slug);
-    const pred = predecessorOf[slug];
-    depth[slug] = pred ? depthOf(pred, seen) + 1 : 0;
-    return depth[slug];
-  };
-  sprints.forEach(s => depthOf(s.slug));
-  const sIdx = Object.fromEntries(all.map((s, i) => [s.slug, i]));
-  sprints.sort((a, b) =>
-    (depth[b.slug] - depth[a.slug]) || (sIdx[b.slug] - sIdx[a.slug]));
-
-  // VERSIONS: in-flight (volatile/fluid) above, shipped (salt) sinks to the bottom as past.
-  versions.sort((a, b) =>
-    (PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase]) || (vIdx[b.slug] - vIdx[a.slug]));
-  return { sprints, versions };
-}
-
-function societyHeader(title, sub) {
-  const h = document.createElement("div");
-  h.className = "sv-society-head";
-  h.innerHTML = `<span class="sv-society-title">${escapeHtml(title)}</span>`
-    + `<span class="sv-society-sub">${escapeHtml(sub)}</span>`;
-  return h;
-}
-
-// The PLANNING-TOPOLOGY header (the projection layer): the receding sublimes NJ/CT at the
-// TOP of the sprint view — the green lights that LURE the cuts below. This is where you AIM
-// the projection: precipitate a sprint from CT (pull a cut from the near-haze, born lured).
-// dates/deps render on their bands below. Everything here is a projection, read live.
 // STRANGLED → web/src/topology.ts (window.PenelopeTopology), proven faithful (21 equiv
-// assertions, 0 diffs). The head HTML, sublime-card innerHTML, slug-derivation, and the
-// precipitate handler all live typed behind the seam now; this shim delegates.
+// assertions, 0 diffs). The Sprints-view receding-sublimes header; this shim delegates.
+// (Restored here — it lived inside the old renderSprintView block that the sprintview
+// strangle removed; the sprintview slice hands it back in as a dep.)
 function renderTopologyHeader(root, topo) {
-  if (!window.PenelopeTopology) return;   // seam not loaded — no header (no dark period crash)
+  if (!window.PenelopeTopology) return;
   window.PenelopeTopology.renderHeader(root, topo, { api, load });
 }
 
-// THE STAND UP VIEW (story-standup-*): the Trello-legible board, worked backward from a
-// stand-up. Four columns — Done / Blocked / Doing / Next — each a COMPUTED READING of edges
-// for the current cut (the sprint the stand-up is about). Cards are the SAME good aimCards.
-// The beat frequency: a Scrum board on the surface, prehension underneath; no column is a
-// bucket you drop a status-lie into — each falls out of sign-off/depends/owes/assign edges.
-// STRANGLED → web/src/standup.ts (window.PenelopeStandup), proven faithful (96 equiv
-// assertions, 0 diffs). The column spec, col-head HTML, slot field/verb/act, drag/drop +
-// becoming-slot all live typed behind the seam now. These shims build the deps bundle the
-// slice needs and delegate; the legacy inline bodies are deleted.
-const STANDUP_COLS = (window.PenelopeStandup && window.PenelopeStandup.cols) || [];
-function standupDeps() {
-  return {
-    api, load, aimCard,
-    contentOf: (slug) => (STATE.props[slug]?.content) || slug,
-    assigneesOf: (slug) => STATE.assignees[slug] || [],
-    otherStories: (exclude) => standupOtherStories(exclude),
-  };
-}
-function standupColumns(colMap, { compact = false } = {}) {
-  // carry assignees so the shared aimCard renders seats (the slice calls aimCard per card)
-  ["done", "blocked", "doing", "next"].forEach(k => (colMap?.[k] || []).forEach(card => {
-    STATE.assignees[card.slug] = card.assignees || STATE.assignees[card.slug] || [];
-  }));
-  return window.PenelopeStandup.columns(colMap, standupDeps(), compact);
-}
-// other stories on the board (for the Blocked slot's "what blocks it?" picker) — stays in the
-// monolith as a STATE read; handed to the slice as a dep. Maps to the slice's SlotOption shape.
-function standupOtherStories(exclude) {
-  const cols = (STATE.board && STATE.board.columns) || {};
-  const all = [...(cols.in_progress||[]), ...(cols.up_next||[]), ...(cols.backlog||[])];
-  return all.filter(c => c.slug !== exclude).slice(0, 60)
-    .map(c => ({ value: c.slug, label: c.content || c.slug }));
-}
-
-// the stand-up's grouping (story-standup-grouped-by-person): "flat" = one 4-column board;
-// "person" = a swimlane PER PERSON (whose turn to speak — the round-robin's spatial home),
-// each lane its own 4 columns over only that person's cards, 'unclaimed' (no holder) last.
-let STANDUP_BY = "flat";
-async function renderStandup() {
-  const root = document.getElementById("standupview");
-  if (!root) return;
-  root.innerHTML = "<div class='sv-loading'>reading the stand-up…</div>";
-  const data = await api("/standup").catch(() => ({ cut: null, columns: { done: [], blocked: [], doing: [], next: [] }, lanes: [] }));
-  root.innerHTML = "";
-  // the header names the CUT the stand-up runs on (story-standup-runs-on-the-cut) + the toggle
-  const cutName = data.cut ? (STATE.props[data.cut]?.content || data.cut) : null;
-  const head = document.createElement("div");
-  head.className = "su-head";
-  head.innerHTML = cutName
-    ? `<span class="su-title">🧍 Stand Up</span><span class="su-cut">on “${escapeHtml(sprintShortName(cutName))}”`
-      + (data.fallback ? ` <span class="su-nocut">(no current set — showing the most-aimed cut)</span>` : "")
-      + `</span>`
-    : `<span class="su-title">🧍 Stand Up</span><span class="su-cut su-nocut">no cut to stand up on — precipitate one from CT (Sprints), then aim stories into it</span>`;
-  // group-by toggle (flat board ⇄ a lane per person, the round-robin)
-  const toggle = document.createElement("div");
-  toggle.className = "su-groupby";
-  toggle.innerHTML =
-    `<button class="su-gb ${STANDUP_BY==='flat'?'active':''}" data-by="flat">▦ Board</button>`
-    + `<button class="su-gb ${STANDUP_BY==='person'?'active':''}" data-by="person">🧍 By person</button>`;
-  toggle.querySelectorAll(".su-gb").forEach(b => b.onclick = () => { STANDUP_BY = b.dataset.by; renderStandup(); });
-  head.appendChild(toggle);
-  root.appendChild(head);
-
-  if (STANDUP_BY === "person" && (data.lanes || []).length) {
-    // a swimlane per person; each lane its own 4-column strip over that person's cards
-    data.lanes.forEach(lane => {
-      const n = lane.done.length + lane.blocked.length + lane.doing.length + lane.next.length;
-      const laneEl = document.createElement("div");
-      laneEl.className = "su-lane" + (lane.who === "unclaimed" ? " su-lane-unclaimed" : "");
-      const who = lane.who === "unclaimed" ? "◌ unclaimed" : "◗ " + lane.who.replace(/^frame-/, "");
-      laneEl.innerHTML = `<div class="su-lane-head">${escapeHtml(who)}<span class="su-lane-count">${n}</span></div>`;
-      laneEl.appendChild(standupColumns(lane, { compact: true }));
-      root.appendChild(laneEl);
-    });
-  } else {
-    root.appendChild(standupColumns(data.columns));
-  }
-}
-
+// STRANGLED → web/src/sprintview.ts (window.PenelopeSprintView), proven faithful (168 equiv
+// assertions, 0 diffs). The bands, society headers, verdict bucketing, the now-line, and the
+// bandsBySociety sort all live typed behind the seam; the topology header (PenelopeTopology)
+// + cardEl + stateOf + humanizeGrounds are handed in as deps, openAimMenu/carryAssignees as
+// extras. The /view/sprint + /topology fetches live in the slice's shell.
 async function renderSprintView() {
   const root = document.getElementById("sprintview");
   if (!root) return;
-  root.innerHTML = "<div class='sv-loading'>reading the society…</div>";
-
-  const { sprints, versions } = bandsBySociety();
-  const bands = [...sprints, ...versions];
-  // fetch each band's planned stories (small N; the societies are short) + the topology
-  const [planned, topo] = await Promise.all([
-    Promise.all(bands.map(s =>
-      api(`/view/sprint/${s.slug}`).then(v => v.stories || []).catch(() => []))),
-    api("/topology").catch(() => ({ sublimes: [], precipitated: [], dates: [], deps: [] })),
-  ]);
-  // index dates by sprint so each band can show its by-when (a projected prehension)
-  const datesBySprint = {};
-  (topo.dates || []).forEach(d => (datesBySprint[d.sprint] = datesBySprint[d.sprint] || []).push(d));
-
-  root.innerHTML = "";
-  renderTopologyHeader(root, topo);   // the receding sublimes + precipitate control, up top
-  const curIdx = bands.findIndex(s => s.is_current);
-  const firstVersionIdx = sprints.length;   // where the version-society begins
-
-  bands.forEach((sprint, i) => {
-    // society section headers — make the two axes legible (sprint!=version)
-    if (i === 0) root.appendChild(societyHeader("⏱ Sprints", "the time axis — calendar windows we stand in"));
-    if (i === firstVersionIdx) root.appendChild(societyHeader("✦ Versions", "the perfection axis — each project's ladder toward its horizon"));
-
-    const stories = planned[i];
-    const kind = sprint.kind || "sprint";
-    // a SHIPPED version (salt) is past — the perished rung the ladder is built from
-    const isShipped = kind === "version" && sprint.phase === "salt";
-    const isPast = isShipped || (kind === "sprint" && curIdx >= 0 && i > curIdx);
-    const band = document.createElement("section");
-    band.className = "sv-band"
-      + (sprint.is_current ? " current" : "")
-      + (` society-${kind}`)
-      + (isShipped ? " shipped" : "")
-      + (isPast ? " past" : "");
-
-    // band header — the sprint as a lure, with its grieving candle if reflow is owed, and
-    // its PREDICTED DATES (date --predicts--> sprint, the by-when — a projection, not the
-    // sprint's shape). Sprint-society bands also carry a predict-date control.
-    const myDates = datesBySprint[sprint.slug] || [];
-    const head = document.createElement("div");
-    head.className = "sv-head";
-    head.innerHTML = `<span class="sv-name">${escapeHtml(sprint.content || sprint.slug)}</span>`
-      + (sprint.is_current ? `<span class="sv-tag now">▸ standing here now</span>` : "")
-      + (isShipped ? `<span class="sv-tag shipped-tag">✓ shipped</span>` : "")
-      + (sprint.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯 reflow owed</span>` : "")
-      + myDates.map(d => `<span class="sv-date" title="a predicted date (projection) — re-predict if it slips">📅 ${escapeHtml(d.when || d.date)}</span>`).join("")
-      + `<span class="sv-count">${stories.length}</span>`;
-    // a predict-date control on real sprint bands (time lives in a Date, not the shape)
-    if (kind === "sprint" && !isShipped) {
-      const pd = document.createElement("button");
-      pd.className = "sv-predict-btn";
-      pd.textContent = "📅 by…";
-      pd.title = "give this sprint a by-when — a Date that predicts it (a projection, not its shape)";
-      pd.onclick = async (e) => {
-        e.stopPropagation();
-        const when = prompt("By when? (e.g. 2026-W27, end of June) — a projected date, revisable");
-        if (!when || !when.trim()) return;
-        await api("/sprints/predict-date", {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ sprint: sprint.slug, when: when.trim() }),
-        });
-        load();
-      };
-      head.appendChild(pd);
-      // aim a story INTO this cut (story-precipitated-sprint-is-fillable): the reverse of the
-      // card's move-menu — from the band, pull an unaimed story in. A fresh precipitated cut
-      // (born empty from CT) gets filled here. plan_story = sprint --plans--> story.
-      const aim = document.createElement("button");
-      aim.className = "sv-aim-btn";
-      aim.textContent = "✛ aim a story here";
-      aim.title = "pull an unaimed story into this cut — the sprint lures it (plan)";
-      aim.onclick = (e) => { e.stopPropagation(); openAimMenu(head, sprint.slug); };
-      head.appendChild(aim);
-    }
-    // double-click the band header to make it the current lure (parity with the bar)
-    head.ondblclick = async () => {
-      await api(`/sprints/${sprint.slug}/current`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
-      load();
-    };
-    band.appendChild(head);
-
-    // bulkhead body: sub-group this sprint's stories by their rerack VERDICT
-    const buckets = { doable: [], concrescing: [], blocked: [], open: [] };
-    stories.forEach(st => {
-      // carry assignees so the card factory shows seats
-      STATE.assignees[st.slug] = st.assignees || STATE.assignees[st.slug] || [];
-      const s = stateOf(st.slug);
-      if (s.kind === "doable") buckets.doable.push(st);
-      else if (s.kind === "blocked") buckets.blocked.push({ ...st, _waiting: s.waiting });
-      else buckets.open.push(st);
-    });
-
-    const body = document.createElement("div");
-    body.className = "sv-body";
-    if (!stories.length) {
-      body.innerHTML = isShipped
-        ? `<div class="sv-empty">shipped — its stories perished into it</div>`
-        : `<div class="sv-empty">this ${kind} lures toward nothing yet — aim a story at it</div>`;
-    } else {
-      const sub = (key, label, list, extra) => {
-        if (!list.length) return;
-        const g = document.createElement("div");
-        g.className = `sv-sub sv-sub-${key}`;
-        g.innerHTML = `<div class="sv-sub-head"><span class="dot dot-${key}"></span>${label}<span class="sv-sub-count">${list.length}</span></div>`;
-        const cards = document.createElement("div");
-        cards.className = "sv-cards";
-        list.forEach(st => cards.appendChild(cardEl(st, extra ? extra(st) : "")));
-        g.appendChild(cards);
-        body.appendChild(g);
-      };
-      sub("doable", "Do-able now", buckets.doable);
-      sub("blocked", "Concrescing · blocked", buckets.blocked,
-        st => st._waiting && st._waiting.length
-          ? `<span class="dissolved">waiting on ${escapeHtml(humanizeGrounds(st._waiting).join(", ") || "grounds")}</span>` : "");
-      sub("open", "Not yet aimed / open", buckets.open);
-    }
-    band.appendChild(body);
-    root.appendChild(band);
-
-    // ── the NOW-line: right after the current band, drop the horizon between
-    // future (above) and past (below). If nothing has perished into the past
-    // yet, render an empty past-region so CURRENT pivots to the visual middle
-    // instead of sinking to the floor (story-sprint-view-seats-current-at).
-    if (sprint.is_current) {
-      // only sprint-society members count as past time-windows below the now-line
-      const pastBands = sprints.slice(i + 1);
-      const line = document.createElement("div");
-      line.className = "sv-nowline";
-      line.innerHTML = `<span class="sv-nowline-label">▾ the present · below is the past ▾</span>`;
-      root.appendChild(line);
-      if (!pastBands.length) {
-        const empty = document.createElement("div");
-        empty.className = "sv-pastvoid";
-        empty.innerHTML = `<span>no sprint has perished yet — the past is empty.<br>`
-          + `as sprints salt and drop off, they'll settle here, beneath now.</span>`;
-        root.appendChild(empty);
-      }
-    }
-  });
+  if (!window.PenelopeSprintView) { root.innerHTML = ""; return; }
+  await window.PenelopeSprintView.render(
+    root,
+    STATE.sprints || [],
+    STATE.prehensions || [],
+    {
+      api, load,
+      renderTopologyHeader: (r, topo) => renderTopologyHeader(r, topo),
+      cardEl: (story, extra) => cardEl(story, extra),
+      stateOf: (slug) => stateOf(slug),
+      humanizeGrounds: (list) => humanizeGrounds(list),
+    },
+    {
+      carryAssignees: (story) => { STATE.assignees[story.slug] = story.assignees || STATE.assignees[story.slug] || []; },
+      openAimMenu: (anchor, sprintSlug) => openAimMenu(anchor, sprintSlug),
+    },
+  );
 }
 
 function composer() {
@@ -1341,98 +1095,20 @@ function rectCollide(pad = 16) {
 //    actual commit-events DOWN. Click a card to re-center; the graph is walkable.
 let FOCUS_SLUG = null;
 async function renderFocus(slug) {
+  // STRANGLED → web/src/focusview.ts (window.PenelopeFocus), proven faithful (704 equiv
+  // assertions on the pure layout/label model; the d3 force-sim is the thin impure shell).
+  // FOCUS_SLUG stays here (the monolith owns it); the shared EDGE renderer + rectCollide +
+  // d3 + a recenter callback are handed across the seam.
   FOCUS_SLUG = slug;
   const modal = document.getElementById("focus-modal");
-  modal.classList.add("open");
-  document.getElementById("focus-title").textContent = `focus: ${slug}`;
-  const data = await api(`/focus/${slug}`).catch(() => null);
-  const svg = d3.select("#focus-svg");
-  svg.selectAll("*").remove();
-  if (!data) return;
-  // virtual canvas sized to node count → spreads + scrolls, not crushed (Hallie).
-  const fn = 1 + (data.grounds?.length || 0) + (data.events?.length || 0);
-  const W = Math.max(svg.node().clientWidth, 600 + fn * 70);
-  const H = Math.max(svg.node().clientHeight, 480 + fn * 30);
-  svg.attr("width", W).attr("height", H);
-
-  // STANDING SPATIAL GRAMMAR (Hallie): UP = future / ideal / the lure; DOWN = past /
-  // origin / the actual. Position reads the story, not the arrows. So a prehended
-  // node is placed by WHAT IT IS to the story:
-  //   · a LURE it aims at (sublime/horizon, version/Best-Possible, an artifact/
-  //     feature it still needs) floats UP;
-  //   · an ORIGIN it came from (a remainder it was born from — an observation, the
-  //     past) sinks DOWN, alongside the commit-events.
-  // role is now read from WHICH WALK returned the node, not guessed from kind (the old
-  // isOrigin-by-kind always read "origin" because every ground was a remainder, so the
-  // lure half never populated — rem-garmonbozia-root-cause). The backend now walks both
-  // directions: data.lures = occasions prehending the center (UP), data.grounds = what
-  // the center prehends (origins, DOWN), data.events = commit-perishings (DOWN).
-  const center = { ...data.center, id: data.center.slug, role: "center", w: 180, h: 52 };
-  const lures = (data.lures || []).map(l => ({ ...l, id: l.slug, w: 168, h: 46, role: "lure" }));
-  const related = (data.grounds || []).map(g => ({ ...g, id: g.slug, w: 168, h: 46, role: "origin" }));
-  const events = data.events.map(e => ({ ...e, role: "event", w: 168, h: 50 }));
-  const nodes = [center, ...lures, ...related, ...events];
-  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-  // edges via the ONE shared renderer (EDGE.flip) — same rule as the field.
-  const links = data.edges.filter(e => byId[e.source] && byId[e.target]).map(e => EDGE.flip(e));
-
-  // up = lure (future/ideal), down = origin + events (past/actual), center mid.
-  const yFor = d => d.role === "lure" ? H * 0.16
-    : (d.role === "origin" || d.role === "event") ? H * 0.84
-    : H * 0.5;
-  // SEED each node at its band + spread across x, so the sim starts in-band instead of
-  // migrating from (0,0) and stalling before it reaches the target (the collapse-to-top
-  // half of rem-garmonbozia). forceY then only has to refine, not transport.
-  nodes.forEach((d, i) => { d.y = yFor(d); d.x = W / 2 + (i % 2 ? 1 : -1) * (40 + (i % 5) * 30); });
-  const sim = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d => d.id).distance(130).strength(0.3))
-    .force("charge", d3.forceManyBody().strength(-120).distanceMax(240))  // local nudge, not a blast
-    .force("x", d3.forceX(W / 2).strength(0.15))     // firm centering so nodes don't escape
-    .force("y", d3.forceY(yFor).strength(0.45))
-    .force("rect", rectCollide(16))                  // real box collision (shared) — does separation
-    .alpha(1).alphaDecay(0.025);
-
-  EDGE.defs(svg);
-  const g = svg.append("g");
-  // axis labels — the standing convention, so position is self-explaining
-  g.append("text").attr("x", W / 2).attr("y", 16).attr("text-anchor", "middle")
-    .attr("fill", "rgba(255,255,255,.5)").attr("font-size", 11).attr("font-style", "italic")
-    .text("↑ future · ideal · the lure");
-  g.append("text").attr("x", W / 2).attr("y", H - 8).attr("text-anchor", "middle")
-    .attr("fill", "rgba(255,255,255,.5)").attr("font-size", 11).attr("font-style", "italic")
-    .text("↓ origin · past · the actual (what it came from)");
-
-  const link = EDGE.draw(g, links);
-
-  const node = g.append("g").selectAll("foreignObject").data(nodes).join("foreignObject")
-    .attr("width", d => d.w).attr("height", d => d.h).style("overflow", "visible")
-    .style("cursor", d => d.role === "event" ? "default" : "pointer")
-    .on("click", (e, d) => { if (d.role !== "event") renderFocus(d.slug); });  // re-center on a card
-
-  node.html(d => {
-    if (d.role === "event") {
-      return `<div class="evt-node">
-          <div class="evt-sha">◆ ${(d.commit_sha || "").slice(0, 8)}</div>
-          <div class="evt-tag">${d.rotation_tag || "(untagged)"}</div>
-          ${d.remainder ? `<div class="evt-rem">remainder: ${escapeHtml(d.remainder.slice(0, 70))}</div>` : ""}
-        </div>`;
-    }
-    if (d.kind === "sublime") {
-      return `<div class="fld-greenstar" title="a Sublime conception — a green light that recedes">
-        <span class="gs-star">✦</span>
-        <span class="gs-title">${escapeHtml((d.content || d.slug).slice(0, 56))}</span></div>`;
-    }
-    const ring = d.role === "center" ? "box-shadow:0 0 0 2px #fff,0 0 18px rgba(255,255,255,.5);" : "";
-    return `<div class="fld-card" data-phase="${d.phase}" style="${ring}">
-        <div class="fld-kind">${d.kind || "proposition"}</div>
-        <div class="fld-title">${escapeHtml((d.content || d.slug).slice(0, 56))}</div>
-      </div>`;
-  });
-
-  sim.on("tick", () => {
-    EDGE.tick(link);
-    node.attr("x", d => d.x - d.w / 2).attr("y", d => d.y - d.h / 2);  // no clamp
-  });
+  const svgEl = document.getElementById("focus-svg");
+  const titleEl = document.getElementById("focus-title");
+  if (!modal || !svgEl || !window.PenelopeFocus) return;
+  await window.PenelopeFocus.render(modal, svgEl, slug, {
+    api: (path) => api(path).catch(() => null),
+    d3, EDGE, rectCollide,
+    recenter: (s) => renderFocus(s),
+  }, titleEl);
 }
 
 // ── detail drawer: inertia, commits-by-lineage, grief-cost ──────────────────
