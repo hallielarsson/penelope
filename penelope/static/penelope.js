@@ -482,6 +482,15 @@ async function renderSprintView() {
         load();
       };
       head.appendChild(pd);
+      // aim a story INTO this cut (story-precipitated-sprint-is-fillable): the reverse of the
+      // card's move-menu — from the band, pull an unaimed story in. A fresh precipitated cut
+      // (born empty from CT) gets filled here. plan_story = sprint --plans--> story.
+      const aim = document.createElement("button");
+      aim.className = "sv-aim-btn";
+      aim.textContent = "✛ aim a story here";
+      aim.title = "pull an unaimed story into this cut — the sprint lures it (plan)";
+      aim.onclick = (e) => { e.stopPropagation(); openAimMenu(head, sprint.slug); };
+      head.appendChild(aim);
     }
     // double-click the band header to make it the current lure (parity with the bar)
     head.ondblclick = async () => {
@@ -817,6 +826,46 @@ function sprintsPlanning(slug) {
   return (STATE.prehensions || [])
     .filter(e => e.predicate === "plans" && e.object === slug)
     .map(e => e.subject);
+}
+
+// AIM-INTO-CUT menu (story-precipitated-sprint-is-fillable): from a sprint band, pick an
+// UNAIMED story to pull in — sprint --plans--> story. The reverse of openMoveMenu (there a
+// card picks a sprint; here a cut picks a story). Lists the backlog (unaimed) first so a
+// fresh precipitated cut fills from the open pool. Reuses the move-menu shape + dismiss.
+async function openAimMenu(anchorEl, sprintSlug) {
+  document.querySelectorAll(".move-menu").forEach(m => m.remove());
+  const board = STATE.board && STATE.board.columns;
+  // unaimed stories = the backlog (planned by no sprint yet); fall back to up_next if thin
+  const pool = [ ...((board && board.backlog) || []), ...((board && board.up_next) || []) ];
+  const menu = document.createElement("div");
+  menu.className = "move-menu";
+  menu.setAttribute("role", "menu");
+  menu.innerHTML = `<div class="mm-head">Aim a story into “${escapeHtml(sprintShortName(sprintSlug))}”</div>`;
+  if (!pool.length) {
+    menu.innerHTML += `<div class="mm-empty">no unaimed stories — the backlog is empty</div>`;
+  }
+  pool.slice(0, 60).forEach(c => {
+    const item = document.createElement("button");
+    item.className = "mm-item";
+    item.setAttribute("role", "menuitem");
+    item.innerHTML = escapeHtml((c.content || c.slug).slice(0, 70));
+    item.onclick = async (ev) => {
+      ev.stopPropagation();
+      await api(`/sprints/${sprintSlug}/plan`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ story_slug: c.slug }),
+      });
+      menu.remove();
+      load();
+    };
+    menu.appendChild(item);
+  });
+  anchorEl.appendChild(menu);
+  const onAway = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("mousedown", onAway); } };
+  setTimeout(() => document.addEventListener("mousedown", onAway), 0);
+  menu.addEventListener("keydown", (ev) => { if (ev.key === "Escape") menu.remove(); });
+  const first = menu.querySelector(".mm-item");
+  if (first) first.focus();
 }
 
 // a small, keyboard-operable menu of sprints; picking one POSTs /sprints/{t}/plan.
