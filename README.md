@@ -1,6 +1,6 @@
 # Penelope
 
-A process-metaphysics planning tool: **tracking process, sailing toward the goal.**
+A process-metaphysics planning tool: **the plan that re-tacks toward home.**
 
 (The earlier tagline — *"the plan that cannot lie"* — was retired: it *was* a lie.
 All plans lie; a plan is a projection in bounded language from a POV, and the lure
@@ -22,7 +22,7 @@ the data model is a transcription of the ontology, not the other way round.
   The aimed cut of the play is a **projection** (formerly *prefigurement*) — even a
   rendering of an actual event is a proposition, because it is in a bounded language and from a POV.
 - The **Sublime / Unknowable** is the lure — the bounds of current representation, a horizon never reached.
-- **Versioning is perishing.** A version is a query against the perishing record, not a saved snapshot — so it cannot go stale.
+- **Versioning is perishing.** A version is a query against the perishing record, not a saved snapshot — so going stale would take forging the dated record, not just neglecting a copy (the lie is uphill, never impossible).
 - **Every perishing carries a remainder** (full-text: how the dead aim missed —
   *what the successor divides into*; formerly *hamartia*). The successor must read it.
 - **A remainder can also be raw** — drop "this doesn't work right" in as primary

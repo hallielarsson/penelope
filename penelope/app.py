@@ -48,7 +48,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Penelope",
-    description="The plan that cannot lie. See PHILOSOPHY.md — the metaphysics is the design.",
+    description="The plan that re-tacks toward home.",
     version="0.1.0",
     lifespan=lifespan,
 )

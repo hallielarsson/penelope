@@ -1,6 +1,2 @@
-"""Penelope — the plan that cannot lie. See PHILOSOPHY.md; the metaphysics is the design.
-
-She weaves and unweaves the shroud each night: the plan that re-racks itself,
-faithful to a destination that has not yet arrived. (Formerly "Ithaca".)
-"""
+"""Penelope — the plan that re-tacks toward home. See PHILOSOPHY.md; the metaphysics is the design."""
 __version__ = "0.2.0"

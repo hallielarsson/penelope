@@ -197,8 +197,10 @@ The graph is **not** versioned by snapshotting (that's substance — a frozen co
 that goes stale). It is versioned by **the perishing itself**. A "version" is
 the set of prefigurements held-live at the moment a publish-occasion perished —
 read back as a *query against the perishing record*, never a saved blob. So the
-version history itself **cannot lie**: it's a live read of dated salt, not a
-stored snapshot that could drift from reality. (`git` works exactly this way — a
+version history is **hard to lie with**: it's a live read of dated salt, not a
+stored snapshot that could drift from reality — to falsify it you must rewrite
+the dated record itself, and that rewrite is a recorded perishing (§10.1), not a
+silent edit. (`git` works exactly this way — a
 commit points at its parent, never erases it. Good sign the ontology is sound.)
 
 ### 5.0 Correspondence to version control (the substrate — and where it stops)
@@ -224,8 +226,9 @@ what was prefigured and where it landed; see "the hamartia lives on the
 *transition*", below). And git has no notion of
 *grief-cost* — it records what changed, never *what it will cost to discover a
 past commit tested reality falsely and we built on it.* Version control is the
-**floor** (it cannot lie about the past); the hamartia-on-the-edge and the
-grief-cost cycle (§10) are the **ceiling** (they convert the unknown into known).
+**floor** (it makes lying about the past uphill — an append-only log you'd have to
+rewrite, leaving a scar); the hamartia-on-the-edge and the grief-cost cycle (§10)
+are the **ceiling** (they convert the unknown into known).
 It is "just version control" the way a nervous system is "just" electrochemistry:
 true at the substrate, and the substrate is precisely what frees the rest.
 
@@ -282,13 +285,22 @@ the hamartia's text, not a type.
 
 ---
 
-## 7. The anti-lie guarantee (why all of this)
+## 7. The anti-lie *lean* (why all of this) — not a guarantee
 
 A substance board *looks* current when it's stale — items sit "being
-themselves," a frozen snapshot presented as truth. Ithaca **cannot lie that
-way**, by construction, and the construction is the ontology above:
+themselves," a frozen snapshot presented as truth. **Every system can lie; the
+only question is how hard you have to work to make it.** A substance tracker
+lies *for free* — staleness is the default, and you must labor to keep it true.
+Penelope inverts the gradient: it makes lying **uphill** and truth the path of
+least resistance. That is the whole claim, and it is a *lean*, not a guarantee —
+the same asymptote as the Sublime (§2) and the non-PIE standpoint (§11). A tool
+that claimed it *cannot* lie would be the substance-lie wearing the anti-lie
+costume; the not-lying is **approached, never achieved**. The construction that
+makes it uphill is the ontology above:
 
-- There is **no stored status**. Phase is a *live read* of inertia/prehension.
+- There is **no stored status**. Phase is a *live read* of inertia/prehension —
+  so to lie about currency you'd have to forge the prehension graph, not just
+  flip a column. Possible; just expensive.
 - A fact's currency *is* its being-prehended-now. Stop prehending it and it
   visibly lightens and drifts — staleness is **rendered**, not hidden.
 - The only fixed things are **salt** (earned by sustained prehension, falsifiable
@@ -298,11 +310,15 @@ way**, by construction, and the construction is the ontology above:
   a doll with properties. "We understand our users" cannot be presented as a
   settled fact, because there is no complete understanding to hold — only a
   partial grasp, alive while we prehend it, drifting when we don't.
-- **Versions cannot lie**, because a version is a query against the perishing
-  record, and every perishing carries the full hamartia of how it missed.
+- **Versions are hard to lie with**, because a version is a query against the
+  perishing record, and every perishing carries the full hamartia of how it
+  missed — you'd have to rewrite the dated record, and that rewrite is *itself*
+  a recorded perishing-with-grief (§10.1). The lie leaves a scar.
 
-If the plan is out of date, the graph *shows* it out of date. You cannot get the
-false comfort of a full backlog. **That discomfort is the feature.**
+If the plan is out of date, the graph *shows* it out of date — unless you've gone
+out of your way to forge it, and the forging costs more than the comfort. You
+don't get the false comfort of a full backlog *for free*. **That discomfort is
+the feature, and its honesty is asymptotic — earned per read, never banked.**
 
 ---
 
@@ -395,8 +411,9 @@ the edge of what's sayable.** The full cycle, every stage already in the ontolog
    horizon radiates, and grief-work mines it. The new knowns re-rack the stories,
    which re-aim at the lure — and the horizon has moved.
 
-The anti-lie guarantee (§7) is the **floor**: the tool won't lie about what's
-known. This cycle is the **ceiling**: the tool systematically converts
+The anti-lie *lean* (§7) is the **floor**: the tool makes lying about what's
+known uphill, truth the default. This cycle is the **ceiling**: the tool
+systematically converts
 unrepresentable uncertainty into represented fact, and tells you which
 conversions are highest-leverage. **That's a research program, not a backlog.**
 
@@ -413,6 +430,32 @@ internalized. The human does the two acts that **don't** require fluency —
 declare the lure ("this is the point") and lock ("don't relitigate this"); the
 AI does the prehension-metabolism that requires thinking in flux. **The grammar
 barrier is exactly the seam the human↔AI division of labor is cut along.**
+
+But the barrier is **lower than it first looks**, for three reasons that pull
+against the pessimism:
+
+1. **The conceiver is the in-loop human.** The tool was conceived by a process
+   thinker (Hallie); the centaur's human seat is not a hope, it's the origin. The
+   load-bearing question isn't "can a process thinker drive this" — one already
+   does — but how far the language travels to the *next* human.
+2. **Most process thinkers lack the *language*, not the thinking.** The barrier is
+   vocabulary, not cognition. Plenty of people already reason in flux/relation/
+   aspect and have been forced to *say* it in substance grammar (the §11 PIE
+   problem, suffered from the inside). For them the tool is not a wall to climb —
+   it's the **words handed over** for a way of thinking they already had and
+   couldn't name. That's empowerment, not gatekeeping. The illegibility is to
+   substance-*only* thinkers, a smaller set than "everyone but experts."
+3. **Version control and mutation-state management are already process-shaped.**
+   Every working dev reasons daily about commits-as-perished-events, refs-as-
+   live-queries, and reactive state (measurement-changes → view-recomputes — the
+   read-at-prehension move, see the FE note). They've internalized the ontology
+   under other names; Penelope renames the familiar, it doesn't import the alien.
+   The on-ramp is git and reactivity, both of which they already drive.
+
+So the honest shape is: a real cost of admission, paid mostly in *vocabulary*, on
+an on-ramp (VCS + reactive state) that working devs are already standing on — not
+a priesthood barrier. The pessimistic read ("needs an AI riding shotgun forever")
+was overweighted; the centaur is the *generative* seat, not a permanent crutch.
 
 **The "no `is`" rule is a *lean against* a grammar, not just a metaphysics —
 and not an escape from it.** PIE (Indo-European) languages are substance-biased
