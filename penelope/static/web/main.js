@@ -11,6 +11,7 @@ import { TraversalView } from "./traversal.js";
 // here, the mount happens on load (guarded by typeof window).
 import "./field-filter.js";
 import { renderCard, renderRemainderCard, cardModel, remainderModel, } from "./card.js";
+import { standupColumns, openBecomingSlot, STANDUP_COLS, } from "./standup.js";
 function mount() {
     // The card seam binds UNCONDITIONALLY — it owns no container, so it must be
     // available even on pages without the traversal modal (and before the early
@@ -20,6 +21,13 @@ function mount() {
         remainderCard: (rem, deps) => renderRemainderCard(rem, deps),
         model: (input) => cardModel(input),
         remainderModel: (rem) => remainderModel(rem),
+    };
+    // The stand-up seam — also unconditional (owns no container; the monolith's
+    // renderStandup prefers it when present, else uses its own inline render).
+    window.PenelopeStandup = {
+        columns: (colMap, deps, compact) => standupColumns(colMap, deps, compact),
+        openSlot: (el, slug, colKey, deps) => openBecomingSlot(el, slug, colKey, deps),
+        cols: STANDUP_COLS,
     };
     const modal = document.getElementById("tv-modal");
     const svg = document.getElementById("tv-svg");

@@ -326,140 +326,33 @@ function renderTopologyHeader(root, topo) {
 // for the current cut (the sprint the stand-up is about). Cards are the SAME good aimCards.
 // The beat frequency: a Scrum board on the surface, prehension underneath; no column is a
 // bucket you drop a status-lie into — each falls out of sign-off/depends/owes/assign edges.
-const STANDUP_COLS = [
-  { key: "done",    label: "Done",    hint: "signed off since last", dot: "done" },
-  { key: "blocked", label: "Blocked", hint: "waiting on a dep or a sign-off", dot: "blocked" },
-  { key: "doing",   label: "Doing",   hint: "assigned, in flight", dot: "doing" },
-  { key: "next",    label: "Next",    hint: "do-able, not started", dot: "next" },
-];
-// render one card into a stand-up column (shared aimCard + the blocked-reason tag)
-function standupCardEl(card, colKey) {
-  STATE.assignees[card.slug] = card.assignees || STATE.assignees[card.slug] || [];
-  const el = aimCard(card);
-  if (colKey === "blocked" && card.blocked_by) {
-    const tag = document.createElement("div");
-    tag.className = "su-block-why";
-    tag.textContent = card.blocked_by === "dependency" ? "⇲ waiting on a dependency" : "✋ awaiting sign-off";
-    el.insertBefore(tag, el.firstChild);
-  }
-  // DRAGGABLE (story-standup-drag-is-reprehension, Hallie's drop-into-a-slot): dragging
-  // carries the slug + which column it came from. The card NEVER leaves its column on drop —
-  // the target opens a pending SLOT instead (so the drag never lies about being done).
-  el.setAttribute("draggable", "true");
-  el.addEventListener("dragstart", (ev) => {
-    ev.stopPropagation();
-    ev.dataTransfer.setData("text/plain", JSON.stringify({ slug: card.slug, from: colKey }));
-    ev.dataTransfer.effectAllowed = "move";
-    el.classList.add("su-dragging");
-  });
-  el.addEventListener("dragend", () => el.classList.remove("su-dragging"));
-  return el;
-}
-// render the 4-column strip from a {done,blocked,doing,next} card-map (flat or one lane)
-function standupColumns(colMap, { compact = false } = {}) {
-  const cols = document.createElement("div");
-  cols.className = "su-cols" + (compact ? " su-cols-compact" : "");
-  STANDUP_COLS.forEach(c => {
-    const list = (colMap && colMap[c.key]) || [];
-    const col = document.createElement("div");
-    col.className = `su-col su-col-${c.key}`;
-    col.innerHTML = `<div class="su-col-head"><span class="su-dot su-dot-${c.dot}"></span>`
-      + `${c.label}<span class="su-col-count">${list.length}</span>`
-      + (compact ? "" : `<span class="su-col-hint">${c.hint}</span>`);
-    const cards = document.createElement("div");
-    cards.className = "su-col-cards";
-    if (!list.length) {
-      const e = document.createElement("div"); e.className = "su-empty"; e.textContent = "—";
-      cards.appendChild(e);
-    } else {
-      list.forEach(card => cards.appendChild(standupCardEl(card, c.key)));
-    }
-    col.appendChild(cards);
-    // DROP TARGET: a card dropped here opens a pending BECOMING-SLOT (fill the act → commit,
-    // or cancel → snaps back). The card stays in its source column until commit lands the
-    // real edge; the slot is the in-between made VISIBLE, never a faked status.
-    col.addEventListener("dragover", (ev) => { ev.preventDefault(); col.classList.add("su-drop-over"); });
-    col.addEventListener("dragleave", (ev) => { if (!col.contains(ev.relatedTarget)) col.classList.remove("su-drop-over"); });
-    col.addEventListener("drop", (ev) => {
-      ev.preventDefault(); col.classList.remove("su-drop-over");
-      let payload; try { payload = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
-      if (!payload || !payload.slug) return;
-      if (payload.from === c.key) return;          // dropped back where it was — no act
-      openBecomingSlot(cards, payload.slug, c.key);
-    });
-    cols.appendChild(col);
-  });
-  return cols;
-}
-
-// THE BECOMING SLOT (Hallie's drop-into-a-slot): a card dragged to a column opens a pending
-// slot AT THE TOP of that column. You FILL the act the column means, then Commit (lands the
-// real edge, re-read moves the card for real) or Cancel (the slot perishes, nothing moved).
-// The card never lied about being in the new column — the slot holds it in superposition.
-function openBecomingSlot(colCardsEl, slug, colKey) {
-  colCardsEl.querySelectorAll(".su-slot").forEach(s => s.remove());   // one slot per column
-  const story = STATE.props[slug];
-  const name = story ? (story.content || slug) : slug;
-  const slot = document.createElement("div");
-  slot.className = `su-slot su-slot-${colKey}`;
-  const titleLine = `<div class="su-slot-card">${escapeHtml(name.slice(0, 70))}</div>`;
-  let fields = "", verb = "";
-  if (colKey === "doing") {
-    verb = "assign";
-    fields = `<input class="su-slot-who" type="text" placeholder="assign to (name)…">`;
-  } else if (colKey === "next") {
-    verb = "send to Next";
-    fields = `<div class="su-slot-note">unassign — drop this story back to the open pool</div>`;
-  } else if (colKey === "done") {
-    verb = "sign off";
-    fields = `<input class="su-slot-felt" type="text" placeholder="what you felt (Done = a sign-off, needs your read)…">`;
-  } else if (colKey === "blocked") {
-    verb = "mark blocked";
-    fields = `<select class="su-slot-dep"><option value="">— what blocks it? pick a story —</option>`
-      + standupOtherStories(slug).map(o => `<option value="${o.slug}">${escapeHtml((o.content||o.slug).slice(0,50))}</option>`).join("")
-      + `</select>`;
-  }
-  slot.innerHTML = titleLine + `<div class="su-slot-fields">${fields}</div>`
-    + `<div class="su-slot-acts"><button class="su-commit">✓ commit</button>`
-    + `<button class="su-cancel">cancel</button></div>`;
-  colCardsEl.insertBefore(slot, colCardsEl.firstChild);
-  const cancel = () => slot.remove();
-  slot.querySelector(".su-cancel").onclick = (e) => { e.stopPropagation(); cancel(); };
-  const felt = slot.querySelector(".su-slot-felt");
-  const who = slot.querySelector(".su-slot-who");
-  if (felt) felt.focus(); if (who) who.focus();
-  slot.querySelector(".su-commit").onclick = async (e) => {
-    e.stopPropagation();
-    try {
-      if (colKey === "doing") {
-        const person = (who.value || "").trim();
-        if (!person) { who.focus(); return; }
-        await api(`/stories/${slug}/assign`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person }) });
-      } else if (colKey === "next") {
-        // unassign every current holder (the open-pool move)
-        const holders = (STATE.assignees[slug] || []).map(a => a.replace(/^frame-/, ""));
-        for (const p of holders.length ? holders : [null]) {
-          if (!p) break;
-          await api(`/stories/${slug}/unassign`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person: p }) });
-        }
-      } else if (colKey === "done") {
-        const f = (felt.value || "").trim();
-        if (!f) { felt.focus(); return; }                 // Done needs your read — no silent done
-        await api(`/stories/${slug}/sign-off`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ by: "hallie", verdict: "hit", felt: f }) });
-      } else if (colKey === "blocked") {
-        const dep = slot.querySelector(".su-slot-dep").value;
-        if (!dep) { slot.querySelector(".su-slot-dep").focus(); return; }
-        await api(`/stories/depend`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dependent: slug, dependency: dep }) });
-      }
-      load();   // re-read: the committed edge moves the card for real
-    } catch (err) { console.error("commit failed", err); }
+// STRANGLED → web/src/standup.ts (window.PenelopeStandup), proven faithful (96 equiv
+// assertions, 0 diffs). The column spec, col-head HTML, slot field/verb/act, drag/drop +
+// becoming-slot all live typed behind the seam now. These shims build the deps bundle the
+// slice needs and delegate; the legacy inline bodies are deleted.
+const STANDUP_COLS = (window.PenelopeStandup && window.PenelopeStandup.cols) || [];
+function standupDeps() {
+  return {
+    api, load, aimCard,
+    contentOf: (slug) => (STATE.props[slug]?.content) || slug,
+    assigneesOf: (slug) => STATE.assignees[slug] || [],
+    otherStories: (exclude) => standupOtherStories(exclude),
   };
 }
-// other stories on the board (for the Blocked slot's "what blocks it?" picker)
+function standupColumns(colMap, { compact = false } = {}) {
+  // carry assignees so the shared aimCard renders seats (the slice calls aimCard per card)
+  ["done", "blocked", "doing", "next"].forEach(k => (colMap?.[k] || []).forEach(card => {
+    STATE.assignees[card.slug] = card.assignees || STATE.assignees[card.slug] || [];
+  }));
+  return window.PenelopeStandup.columns(colMap, standupDeps(), compact);
+}
+// other stories on the board (for the Blocked slot's "what blocks it?" picker) — stays in the
+// monolith as a STATE read; handed to the slice as a dep. Maps to the slice's SlotOption shape.
 function standupOtherStories(exclude) {
   const cols = (STATE.board && STATE.board.columns) || {};
   const all = [...(cols.in_progress||[]), ...(cols.up_next||[]), ...(cols.backlog||[])];
-  return all.filter(c => c.slug !== exclude).slice(0, 60);
+  return all.filter(c => c.slug !== exclude).slice(0, 60)
+    .map(c => ({ value: c.slug, label: c.content || c.slug }));
 }
 
 // the stand-up's grouping (story-standup-grouped-by-person): "flat" = one 4-column board;

@@ -20,6 +20,12 @@ import {
   type RemainderInput,
   type CardDeps,
 } from "./card.js";
+import {
+  standupColumns,
+  openBecomingSlot,
+  STANDUP_COLS,
+  type StandupDeps,
+} from "./standup.js";
 
 interface TraversalGlobal {
   open(slug: string): void;
@@ -46,10 +52,21 @@ interface CardGlobal {
   remainderModel(rem: RemainderInput): ReturnType<typeof remainderModel>;
 }
 
+/** The stand-up seam: the monolith hands in its impure deps (api/load/aimCard + STATE
+ *  reads) and gets back the rendered 4-column strip / a becoming-slot. The pure column +
+ *  slot models ride along for read-only/test consumers. Absent → the monolith falls back
+ *  to its own renderStandup (no dark period during the strangle). */
+interface StandupGlobal {
+  columns(colMap: unknown, deps: StandupDeps, compact?: boolean): HTMLDivElement;
+  openSlot(colCardsEl: HTMLElement, slug: string, colKey: string, deps: StandupDeps): void;
+  cols: typeof STANDUP_COLS;
+}
+
 declare global {
   interface Window {
     PenelopeTraversal?: TraversalGlobal;
     PenelopeCard?: CardGlobal;
+    PenelopeStandup?: StandupGlobal;
   }
 }
 
@@ -62,6 +79,14 @@ function mount(): void {
     remainderCard: (rem, deps) => renderRemainderCard(rem, deps),
     model: (input) => cardModel(input),
     remainderModel: (rem) => remainderModel(rem),
+  };
+
+  // The stand-up seam — also unconditional (owns no container; the monolith's
+  // renderStandup prefers it when present, else uses its own inline render).
+  window.PenelopeStandup = {
+    columns: (colMap, deps, compact) => standupColumns(colMap, deps, compact),
+    openSlot: (el, slug, colKey, deps) => openBecomingSlot(el, slug, colKey, deps),
+    cols: STANDUP_COLS,
   };
 
   const modal = document.getElementById("tv-modal");
