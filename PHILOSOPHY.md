@@ -399,6 +399,23 @@ the edge of what's sayable.** The full cycle, every stage already in the ontolog
    substance tracker can answer this: none stores *why-we-depend* as live
    prehension. *"I can have a sense of how much work it will be to accommodate a
    foundational bad assumption."*
+
+   *Grief is ONE species (dogfood landing, 2026-06-09). It is tempting to type the
+   grief by what kind of thing was false — a shaky **foundation** (the schema
+   enforces the ontology) vs a missed **schedule** (the work we expected by X
+   happens by X) — and to discount the latter as mere "membership" rather than
+   real dependency. That is the substance box sneaking back. There is no box: a
+   sprint **is** the prehending of its tasks into a time-bound forecast, and future
+   sprints lean on this one having been planned the way it was — so a missed
+   schedule propagates exactly like a false foundation. Both are the same thing:
+   **a proposition about a world-state, found false, with structure leaning on it.**
+   We manage only **projections from propositions** (§0, §4) — every node on the
+   board is one — so every edge is the same relation (a projection leaning on a
+   projection). The predicate names **which world-state** the false belief was about
+   (structural vs temporal), not a different **kind** of grief. So grief-cost needs
+   no taxonomy: the plain transitive closure × inertia is right, and `plans`-edges
+   are counted like every other lean, never excluded or specially-typed. The metric
+   measures the one true thing — how much of what we believe leans on this belief.*
 3. **Grief-cost becomes a measure of risk** — high inertia on a shaky assumption
    is high risk; the blast radius *is* the risk surface.
 4. **Risk becomes a plan to shrink the shape of the unknown** — the closure shows
