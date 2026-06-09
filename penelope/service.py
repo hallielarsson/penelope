@@ -670,6 +670,22 @@ def emergency_cost(conn: psycopg.Connection, slug: str) -> dict:
         )
         sr = cur.fetchone()
         signed_by = sr[0] if sr else None
+        # the story that RESOLVES it (emergency --resolved-by--> story). Until it lands, the
+        # emergency cuts off new-task creation on its closure; landing it ENDS the emergency.
+        cur.execute(
+            f"SELECT object FROM {s}.live_prehension WHERE subject=%s AND predicate='resolved-by' LIMIT 1",
+            (slug,),
+        )
+        rr = cur.fetchone()
+        resolved_by = rr[0] if rr else None
+        # has the resolver landed (a Hit lands-on it)? then the emergency is RESOLVED.
+        resolved = False
+        if resolved_by:
+            cur.execute(
+                f"SELECT 1 FROM {s}.live_prehension WHERE predicate='lands-on' AND object=%s LIMIT 1",
+                (resolved_by,),
+            )
+            resolved = cur.fetchone() is not None
         # the frozen features: everything that (transitively) depends-on the frozen cut
         frozen: set[str] = set()
         if froze_cut:
@@ -684,14 +700,59 @@ def emergency_cost(conn: psycopg.Connection, slug: str) -> dict:
                 for (subj,) in cur.fetchall():
                     if subj not in seen:
                         seen.add(subj); frozen.add(subj); frontier.append(subj)
+    frozen.discard(resolved_by)             # the resolver is the carve-out, not a frozen feature
     return {
         "emergency": slug,
         "signed_by": signed_by,
         "reason": reason,
         "freezes_cut": froze_cut,
-        "features_frozen": len(frozen),     # THE COST — read live, climbs with the freeze
-        "frozen": sorted(frozen),
+        "resolved_by": resolved_by,         # the ONE story permitted off the closure (the carve-out)
+        "resolved": resolved,               # has the resolver landed? then the emergency is over
+        "features_frozen": 0 if resolved else len(frozen),  # cost drops to 0 when resolved
+        "frozen": [] if resolved else sorted(frozen),
     }
+
+
+def can_create_under(conn: psycopg.Connection, target: str) -> dict:
+    """The creation-cutoff (Hallie's rule): may NEW work be spawned off `target`? An emergency
+    cuts off new-task creation on anything in its closure (anything that prehends anything the
+    emergency froze — potentially the sublime) UNTIL its resolving story lands. The ONLY thing
+    you may create off a frozen target is that emergency's resolving story. Returns
+    {allowed, blocked_by, reason, resolver} — allowed=True if target is free OR the would-be
+    new thing IS the resolver."""
+    s = SCHEMA
+    with conn.cursor() as cur:
+        # the resolver of any emergency is the carve-out: creating under it is always allowed
+        # (working the resolving story is the one permitted move off a frozen region).
+        cur.execute(f"SELECT object FROM {s}.live_prehension WHERE predicate='resolved-by'")
+        resolvers = {r[0] for r in cur.fetchall()}
+        if target in resolvers:
+            return {"allowed": True, "blocked_by": None, "reason": "resolver — the carve-out", "resolver": target}
+        # walk up from target to any cut an emergency freezes (target itself, or what it leans on)
+        seen = set()
+        frontier = [target]
+        while frontier:
+            cur_slug = frontier.pop()
+            # is cur_slug frozen by an emergency?
+            cur.execute(
+                f"SELECT subject, note FROM {s}.live_prehension WHERE object=%s AND predicate='freezes' LIMIT 1",
+                (cur_slug,),
+            )
+            em = cur.fetchone()
+            if em:
+                # found a live emergency over this region — is it already resolved?
+                cost = emergency_cost(conn, em[0])
+                if not cost["resolved"]:
+                    return {"allowed": False, "blocked_by": em[0], "reason": em[1],
+                            "resolver": cost["resolved_by"]}
+            cur.execute(
+                f"SELECT object FROM {s}.live_prehension WHERE subject=%s AND predicate IN ('depends-on','lures','prehends')",
+                (cur_slug,),
+            )
+            for (obj,) in cur.fetchall():
+                if obj not in seen:
+                    seen.add(obj); frontier.append(obj)
+    return {"allowed": True, "blocked_by": None, "reason": None, "resolver": None}
 
 
 def emergencies(conn: psycopg.Connection) -> list[dict]:

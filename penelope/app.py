@@ -136,6 +136,17 @@ def emergency_cost(slug: str) -> dict:
         return service.emergency_cost(conn, slug)
 
 
+@app.get("/can-create-under/{target}")
+def can_create_under(target: str) -> dict:
+    """The creation-cutoff (Hallie's emergency rule): may NEW work be spawned off `target`?
+    An emergency cuts off new-task creation on its closure (anything that prehends anything it
+    froze — potentially the sublime) until its resolving story lands. The resolver is the one
+    carve-out. Returns {allowed, blocked_by, reason, resolver} — the UI grays out 'new task'
+    affordances on a frozen target, leaving only the resolver workable."""
+    with db.connect() as conn:
+        return service.can_create_under(conn, target)
+
+
 @app.get("/stories/{slug}/frozen-by")
 def frozen_by(slug: str) -> dict:
     """Trace a frozen feature BACK to the emergency that froze it (and why) — the other
