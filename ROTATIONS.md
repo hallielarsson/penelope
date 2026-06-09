@@ -1315,3 +1315,40 @@ recorded in the live plan (`hit-service-py-reads-complete-propositions`, confirm
 - The frontend (downstream): bespoke pure-TS reactive read-projection layer, ~150 LOC, our
   own grammar (NOT React/framework — they ship a borrowed metaphysics). d3 keeps the SVG.
 - The dissolve LOCK and the human sign-off stay **Hallie's** (§8). The AI grows the fig.
+
+---
+
+## r61–r65 — the do-what-thou-wilt loop (2026-06-09, claude-opus-4-8)
+
+The autonomous ~5min loop (LOOP-do-what-thou-wilt.md). Each rotation: read plan from graph,
+qigong `edge orient`, agent-frames for the swings, verify by DOM (Chrome), dogfood via API,
+backup → commit → push → tag. HANDOFF-for-apprentice.md is the recovery doc; it is current.
+
+**UAT-jank pile (make the tool dogfoodable — Hallie drops misses IN it, not in chat):**
+- **r61** #1 — sign-off form contrast (solid bg, high-contrast verdict labels).
+- **r62** #2 — auto-verdict: the sign-off form no longer makes her pre-classify Hit/Miss.
+  Felt-primary + a quiet two-state did-it-land toggle (default neither = a plain note);
+  verdict is READ from the toggle. Felt-with-no-verdict folds into the remainder stream.
+- **r63** #5/#6 BACKEND — `all_closures` (the batch board read) now reads the SAME three-state
+  model `closure_by_frame` already had: signed / **missed** (= reject-with-hamartia, the
+  withheld sign-off, "unfilled ≠ rejected and MUST read differently") / owed. Backend for
+  #5/#6 is DONE. The remaining #5/#6 is frontend + a Hallie taste fork (which view surfaces
+  owes-signoff; no owes-signoff edges exist live yet). See `rem-finding-r63-re-5-6-the`.
+- **r64** #4 — the dead Sprint-view top buttons. The Lens bar is a BOARD control (it filters
+  the board's cards); `renderSprintView` ignores the lens, so it sat inert atop the sprint
+  view. Hidden in sprints-mode (parity with field-mode r32). The one live need — pick the
+  current lure — is re-surfaced via the band-header double-click that was already there.
+- REMAINING jank is Hallie's: #3 dropdown (her-eye fork), #5/#6 frontend+view fork.
+
+**Planning-topology pile (PROJECTION layer, lured by `sublime-perfect-sprint-planning`):**
+- **r65** `story-nj-ct-are-sublimes` (occasion-typing half) — NJ/CT were slug-named `sprint-*`
+  so `_derive_kind` read them as SPRINTS; Hallie's landing says they are SUBLIMES (the root of
+  why they "behaved weird"). Became `sublime-nj-all-future` + `sublime-ct-near-future` (slug
+  prefix `sublime` → reads sublime); each `--lures--> sublime-perfect-sprint-planning`;
+  backward lineage `--prehends-->` the sprint-named predecessors (supersession). Verified live:
+  `/focus/sublime-ct-near-future` reads `kind=sublime`. REMAINING half = re-point the 65
+  stories that `--prehends--> sprint-connecticut` (CT-as-bucket) into `CT --lures--> story` —
+  a DIRECTION call (intentional), deferred to a deliberate signed pass. `rem-finding-r65-re-story-nj-ct`.
+- Still lured + open: sprints-precipitate-from-ct, predicted-dates-as-projected-prehension,
+  cross-sprint-feature-deps (predicate `depends-on` already in the grammar),
+  is-current-is-read-not-stored, planning-topology-is-projection.
