@@ -153,10 +153,10 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=71"></script>
+  <script src="/static/penelope.js?v=72"></script>
   <!-- TS strangler entry (compiled ES module). Loads beside the monolith; if its
        container is absent it no-ops, so the old path is never broken. -->
-  <script type="module" src="/static/web/main.js?v=7"></script>
+  <script type="module" src="/static/web/main.js?v=8"></script>
   <!-- Grief Inbox strangler slice (web/src/grief-inbox.ts → static/web/grief-inbox.js).
        Self-mounts window.PenelopeGriefInbox; renderLanes() prefers it, falls back to
        its own body if absent — so the old by-state view never breaks. -->

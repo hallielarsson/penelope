@@ -45,6 +45,15 @@ import {
   type MenuRow,
   type MenuDeps,
 } from "./menus.js";
+import {
+  renderAimBoard,
+  type AimBoardColumns,
+  type AimBoardDeps,
+} from "./aimboard.js";
+import {
+  renderSpikeView,
+  type SpikeViewDeps,
+} from "./spikeview.js";
 
 interface TraversalGlobal {
   open(slug: string): void;
@@ -102,6 +111,18 @@ interface MenusGlobal {
   openDepends(cardEl: HTMLElement, slug: string, others: ReadonlyArray<MenuRow>, deps: MenuDeps): Promise<void>;
 }
 
+/** The aim-board seam: the monolith hands in the #aimboard element + the columns map + deps
+ *  (incl the still-monolith aimCard); the slice builds the columns + drag-aim wiring. */
+interface AimBoardGlobal {
+  render(board: HTMLElement, columns: AimBoardColumns, deps: AimBoardDeps): void;
+}
+
+/** The spike-view seam: the monolith hands in the #spikeview root + the current observer +
+ *  deps + a setObserver callback (which updates the monolith's SPIKE_OBSERVER + re-renders). */
+interface SpikeViewGlobal {
+  render(root: HTMLElement, observer: string, deps: SpikeViewDeps, setObserver: (obs: string) => void): Promise<void>;
+}
+
 declare global {
   interface Window {
     PenelopeTraversal?: TraversalGlobal;
@@ -110,6 +131,8 @@ declare global {
     PenelopeTopology?: TopologyGlobal;
     PenelopeSprintBar?: SprintBarGlobal;
     PenelopeMenus?: MenusGlobal;
+    PenelopeAimBoard?: AimBoardGlobal;
+    PenelopeSpikeView?: SpikeViewGlobal;
   }
 }
 
@@ -146,6 +169,14 @@ function mount(): void {
     openMove: (cardEl, slug, sprints, planning, deps) => openMoveMenu(cardEl, slug, sprints, planning, deps),
     openAim: (anchorEl, sprintSlug, sprintName, pool, deps) => openAimMenu(anchorEl, sprintSlug, sprintName, pool, deps),
     openDepends: (cardEl, slug, others, deps) => openDependsMenu(cardEl, slug, others, deps),
+  };
+
+  // The aim-board seam (the Board columns + drag-aim) + the spike-view seam (one-table muslin).
+  window.PenelopeAimBoard = {
+    render: (board, columns, deps) => renderAimBoard(board, columns, deps),
+  };
+  window.PenelopeSpikeView = {
+    render: (root, observer, deps, setObserver) => renderSpikeView(root, observer, deps, setObserver),
   };
 
   const modal = document.getElementById("tv-modal");

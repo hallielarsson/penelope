@@ -15,6 +15,8 @@ import { standupColumns, openBecomingSlot, STANDUP_COLS, } from "./standup.js";
 import { renderTopologyHeader, } from "./topology.js";
 import { renderSprintBar, setLensButtons, } from "./sprintbar.js";
 import { openMoveMenu, openAimMenu, openDependsMenu, } from "./menus.js";
+import { renderAimBoard, } from "./aimboard.js";
+import { renderSpikeView, } from "./spikeview.js";
 function mount() {
     // The card seam binds UNCONDITIONALLY — it owns no container, so it must be
     // available even on pages without the traversal modal (and before the early
@@ -45,6 +47,13 @@ function mount() {
         openMove: (cardEl, slug, sprints, planning, deps) => openMoveMenu(cardEl, slug, sprints, planning, deps),
         openAim: (anchorEl, sprintSlug, sprintName, pool, deps) => openAimMenu(anchorEl, sprintSlug, sprintName, pool, deps),
         openDepends: (cardEl, slug, others, deps) => openDependsMenu(cardEl, slug, others, deps),
+    };
+    // The aim-board seam (the Board columns + drag-aim) + the spike-view seam (one-table muslin).
+    window.PenelopeAimBoard = {
+        render: (board, columns, deps) => renderAimBoard(board, columns, deps),
+    };
+    window.PenelopeSpikeView = {
+        render: (root, observer, deps, setObserver) => renderSpikeView(root, observer, deps, setObserver),
     };
     const modal = document.getElementById("tv-modal");
     const svg = document.getElementById("tv-svg");

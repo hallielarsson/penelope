@@ -556,42 +556,15 @@ function humanizeGrounds(list) {
   return (list || []).map(humanizeGround).filter(Boolean);
 }
 
+// STRANGLED → web/src/aimboard.ts (window.PenelopeAimBoard), proven faithful (12 equiv
+// assertions, 0 diffs). The column head/gloss HTML + drag-aim wiring live typed behind the
+// seam; aimCard stays in the monolith and is handed in as a dep.
 function renderAimBoard() {
   const board = document.getElementById("aimboard");
-  board.innerHTML = "";
-  const data = STATE.board || { columns: { backlog: [], up_next: [], in_progress: [] } };
-
-  AIM_COLS.forEach(col => {
-    const cards = data.columns[col.key] || [];
-    const el = document.createElement("div");
-    el.className = "aimcol";
-    el.dataset.col = col.key;
-    el.innerHTML = `<h2>${col.label}<span class="count">${cards.length}</span>`
-      + `<button class="why" title="why?">?</button></h2>`
-      + `<div class="col-gloss">${escapeHtml(col.gloss)} <em>${escapeHtml(col.why)}</em></div>`;
-    const cardsWrap = document.createElement("div");
-    cardsWrap.className = "cards";
-    cards.forEach(c => cardsWrap.appendChild(aimCard(c)));
-    el.appendChild(cardsWrap);
-
-    // the on-demand tell: click ? to reveal the process translation
-    el.querySelector(".why").onclick = (e) => { e.stopPropagation(); el.classList.toggle("show-why"); };
-
-    // drag target: dropping re-aims (a real re-plan)
-    el.ondragover = (e) => { e.preventDefault(); el.classList.add("dragover"); };
-    el.ondragleave = () => el.classList.remove("dragover");
-    el.ondrop = async (e) => {
-      e.preventDefault(); el.classList.remove("dragover");
-      const slug = e.dataTransfer.getData("text/plain");
-      if (!slug) return;
-      await api(`/stories/${slug}/aim`, {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ column: col.key }),
-      }).catch(err => alert("Can't aim there: " + err.message));
-      load();
-    };
-    board.appendChild(el);
-  });
+  if (!board) return;
+  if (!window.PenelopeAimBoard) { board.innerHTML = ""; return; }
+  const cols = (STATE.board || { columns: { backlog: [], up_next: [], in_progress: [] } }).columns;
+  window.PenelopeAimBoard.render(board, cols, { api, load, aimCard });
 }
 
 function aimCard(c) {
@@ -1561,81 +1534,16 @@ const SPIKE_ROLE_GLOSS = {
   held: "merely held alive — no stronger relation reads off its edges yet.",
 };
 
+// STRANGLED → web/src/spikeview.ts (window.PenelopeSpikeView), proven faithful (109 equiv
+// assertions, 0 diffs). The head/lane/occasion-card HTML + role grouping + truncation all live
+// typed behind the seam; SPIKE_OBSERVER stays a monolith global, threaded in + updated via the
+// setObserver callback.
 async function renderSpikeView() {
   const root = document.getElementById("spikeview");
   if (!root) return;
-  root.innerHTML = `<div class="sv-loading">reading the one-table grammar…</div>`;
-  let rows;
-  try {
-    // plan_only: keep the muslin to the live plan; the spike_test fixtures (ct-*/nv-*/
-    // h*/c*) are the acceptance test's society, not the plan's — they stay in spike but
-    // aren't this view's subject (rem-spike-view-fixture-pollution).
-    rows = await api(`/spike/board?observer=${encodeURIComponent(SPIKE_OBSERVER)}&plan_only=true`);
-  } catch (e) {
-    root.innerHTML = `<div class="empty">the spike grammar is not reachable (honest empty). ${escapeHtml(String(e))}</div>`;
-    return;
-  }
-  if (!Array.isArray(rows) || !rows.length) {
-    root.innerHTML = `<div class="grief-inbox-head"><h2>⊹ One-table grammar</h2>`
-      + `<p>The spike schema is absent or empty from this role — <b>honest empty</b>, not an error. The live tool is unaffected.</p></div>`;
-    return;
-  }
-  // group by role (read live off edges), contested first.
-  const byRole = {};
-  rows.forEach(r => { (byRole[r.role] ||= []).push(r); });
-  const roleCounts = SPIKE_ROLE_ORDER.map(k => `${k}:${(byRole[k] || []).length}`).join(" · ");
-  const contestedN = (byRole.contested || []).length;
-
-  const obsBtns = SPIKE_OBSERVERS.map(o =>
-    `<button class="sv-obs${o === SPIKE_OBSERVER ? " active" : ""}" data-obs="${o}">${o}</button>`).join("");
-
-  let html = `<div class="grief-inbox-head spikeview-head">`
-    + `<h2>⊹ One-table grammar <span class="spikeview-sub">— every occasion in one table; modality READ at the prehension, never stored</span></h2>`
-    + `<p>The same plan as the Board, said in the new grammar: a story, a miss, and a hit are all <b>occasions</b> (the FK wall is gone). `
-    + `Role, phase, yield, contested — all <b>read live from the edges</b>, not columns. <span class="spikeview-counts">${escapeHtml(roleCounts)}</span></p>`
-    + `<div class="sv-observer"><span class="sv-obs-label">read this board as:</span> ${obsBtns}`
-    + ` <span class="sv-obs-note">phase is frame-relative — the same occasion reads a different phase to a different line. (One stored phase column could never.)</span></div>`
-    + (contestedN
-        ? `<p class="spikeview-contested-flag">⚠ <b>${contestedN} contested</b> — a fix landed AND it is still felt as a miss. The old grammar laundered this into a serene 'landing'. Here it glows.</p>`
-        : `<p class="spikeview-contested-flag none">no contested nodes in the current plan — but the grammar can say it (see the acceptance test).</p>`)
-    + `</div>`;
-
-  SPIKE_ROLE_ORDER.forEach(role => {
-    const group = byRole[role];
-    if (!group || !group.length) return;
-    html += `<div class="lane sv-role-lane sv-role-${role}">`
-      + `<h2><span class="dot"></span>${role}<span class="count">${group.length}</span>`
-      + `<span class="sv-role-gloss">${escapeHtml(SPIKE_ROLE_GLOSS[role] || "")}</span></h2>`
-      + `<div class="cards sv-occ-cards">`;
-    group.slice(0, role === "held" ? 40 : 200).forEach(r => {
-      const phase = escapeHtml(r.phase || "—");
-      const yld = (r.yield_score === 0 || r.yield_score) ? r.yield_score : "—";
-      html += `<div class="sv-occ sv-occ-${role}" data-slug="${escapeHtml(r.slug)}" tabindex="0" role="listitem"`
-        + ` aria-label="${escapeHtml(role)}: ${escapeHtml((r.content || r.slug).slice(0, 80))} — phase ${phase}, yield ${yld}">`
-        + `<span class="sv-occ-content">${escapeHtml((r.content || r.slug).slice(0, 110))}</span>`
-        + `<span class="sv-occ-meta">`
-        + `<span class="sv-chip sv-phase-${phase}">${phase}</span>`
-        + `<span class="sv-chip sv-yield" title="yield (computed, never stored)">yield ${yld}</span>`
-        + (r.contested ? `<span class="sv-chip sv-contested-chip" title="landings=${r.landings} open_misses=${r.open_misses}">⚠ contested</span>` : ``)
-        + (r.landings ? `<span class="sv-chip sv-landings">▲${r.landings}</span>` : ``)
-        + (r.open_misses ? `<span class="sv-chip sv-openmiss">▽${r.open_misses}</span>` : ``)
-        + `<span class="sv-chip sv-density" title="live prehensions holding it">·${r.density}</span>`
-        + `</span></div>`;
-    });
-    if (group.length > (role === "held" ? 40 : 200))
-      html += `<div class="sv-more">… +${group.length - (role === "held" ? 40 : 200)} more ${escapeHtml(role)} (truncated for legibility)</div>`;
-    html += `</div></div>`;
-  });
-
-  root.innerHTML = html;
-  // observer toggle: re-read the SAME board through a different line.
-  root.querySelectorAll(".sv-obs").forEach(b => {
-    b.onclick = () => { SPIKE_OBSERVER = b.dataset.obs; renderSpikeView(); };
-  });
-  // clicking an occasion opens the existing drawer (the slug is shared across grammars).
-  root.querySelectorAll(".sv-occ").forEach(c => {
-    c.onclick = () => openDrawer(c.dataset.slug);
-  });
+  if (!window.PenelopeSpikeView) { root.innerHTML = ""; return; }
+  await window.PenelopeSpikeView.render(root, SPIKE_OBSERVER, { api, openDrawer },
+    (obs) => { SPIKE_OBSERVER = obs; renderSpikeView(); });
 }
 
 function escapeHtml(s) {
