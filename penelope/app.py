@@ -29,6 +29,7 @@ from . import assignment as assign_engine
 from . import hits as hit_engine
 from . import users as user_engine
 from . import retro as retro_engine
+from . import service  # the one door to the one-table grammar (the cutover keystone)
 
 _STATIC = pathlib.Path(__file__).resolve().parent / "static"
 
@@ -66,45 +67,30 @@ def health() -> dict:
 
 @app.get("/propositions")
 def list_propositions() -> list[dict]:
-    """Every proposition held in the graph, with its live prehension density —
-    the mass that curves the planning space (PHILOSOPHY.md §1.3). Phase is read
-    live; there is no stored 'status' to go stale (§7, the anti-lie guarantee).
+    """Every occasion held in the graph, read in the one-table grammar through the
+    service door (the cutover, story-thin-the-read-endpoints). NATIVE shape: every
+    modal quality — phase, role, yield, density, open-miss-ness, contested — is
+    COMPUTED at the prehension by spike.board_card(), never read off a stored column.
 
-    A remainder (miss) is rested not by a stamped flag but because an aim DIVIDED
-    INTO it — a fact we READ from the `remainder` table (`resolved_into` points at
-    the story/bugfix that resolved it). We LEFT JOIN that record live so the field
-    can tell a rested miss from an open one WITHOUT any stored 'salt' status. This
-    extends the same anti-lie guarantee (§5/§7): project from the record, never
-    cache derived state. NULL `resolved_into` ⇒ the miss is still open."""
-    with db.connect() as conn, conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT p.slug, p.content, p.kind, p.phase, p.confidence,
-                   COALESCE(d.density, 0) AS prehension_density,
-                   p.locked_by, p.locked_why,
-                   r.resolved_into, r.resolved_at
-              FROM proposition p
-              LEFT JOIN prehension_density d ON d.slug = p.slug
-              LEFT JOIN remainder r ON r.slug = p.slug
-             ORDER BY prehension_density DESC, p.slug
-            """
-        )
-        cols = [c.name for c in cur.description]
-        return [dict(zip(cols, row)) for row in cur.fetchall()]
+    The grammar SHEDS what the old `/propositions` carried as substance residue: there
+    is no `kind` (role is read from how others relate to it), no stored `confidence`,
+    no `prehension_density` column (density is counted live). Consumers that still want
+    the old names read across the strangler seam (the TS layer reads native; the legacy
+    monofile falls back where a native field is absent — no dark period, supersedes-not-
+    delete). Densest-first preserves the legacy ordering contract so the swap is invisible
+    where the shape overlaps. `public` stays the recoverable legacy underneath."""
+    with db.connect() as conn:
+        return service.propositions(conn)
 
 
 @app.get("/prehensions")
 def list_prehensions() -> list[dict]:
-    """The live prehensions — the edges that relate propositions (the only way
-    they relate; no `is`). The board draws these as UML association lines so you
-    can see what gathers what. Dissolved prehensions are omitted (currency IS
-    being-prehended-now, §7)."""
-    with db.connect() as conn, conn.cursor() as cur:
-        cur.execute(
-            "SELECT subject, predicate, object FROM live_prehension ORDER BY subject"
-        )
-        cols = [c.name for c in cur.description]
-        return [dict(zip(cols, row)) for row in cur.fetchall()]
+    """The live prehensions — the edges that relate occasions (the only way they
+    relate; no `is`). The board draws these as the association lines. Read native
+    through the service from the one-table grammar; dissolved prehensions are omitted
+    (currency IS being-prehended-now, §7)."""
+    with db.connect() as conn:
+        return service.prehensions(conn)
 
 
 # ── STRANGLER read-projection (r41 spike, served): the call-site layer over the

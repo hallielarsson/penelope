@@ -139,6 +139,41 @@ def focus(conn: psycopg.Connection, slug: str, observer: str | None = None) -> d
     return {"slug": slug, "here": here, "circle": circle, "lures": lures, "grounds": grounds}
 
 
+# The legacy field view (penelope.js renderField) reads a `kind` to decide lures
+# (event-horizon/sublime = ∞-mass), sprint-drop, sizing, and the past-salt filter set.
+# `kind` is the substance residue the spike SHEDS — but it is not GONE, it is COMPUTABLE:
+# the same slug-shape read the spike already uses (service._center_and_radius checks
+# `slug.startswith("sublime")`). So we DERIVE it live at the read, never store it — a
+# computed projection of slug+role, not a column. This is a STRANGLER SEAM, not a death-
+# mask: the value is recomputed every read (it cannot go stale), and it RETIRES the moment
+# the TS field view reads `role` natively and stops asking for `kind`. (rem-scope-miss-
+# claude-6-9: the TS layer strangled traversal/cards/filter but NOT the field; until it
+# does, the monolith field renders correctly off this derived read.)
+_KIND_BY_PREFIX = {
+    "story": "user-story", "sprint": "sprint", "version": "version",
+    "projection": "version", "proj": "version", "art": "artifact",
+    "bugfix": "bugfix", "obs": "remainder", "dread": "dread", "frame": "user-frame",
+}
+
+
+def _derive_kind(slug: str, role: str | None) -> str:
+    """Read a legacy `kind` from slug-shape + role — COMPUTED, never stored (the spike has
+    no kind column). event-horizon and sublime are the load-bearing lures; the rest fall
+    out of the slug prefix, defaulting to 'proposition'. A miss-shaped slug reads 'remainder'."""
+    if slug == "event-horizon":
+        return "event-horizon"
+    if slug.startswith("sublime"):
+        return "sublime"
+    for prefix, kind in _KIND_BY_PREFIX.items():
+        if slug.startswith(prefix):
+            return kind
+    if slug.startswith(("rem", "nv", "ct")):
+        return "remainder"
+    if slug.startswith("hit"):
+        return "hit"
+    return "proposition"
+
+
 def propositions(conn: psycopg.Connection, observer: str | None = None) -> list[dict]:
     """The legacy `/propositions` read, native. The old call-site asked the substance
     schema for every node WITH its stored kind/phase/confidence — exactly the residue
@@ -151,9 +186,18 @@ def propositions(conn: psycopg.Connection, observer: str | None = None) -> list[
     of an occasion; we differ only in ordering (density-first, the legacy contract) so the
     endpoint can move onto the service without the caller noticing the grammar changed
     underneath it. That invisibility is the strangler working — the fig grew, the leaf
-    looks the same."""
+    looks the same.
+
+    Two DERIVED legacy aliases ride along (computed per read, never stored — see
+    _derive_kind): `kind` (slug+role → the field view's lure/sprint/sizing reads) and
+    `prehension_density` (the legacy name for `density`). They let the monolith field
+    render correctly off the native grammar, and retire when the TS field view reads
+    role/density natively."""
     rows = board(conn, observer)
     rows.sort(key=lambda r: (-(r.get("density") or 0), r.get("slug") or ""))
+    for r in rows:
+        r["kind"] = _derive_kind(r["slug"], r.get("role"))
+        r["prehension_density"] = r.get("density", 0)
     return rows
 
 
