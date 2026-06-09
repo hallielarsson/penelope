@@ -718,6 +718,12 @@ body.field-mode.legend-dismissed #legend-reopen {
   font-size: 9px; background: var(--phase-salt); color: #fff; border-radius: 8px;
   padding: 0 6px; margin-left: 4px; vertical-align: middle;
 }
+.move-menu .mm-empty { font-size: 11px; color: var(--ink-soft); font-style: italic; padding: 5px 7px; }
+
+/* deps chip on a story card: what it leans on (a change in the ground re-racks it) */
+.deps-row { font-size: 10px; color: #28527a; margin: 2px 0 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.dep-chip { background: rgba(58,110,165,.12); border: 1px solid rgba(58,110,165,.3);
+  border-radius: 8px; padding: 0 6px; font-weight: 600; }
 
 /* ── ⊹ One-table muslin (spike grammar, read-only) ───────────────────────── */
 .spikeview-head .spikeview-sub { font-weight: 400; color: #6b778c; font-size: 13px; }

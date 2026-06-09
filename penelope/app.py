@@ -438,6 +438,16 @@ def add_dependency(body: DependIn) -> dict:
     return {"dependent": body.dependent, "depends_on": body.dependency}
 
 
+@app.post("/stories/undepend")
+def drop_dependency(body: DependIn) -> dict:
+    """Drop a dependency — the depends-on edge perishes WRT now (the record survives, §5).
+    The toggle-off of the depends picker."""
+    with db.connect() as conn:
+        n = service.undepend(conn, body.dependent, body.dependency)
+        conn.commit()
+    return {"dependent": body.dependent, "dropped": body.dependency, "dissolved": n}
+
+
 @app.post("/sprints/predict-date")
 def predict_date(body: PredictDateIn) -> dict:
     """Give a sprint a by-when as a PROJECTED prehension (story-predicted-dates-as-projected-

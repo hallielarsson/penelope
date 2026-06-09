@@ -50,6 +50,11 @@ async function load() {
   STATE.sprints = sprintData.sprints || [];
   STATE.currentSprint = sprintData.current;
   STATE.board = await api("/board").catch(() => ({ columns: { backlog: [], up_next: [], in_progress: [] } }));
+  // the planning topology (projection layer) — so cards can show their deps + the sprint
+  // view its sublimes/dates. Read live; tolerate older backends.
+  STATE.topology = await api("/topology").catch(() => ({ sublimes: [], precipitated: [], dates: [], deps: [] }));
+  STATE.depsByStory = {};
+  (STATE.topology.deps || []).forEach(d => (STATE.depsByStory[d.dependent] = STATE.depsByStory[d.dependent] || []).push(d.dependency));
 
   // lens: which stories the board shows, and the assignee chips on cards.
   STATE.assignees = {};
@@ -579,12 +584,23 @@ function aimCard(c) {
       + `<button class="more">more</button></div>`
     : `<div class="title">${escapeHtml(full)}</div>`;
 
+  // deps chip: what this story leans on (a change in the ground re-racks this one). Read live
+  // from the topology; humanized so no slug leaks. Cross-sprint by nature.
+  const myDeps = (STATE.depsByStory && STATE.depsByStory[c.slug]) || [];
+  const depsChip = myDeps.length
+    ? `<div class="deps-row" title="depends on: a change in these re-racks this story">⇲ depends on `
+      + myDeps.map(d => `<span class="dep-chip">${escapeHtml(humanizeGround(d) || d)}</span>`).join(" ")
+      + `</div>`
+    : "";
+
   el.innerHTML = titleHtml
+    + depsChip
     + `<div class="state-row">${stateBadges}</div>`
     + `<div class="row-btns">`
     +   `<button class="signoffb" title="Sign off — a Hit and/or a Miss (each with what you felt) and/or just a remainder. Your frame's salt; a new actual event.">✓ sign off ▾</button>`
     +   `<button class="assignb">＋ assign</button>`
     +   `<button class="moveb" title="move this story into a sprint (a click, not a drag — keyboard-ok, always works)">↪ move ▾</button>`
+    +   `<button class="dependsb" title="this story depends on another (a change in the ground re-racks this one) — cross-sprint dep">⇲ depends ▾</button>`
     +   `<button class="banish" title="send to New Jersey — out of sight until it resurfaces">🌙 New Jersey</button>`
     + `</div>`
     // the sign-off form (hidden until ✓ sign off): NOT a binary, and you DON'T pre-classify
@@ -690,6 +706,12 @@ function aimCard(c) {
     e.stopPropagation();
     openMoveMenu(el, c.slug);
   };
+  // the depends-on picker (the 3rd topology door, operable): this story leans on another;
+  // a change in the ground re-racks this one. Cross-sprint by nature.
+  el.querySelector(".dependsb").onclick = (e) => {
+    e.stopPropagation();
+    openDependsMenu(el, c.slug);
+  };
 
   el.onclick = () => openDrawer(c.slug);
   return el;
@@ -733,6 +755,60 @@ function openMoveMenu(cardEl, slug) {
     menu.appendChild(item);
   });
   // position near the card; dismiss on outside-click or Escape
+  cardEl.appendChild(menu);
+  const onAway = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("mousedown", onAway); } };
+  setTimeout(() => document.addEventListener("mousedown", onAway), 0);
+  menu.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { menu.remove(); } });
+  const first = menu.querySelector(".mm-item");
+  if (first) first.focus();
+}
+
+// the DEPENDS-ON picker (the 3rd topology door): pick another story this one leans on.
+// `dependent --depends-on--> dependency` — a change in the dependency re-racks the dependent.
+// Cross-sprint by nature (the dep is between stories, not their sprints). Reuses the
+// move-menu shape; lists the OTHER stories on the board; ✓ marks ones already depended on.
+async function openDependsMenu(cardEl, slug) {
+  document.querySelectorAll(".move-menu").forEach(m => m.remove());   // one at a time
+  // gather the other stories from the board columns (the pickable grounds)
+  const cols = (STATE.board && STATE.board.columns) || {};
+  const others = [];
+  ["in_progress", "up_next", "backlog"].forEach(k => (cols[k] || []).forEach(c => {
+    if (c.slug !== slug) others.push(c);
+  }));
+  // current deps for this story (✓ the ones already laid)
+  const topo = await api("/topology").catch(() => ({ deps: [] }));
+  const already = new Set((topo.deps || []).filter(d => d.dependent === slug).map(d => d.dependency));
+  const menu = document.createElement("div");
+  menu.className = "move-menu";
+  menu.setAttribute("role", "menu");
+  menu.innerHTML = `<div class="mm-head">“${escapeHtml((slug || "").slice(0, 24))}” depends on…</div>`;
+  if (!others.length) {
+    menu.innerHTML += `<div class="mm-empty">no other stories to depend on</div>`;
+  }
+  others.forEach(c => {
+    const here = already.has(c.slug);
+    const item = document.createElement("button");
+    item.className = "mm-item" + (here ? " mm-here" : "");
+    item.setAttribute("role", "menuitem");
+    item.innerHTML = `${here ? "✓ " : ""}${escapeHtml(c.content || c.slug)}`;
+    item.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (here) {                                   // toggle off — drop the dep
+        await api("/stories/undepend", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ dependent: slug, dependency: c.slug }),
+        });
+      } else {
+        await api("/stories/depend", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ dependent: slug, dependency: c.slug }),
+        });
+      }
+      menu.remove();
+      load();
+    };
+    menu.appendChild(item);
+  });
   cardEl.appendChild(menu);
   const onAway = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("mousedown", onAway); } };
   setTimeout(() => document.addEventListener("mousedown", onAway), 0);
