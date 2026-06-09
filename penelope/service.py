@@ -540,7 +540,13 @@ def sign_off(conn: psycopg.Connection, story: str, by: str, verdict: str | None 
 
 def all_closures(conn: psycopg.Connection) -> dict:
     """Every story's per-frame closure in ONE pass (for the board — avoids N per-card reads).
-    Returns {story_slug: {owed:[frames], signed:[frames], open:[frames], closed_all:bool}}.
+    The SAME THREE-STATE model closure_by_frame computes per-story (§reject-with-hamartia),
+    just batched: each owed frame reads 'signed' (an accept-Hit from its line), 'missed' (it
+    looked + withheld — an outstanding felt-miss-with-reason from its line, the withhold state
+    that MUST read differently from unfilled), or 'owed' (projected, nobody looked yet). State
+    precedence matches closure_by_frame exactly: an outstanding Miss wins over a Hit (both can
+    coexist on the stream; the open grief blocks closure). Returns per story:
+    {owed:[frames], signed:[frames], missed:[frames], open:[frames], closed_all:bool}.
     Only stories that OWE at least one sign-off appear (nothing-owed = nothing to render)."""
     s = SCHEMA
     out: dict[str, dict] = {}
@@ -550,24 +556,44 @@ def all_closures(conn: psycopg.Connection) -> dict:
             f"SELECT object AS story, subject AS frame FROM {s}.live_prehension WHERE predicate='owes-signoff'"
         )
         for story, frame in cur.fetchall():
-            out.setdefault(story, {"owed": [], "signed": [], "open": []})["owed"].append(frame)
+            out.setdefault(story, {"owed": [], "signed": [], "missed": [], "open": []})["owed"].append(frame)
         if not out:
             return out
-        # for each owing story, which frames have a live lands-on from their line (signed)
         stories = list(out.keys())
+        # SIGNED lines: a live lands-on from the frame's line (an accept-Hit).
         cur.execute(
             f"""SELECT object AS story, line FROM {s}.live_prehension
                  WHERE predicate='lands-on' AND object = ANY(%s) AND line IS NOT NULL""",
             (stories,),
         )
-        signed_lines = {}
+        signed_lines: dict[str, set] = {}
         for story, line in cur.fetchall():
             signed_lines.setdefault(story, set()).add(f"frame-{line.removeprefix('frame-')}")
+        # MISSED lines: an outstanding felt-miss-with-reason from the frame's line — a miss
+        # occasion the frame felt-miss'd that prehends the story AND nothing has divided-into
+        # yet (an open grief = the withheld sign-off). Mirrors closure_by_frame's miss read.
+        cur.execute(
+            f"""SELECT m.object AS story, fm.line AS line
+                  FROM {s}.live_prehension fm
+                  JOIN {s}.live_prehension m
+                    ON m.subject = fm.object AND m.predicate='prehends' AND m.object = ANY(%s)
+                 WHERE fm.predicate='felt-miss' AND fm.line IS NOT NULL
+                   AND NOT EXISTS (SELECT 1 FROM {s}.live_prehension di
+                                    WHERE di.object = fm.object AND di.predicate='divides-into')""",
+            (stories,),
+        )
+        missed_lines: dict[str, set] = {}
+        for story, line in cur.fetchall():
+            missed_lines.setdefault(story, set()).add(f"frame-{line.removeprefix('frame-')}")
         for story, c in out.items():
             sg = signed_lines.get(story, set())
-            c["signed"] = sorted(f for f in c["owed"] if f in sg)
-            c["open"] = sorted(f for f in c["owed"] if f not in sg)
-            c["closed_all"] = len(c["open"]) == 0
+            ms = missed_lines.get(story, set())
+            # precedence: missed > signed > owed (an outstanding Miss blocks even with a Hit).
+            c["missed"] = sorted(f for f in c["owed"] if f in ms)
+            c["signed"] = sorted(f for f in c["owed"] if f in sg and f not in ms)
+            c["open"] = sorted(f for f in c["owed"] if f not in sg and f not in ms)
+            # closed = every owed frame signed (an outstanding Miss or an unfilled owe both block)
+            c["closed_all"] = not c["missed"] and not c["open"]
     return out
 
 
