@@ -183,6 +183,14 @@ body.spike-mode   #spikeview { display: block; }
 body.field-mode #sprintbar { display: none; }
 /* the graph owns the viewport: it starts directly under the 48px top bar and scrolls. */
 body.field-mode #field { margin-top: 0; }
+/* SPRINTS view: the Lens bar is a BOARD control — its lens-filter feeds the board's
+   cards (applyLens), but renderSprintView reads the full society per band and ignores
+   the lens entirely. So in sprints mode the Lens/＋/NJ buttons sit at the top doing
+   NOTHING here (rem-miss-hallie-6-9-the-sprint: "TOP buttons confusing, do nothing").
+   Hide it like field-mode does; the lens + new-sprint + NJ-peek needs live on the
+   Board view where the lens actually filters. The sprint view picks its current lure
+   by double-clicking a band header (parity, no dead control needed). */
+body.sprints-mode #sprintbar { display: none; }
 
 .aimcol {
   flex: 0 0 300px; background: var(--lane-bg); border-radius: 8px; padding: 8px;
