@@ -265,6 +265,56 @@ function societyHeader(title, sub) {
   return h;
 }
 
+// The PLANNING-TOPOLOGY header (the projection layer): the receding sublimes NJ/CT at the
+// TOP of the sprint view — the green lights that LURE the cuts below. This is where you AIM
+// the projection: precipitate a sprint from CT (pull a cut from the near-haze, born lured).
+// dates/deps render on their bands below. Everything here is a projection, read live.
+function renderTopologyHeader(root, topo) {
+  const near = (topo.sublimes || []).find(s => s.slug === "sublime-ct-near-future");
+  const far  = (topo.sublimes || []).find(s => s.slug === "sublime-nj-all-future");
+  if (!near && !far) return;   // topology not laid yet — nothing to head
+  const wrap = document.createElement("div");
+  wrap.className = "sv-topology";
+  wrap.innerHTML = `<div class="sv-topo-head">⌖ the receding horizons`
+    + `<span class="sv-topo-sub">sublimes that LURE the cuts below — aim the projection here</span></div>`;
+  const lights = document.createElement("div");
+  lights.className = "sv-sublimes";
+  const sublimeCard = (s, label, hint, canPrecip) => {
+    if (!s) return null;
+    const n = (topo.precipitated || []).filter(p => p.sublime === s.slug).length;
+    const el = document.createElement("div");
+    el.className = "sv-sublime";
+    el.innerHTML = `<span class="sv-sublime-name">${label}</span>`
+      + `<span class="sv-sublime-hint">${hint}</span>`
+      + `<span class="sv-sublime-count" title="sprints precipitated from here">${n} precipitated</span>`;
+    if (canPrecip) {
+      const b = document.createElement("button");
+      b.className = "sv-precip-btn";
+      b.textContent = "✛ precipitate a sprint";
+      b.title = "pull a concrete cut out of this near-haze — a sprint born already-lured";
+      b.onclick = async (e) => {
+        e.stopPropagation();
+        const content = prompt("Precipitate a sprint from CT — what's the cut? (its name/aim)");
+        if (!content || !content.trim()) return;
+        const slug = "sprint-" + content.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
+        await api("/sprints/precipitate", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ slug, content: content.trim(), from_sublime: s.slug }),
+        });
+        load();
+      };
+      el.appendChild(b);
+    }
+    return el;
+  };
+  const ctCard = sublimeCard(near, "🌫 Connecticut", "Near Future — cuts coalesce here", true);
+  const njCard = sublimeCard(far, "🌙 New Jersey", "All Future — the far horizon", false);
+  if (ctCard) lights.appendChild(ctCard);
+  if (njCard) lights.appendChild(njCard);
+  wrap.appendChild(lights);
+  root.appendChild(wrap);
+}
+
 async function renderSprintView() {
   const root = document.getElementById("sprintview");
   if (!root) return;
@@ -272,11 +322,18 @@ async function renderSprintView() {
 
   const { sprints, versions } = bandsBySociety();
   const bands = [...sprints, ...versions];
-  // fetch each band's planned stories (small N; the societies are short)
-  const planned = await Promise.all(bands.map(s =>
-    api(`/view/sprint/${s.slug}`).then(v => v.stories || []).catch(() => [])));
+  // fetch each band's planned stories (small N; the societies are short) + the topology
+  const [planned, topo] = await Promise.all([
+    Promise.all(bands.map(s =>
+      api(`/view/sprint/${s.slug}`).then(v => v.stories || []).catch(() => []))),
+    api("/topology").catch(() => ({ sublimes: [], precipitated: [], dates: [], deps: [] })),
+  ]);
+  // index dates by sprint so each band can show its by-when (a projected prehension)
+  const datesBySprint = {};
+  (topo.dates || []).forEach(d => (datesBySprint[d.sprint] = datesBySprint[d.sprint] || []).push(d));
 
   root.innerHTML = "";
+  renderTopologyHeader(root, topo);   // the receding sublimes + precipitate control, up top
   const curIdx = bands.findIndex(s => s.is_current);
   const firstVersionIdx = sprints.length;   // where the version-society begins
 
@@ -297,14 +354,36 @@ async function renderSprintView() {
       + (isShipped ? " shipped" : "")
       + (isPast ? " past" : "");
 
-    // band header — the sprint as a lure, with its grieving candle if reflow is owed
+    // band header — the sprint as a lure, with its grieving candle if reflow is owed, and
+    // its PREDICTED DATES (date --predicts--> sprint, the by-when — a projection, not the
+    // sprint's shape). Sprint-society bands also carry a predict-date control.
+    const myDates = datesBySprint[sprint.slug] || [];
     const head = document.createElement("div");
     head.className = "sv-head";
     head.innerHTML = `<span class="sv-name">${escapeHtml(sprint.content || sprint.slug)}</span>`
       + (sprint.is_current ? `<span class="sv-tag now">▸ standing here now</span>` : "")
       + (isShipped ? `<span class="sv-tag shipped-tag">✓ shipped</span>` : "")
       + (sprint.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯 reflow owed</span>` : "")
+      + myDates.map(d => `<span class="sv-date" title="a predicted date (projection) — re-predict if it slips">📅 ${escapeHtml(d.when || d.date)}</span>`).join("")
       + `<span class="sv-count">${stories.length}</span>`;
+    // a predict-date control on real sprint bands (time lives in a Date, not the shape)
+    if (kind === "sprint" && !isShipped) {
+      const pd = document.createElement("button");
+      pd.className = "sv-predict-btn";
+      pd.textContent = "📅 by…";
+      pd.title = "give this sprint a by-when — a Date that predicts it (a projection, not its shape)";
+      pd.onclick = async (e) => {
+        e.stopPropagation();
+        const when = prompt("By when? (e.g. 2026-W27, end of June) — a projected date, revisable");
+        if (!when || !when.trim()) return;
+        await api("/sprints/predict-date", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ sprint: sprint.slug, when: when.trim() }),
+        });
+        load();
+      };
+      head.appendChild(pd);
+    }
     // double-click the band header to make it the current lure (parity with the bar)
     head.ondblclick = async () => {
       await api(`/sprints/${sprint.slug}/current`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } });

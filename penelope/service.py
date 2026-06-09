@@ -269,6 +269,49 @@ def hits(conn: psycopg.Connection) -> list[dict]:
         return [dict(zip(cols, row)) for row in cur.fetchall()]
 
 
+def topology(conn: psycopg.Connection) -> dict:
+    """The PLANNING TOPOLOGY read (the projection layer), for the sprint view's controls.
+    The sublimes NJ/CT and the structure that hangs off them, all read live from edges:
+
+      sublimes:    the receding green lights (kind=sublime), each with what it lures.
+      precipitated: sprints a sublime lures (sublime --lures--> sprint) = cuts pulled from
+                    the near-haze, born already-lured (precipitate_sprint).
+      dates:       Date-occasions that predict a sprint (date --predicts--> sprint, the
+                   by-when) — projections, carried with the when (the edge note).
+      deps:        story --depends-on--> story (cross-sprint dependency edges).
+
+    Pure read; no mutation. Everything here is a PROJECTION (plan-as-lure) — read live, never
+    a stored plan-as-record. WHICH things relate is content the human aimed via the doors."""
+    s = SCHEMA
+    out: dict = {"sublimes": [], "precipitated": [], "dates": [], "deps": []}
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT slug, content FROM {s}.occasion WHERE slug LIKE 'sublime%%' ORDER BY slug")
+        out["sublimes"] = [{"slug": r[0], "content": r[1]} for r in cur.fetchall()]
+        # sprints a sublime lures (precipitated cuts)
+        cur.execute(
+            f"""SELECT lp.subject AS sublime, lp.object AS sprint
+                  FROM {s}.live_prehension lp
+                 WHERE lp.predicate='lures' AND lp.subject LIKE 'sublime%%'
+                   AND lp.object LIKE 'sprint%%' ORDER BY lp.subject, lp.object"""
+        )
+        out["precipitated"] = [{"sublime": r[0], "sprint": r[1]} for r in cur.fetchall()]
+        # predicted dates (the by-when in the edge note), carried with the date's content
+        cur.execute(
+            f"""SELECT lp.subject AS date, lp.object AS sprint, lp.note AS when_text
+                  FROM {s}.live_prehension lp
+                 WHERE lp.predicate='predicts' ORDER BY lp.object"""
+        )
+        out["dates"] = [{"date": r[0], "sprint": r[1], "when": r[2]} for r in cur.fetchall()]
+        # cross-sprint deps
+        cur.execute(
+            f"""SELECT lp.subject AS dependent, lp.object AS dependency
+                  FROM {s}.live_prehension lp
+                 WHERE lp.predicate='depends-on' ORDER BY lp.subject"""
+        )
+        out["deps"] = [{"dependent": r[0], "dependency": r[1]} for r in cur.fetchall()]
+    return out
+
+
 # ── the write side: three primitives, then the composites built FROM them ──────────
 # Every write in the one-table grammar is one of exactly three moves: an occasion
 # BECOMES (a node), a prehension is laid (an edge felt), or a prehension DISSOLVES (an

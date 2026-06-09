@@ -93,6 +93,15 @@ def list_prehensions() -> list[dict]:
         return service.prehensions(conn)
 
 
+@app.get("/topology")
+def topology() -> dict:
+    """The planning topology (projection layer) for the sprint view's controls: the
+    sublimes (NJ/CT), the sprints they lure (precipitated cuts), the predicted dates
+    (date--predicts-->sprint, the by-when), and the cross-sprint deps. All read live."""
+    with db.connect() as conn:
+        return service.topology(conn)
+
+
 # ── STRANGLER read-projection (r41 spike, served): the call-site layer over the
 # spike resolvers, reached through a served endpoint. Proves a frontend can render
 # a full board reading modality ONLY at the prehension — the node contributes only

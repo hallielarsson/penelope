@@ -515,6 +515,33 @@ body.field-mode { overflow: auto; }
 .sv-count { margin-left: auto; background: rgba(9,30,66,.08); color: var(--ink-soft);
   border-radius: 10px; padding: 1px 9px; font-size: 12px; font-weight: 600; }
 
+/* ── the PLANNING TOPOLOGY header (projection layer): the receding sublimes that lure ── */
+.sv-topology {
+  margin-bottom: 14px; padding: 12px 14px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(120,170,255,.10), rgba(120,170,255,.02));
+  border: 1px dashed rgba(120,170,255,.45);
+}
+.sv-topo-head { font-size: 13px; font-weight: 700; color: var(--ink); display: flex; gap: 10px; align-items: baseline; }
+.sv-topo-sub { font-size: 11px; font-weight: 400; color: var(--ink-soft); font-style: italic; }
+.sv-sublimes { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.sv-sublime {
+  flex: 1 1 240px; display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 12px; border-radius: 10px;
+  background: rgba(255,255,255,.55); border: 1px solid rgba(120,170,255,.35);
+}
+.sv-sublime-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+.sv-sublime-hint { font-size: 11px; color: var(--ink-soft); }
+.sv-sublime-count { font-size: 11px; color: #3a6ea5; font-weight: 600; }
+.sv-precip-btn, .sv-predict-btn {
+  align-self: flex-start; margin-top: 4px; cursor: pointer;
+  font-size: 11px; font-weight: 600; border-radius: 8px; padding: 3px 10px;
+  border: 1px solid #3a6ea5; background: rgba(58,110,165,.12); color: #28527a;
+}
+.sv-precip-btn:hover, .sv-predict-btn:hover { background: rgba(58,110,165,.22); }
+.sv-predict-btn { margin-top: 0; padding: 1px 8px; font-size: 10px; }
+.sv-date { font-size: 10px; font-weight: 600; color: #28527a;
+  background: rgba(58,110,165,.12); border-radius: 10px; padding: 1px 7px; }
+
 /* the bulkhead body: rerack sub-sections laid left→right inside the band */
 .sv-body { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .sv-sub { flex: 1 1 240px; min-width: 220px; }
