@@ -503,6 +503,7 @@ function aimCard(c) {
   el.innerHTML = titleHtml
     + `<div class="state-row">${stateBadges}</div>`
     + `<div class="row-btns">`
+    +   `<button class="uat-accept" title="Accept (UAT) — records your Hit (your frame's salt) + re-racks downstream sprints">✓ accept</button>`
     +   `<button class="assignb">＋ assign</button>`
     +   `<button class="moveb" title="move this story into a sprint (a click, not a drag — keyboard-ok, always works)">↪ move ▾</button>`
     +   `<button class="banish" title="send to New Jersey — out of sight until it resurfaces">🌙 New Jersey</button>`
@@ -528,6 +529,20 @@ function aimCard(c) {
       load();
     };
   });
+  el.querySelector(".uat-accept").onclick = async (e) => {
+    e.stopPropagation();
+    // UAT: the human signature (§8) — your ✓ is salt of YOUR frame's observation. An
+    // optional note is the felt-quality of the landing. Accepting records the Hit AND
+    // reflows the downstream sprints (the plan re-racks against the firmer ground).
+    const note = prompt("Accept — what did you see? (optional)") ?? "";
+    const r = await api(`/stories/${c.slug}/accept`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ by: "hallie", note: note.trim() || null }),
+    });
+    const n = (r && r.reflowed) ? r.reflowed.length : 0;
+    if (n) console.log(`[penelope] accepted ${c.slug} — ${n} downstream sprint(s) reflowed`);
+    load();
+  };
   el.querySelector(".assignb").onclick = async (e) => {
     e.stopPropagation();
     const person = prompt("Assign to (name):");
