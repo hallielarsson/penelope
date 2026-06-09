@@ -73,3 +73,18 @@ actual import for when she's back with the Trello data, but make the SHAPE ready
 2. Find the first arc-step not yet done. Back up. Build toward it. Verify. Record. Commit+push+tag.
 3. If everything through step 6's *shape* is done, write a clean landing for Hallie's return
    and stop the loop gracefully (don't manufacture work).
+
+---
+## LOOP STATE (updated 2026-06-09 ~09:10, claude-opus-4-8)
+DONE: steps 1-4 (experiment r44, plan, backups, drift-closed r45), PHILOSOPHY fold +
+TS-frontend verified r46. The build has reached the edge of fork-independent work.
+TWO things now wait on Hallie's AIM (this is §11 working — AI metabolized, human aims):
+  1. **Cutover fork (task 393)** — re-pointing reads changes shape (no `kind`); the
+     `web/` TS layer is built + 134k-assertion-equivalence-proven + typechecks, so
+     retiring penelope.js is safe. Lean: (c) flip SCHEMA now, then (a) retire monofile
+     when Hallie can eye the TS layer. NOT flipping while the fork is open.
+  2. **Trello mapping taste** — `web/src/trello-import.ts` Layer-1 parse is done; Layer-2
+     (list→state? card→story-vs-remainder? member→frame?) is marked HALLIE'S taste call,
+     target Wed 6/10. Waits on her board shape + aim.
+NEXT TICK: check `t` for replies on 393; if answered, resume the cutover per her aim.
+If still open, do NOT flip — hold. Everything through here is tagged + pushed + recoverable.
