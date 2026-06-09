@@ -1,0 +1,64 @@
+# Loop: finish the experiment, plan + DO the cutover, become Hallie's real planner
+
+*Set 2026-06-09 by Hallie (gone to vote) + claude-opus-4-8. The live-demo-stays-green
+constraint is LIFTED — the demo never happened, isn't happening. Unparks the cutover.
+Read this AND the graph each tick; the graph is the plan, this is the standing aim.*
+
+## The arc (an ordered lure — do them in order, each backed up + tagged + pushed)
+
+**1. Finish the grief-cost experiment (the ceiling test).** Already underway:
+`art-schema` ("Postgres schema enforces the ontology") grief-cost = 5.15, 15 deps —
+and it's the *shaky* salt the r40 postmortem questioned. Run 2-3 more shaky salts for
+contrast (and the sprint-heavy ones, to show the difference between a process-container
+and a real assumption). Judge the real question: **would the number have helped BEFORE
+paying the postmortem?** Write the verdict honestly — if the ceiling pays out, say so;
+if it's asserted-not-demonstrated, say that. Record as a Penelope hit + a ROTATIONS entry.
+
+**2. Plan the cutover IN the tool (dogfood).** The sprints already exist:
+`sprint-thin-the-endpoints` then `sprint-the-swap`. Promote the work into stories through
+the API (record→promote→plan), so the plan that records the cutover is a member of the
+cutover. Read it back from `/board` and `/spike/board`; don't trust your head.
+
+**3. Back up EVERYTHING before mutating.** `pg_dump` public AND spike to `db/backups/`,
+separate verified steps, never behind `>/dev/null`. Verify row counts match live. The
+backup is the permission.
+
+**4. Re-migrate spike FRESH from public (critical — the drift step).** Public is the
+source of truth: it has every dogfood write since the spike's 600-occasion snapshot. The
+spike is STALE. Before flipping endpoints, re-run the migration (db/spike_migrate.sql,
+adapted) so the cutover lands on CURRENT data, not the old snapshot. Verify the fig still
+lives after re-migration (the 3 acceptance conditions). SUPERSEDES-not-delete — the old
+spike data perishes into the fresh migration, it isn't erased.
+
+**5. DO the cutover.** Point the ~18 endpoints at `service.py`, one at a time, each
+verified (numeric/DOM assertions — headless-OK now, no live-demo to protect). Then flip
+`SCHEMA` so the whole app reads the one-table grammar. `public` becomes read-only legacy —
+NOT dropped (supersedes-not-delete, the recoverable audit trail). Confirm
+`story-retire-public-reads-confirm-no`: public fully retired from call-sites, the fig lives.
+
+**6. Ready it to be the REAL planner (the new telos, past the cutover).** Set up to import
+Hallie's live Trello sprints into the occasion-grammar (a Trello card = an occasion; a list
+= a sprint-lure; plan-edges for membership). Get it ready for her to plan/track group work
+and show the team live data. Sketch the import; don't invent her board's shape — leave the
+actual import for when she's back with the Trello data, but make the SHAPE ready.
+
+## The discipline (unchanged, non-negotiable)
+
+- **Backup before every graph mutation**, verified, separate step.
+- **Commit AND push every change** to `penelope-r40-autonomous-build` (recoverable remote),
+  honest messages, Co-Authored-By trailer. **Tag each rotation** `penelope/rNN` and push it.
+- **Record build moves as hits, errors/findings as remainders** (`reported_by: claude`) —
+  the miss is signal, not shame. Plan through the API; the plan is a member of the work.
+- **The LOCK stays Hallie's** (§8). Do NOT pour incorrigible salt, do NOT merge to main, do
+  NOT declare the dissolve "done." Grow the fig; she locks. `public` is never DROPPED.
+- **Follow the meaning, not the old code** (STRANGLER-BRIEF death-mask trap): every migrated
+  piece asks *am I reproducing what the old code DID, or what the new ontology MEANS?*
+- **Stop and raise a hand** (`t ask 392 ...`) only for a TRUE fork you can't resolve from the
+  code + the graph + the recorded reasoning — not for routine moves. Self-direct otherwise.
+
+## Where to start each tick
+1. Read the plan from the graph (`/board`, open remainders, the rem-lure-shift-hallie-6-9
+   landing + this file), not from memory. Check `git log` + app health for ground truth.
+2. Find the first arc-step not yet done. Back up. Build toward it. Verify. Record. Commit+push+tag.
+3. If everything through step 6's *shape* is done, write a clean landing for Hallie's return
+   and stop the loop gracefully (don't manufacture work).
