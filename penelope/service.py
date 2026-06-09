@@ -431,38 +431,129 @@ def require_signoff(conn: psycopg.Connection, story: str, by: str,
 
 
 def closure_by_frame(conn: psycopg.Connection, story: str) -> dict:
-    """The per-frame closure vector (§12.3) — NO global done. For each frame that owes a
-    sign-off on `story`, has that frame's salt landed? A frame is CLOSED iff it has a
-    live `lands-on` from that frame's line (its accept-Hit) — read live, never stored.
-    Returns {story, frames: [{frame, signed: bool, since}], closed_all: bool, open: [...]}.
-    A story with no owed sign-offs reads closed_all=True vacuously (nothing owes it)."""
+    """The per-frame closure vector (§12.3) — NO global done. Each owed frame reads ONE of
+    THREE states (§reject-with-hamartia): 'signed' (an accept-Hit landed from its line),
+    'rejected' (it looked + withheld — a felt-miss WITH reason from its line, the most
+    informative state, carries why), or 'owed' (projected, nobody looked yet — we-dont-know).
+    All read live, never stored. closed_all = every owed frame signed (rejected/owed both
+    block). Vacuously closed if nothing owed."""
     s = SCHEMA
     with conn.cursor() as cur:
         cur.execute(
-            f"""SELECT subject AS frame, created_at
-                  FROM {s}.live_prehension
+            f"""SELECT subject AS frame FROM {s}.live_prehension
                  WHERE object = %s AND predicate = 'owes-signoff' ORDER BY subject""",
             (story,),
         )
-        owed = cur.fetchall()
+        owed = [r[0] for r in cur.fetchall()]
         frames = []
-        for frame, _at in owed:
+        for frame in owed:
             line = frame.removeprefix("frame-")
-            # signed iff a live lands-on points at the story FROM this frame's line
+            # the frame's sign-off EVENT STREAM (§sign-off-hit-miss-as-actual): a frame has a
+            # HISTORY, not a state. Hits = lands-on from its line; Misses = miss-occasions it
+            # felt-miss'd that prehend this story. Both can coexist.
             cur.execute(
-                f"""SELECT min(created_at) FROM {s}.live_prehension
-                     WHERE object = %s AND predicate = 'lands-on' AND line = %s""",
+                f"SELECT count(*) FROM {s}.live_prehension WHERE object=%s AND predicate='lands-on' AND line=%s",
                 (story, line),
             )
-            since = cur.fetchone()[0]
-            frames.append({"frame": frame, "signed": since is not None, "since": since})
-    open_frames = [f["frame"] for f in frames if not f["signed"]]
+            hits = cur.fetchone()[0]
+            # outstanding misses = miss-occasions this frame felt-miss'd that prehend the story
+            # AND that nothing has divided-into yet (an open grief from this frame on this story)
+            cur.execute(
+                f"""SELECT m.note FROM {s}.live_prehension fm
+                      JOIN {s}.live_prehension m ON m.subject = fm.object AND m.predicate='prehends' AND m.object=%s
+                     WHERE fm.predicate='felt-miss' AND fm.line=%s
+                       AND NOT EXISTS (SELECT 1 FROM {s}.live_prehension di
+                                        WHERE di.object = fm.object AND di.predicate='divides-into')""",
+                (story, line),
+            )
+            misses = [r[0] for r in cur.fetchall()]
+            # state read off the stream: a frame is SIGNED iff it has a Hit and no outstanding
+            # Miss; MISSED iff it has an outstanding Miss (even alongside a Hit — both shown);
+            # OWED iff neither yet.
+            if misses:
+                state = "missed"
+            elif hits:
+                state = "signed"
+            else:
+                state = "owed"
+            f = {"frame": frame, "state": state, "hits": hits, "misses": misses}
+            frames.append(f)
     return {
         "story": story,
         "frames": frames,
-        "open": open_frames,
-        "closed_all": len(open_frames) == 0,   # vacuously true if nothing owed
+        "signed": [f["frame"] for f in frames if f["state"] == "signed"],
+        "missed": [f["frame"] for f in frames if f["state"] == "missed"],
+        "open": [f["frame"] for f in frames if f["state"] == "owed"],
+        # closed = every owed frame signed (an outstanding Miss or an unfilled owe both block)
+        "closed_all": all(f["state"] == "signed" for f in frames),  # vacuously true if none
     }
+
+
+def sign_off(conn: psycopg.Connection, story: str, by: str, verdict: str,
+             felt: str) -> dict:
+    """A frame deposits a sign-off on a story — a NEW ACTUAL EVENT (§sign-off-hit-miss-as-
+    actual), Hit (+) or Miss (−), with a MANDATORY felt-quality. Both can land on one story
+    (it works AND the empty-state crashes; two frames disagree; one frame across time) — a
+    frame has a HISTORY of sign-off events, not a state. `felt` is required (no silent
+    verdict — keeps it symbol-graspable). Uses the existing Hit/Miss primitives, line=frame:
+
+      hit  → record_hit: a hit-occasion lands-on the story FROM this frame's line (+yield).
+      miss → record_remainder: a miss-occasion becomes + the frame felt-miss-es it, and it
+             prehends the story (the frame's recorded grief, felt-quality = hamartia, wants
+             a successor). NOT a stop on the work.
+
+    `felt` must be non-empty. Returns {verdict, slug, frame}."""
+    if not felt or not felt.strip():
+        raise ValueError("a sign-off needs a felt-quality — say what you saw (mandatory)")
+    line = by.removeprefix("frame-")
+    if verdict == "hit":
+        slug = unique_slug(conn, slugify(f"signoff hit {story} by {by}", prefix="hit"))
+        record_hit(conn, slug, f"{by} signed HIT on {story}: {felt}",
+                   lands_on=story, perceived_by=by, line=line)
+    elif verdict == "miss":
+        slug = unique_slug(conn, slugify(f"signoff miss {story} by {by}", prefix="rem-signoff"))
+        # the miss-occasion becomes; the frame felt-miss-es it (being-a-miss is relational);
+        # it prehends the story it's a miss ON, so it reads against the story.
+        become(conn, slug, f"{by} signed MISS on {story}: {felt}", became_by=by)
+        become(conn, _frame_slug(by), f"the frame {by} signs from", became_by=by)
+        prehend(conn, _frame_slug(by), "felt-miss", slug, line=line, note=felt)
+        prehend(conn, slug, "prehends", story, line=line)
+    else:
+        raise ValueError(f"verdict must be 'hit' or 'miss', got {verdict!r}")
+    return {"verdict": verdict, "slug": slug, "frame": _frame_slug(by)}
+
+
+def all_closures(conn: psycopg.Connection) -> dict:
+    """Every story's per-frame closure in ONE pass (for the board — avoids N per-card reads).
+    Returns {story_slug: {owed:[frames], signed:[frames], open:[frames], closed_all:bool}}.
+    Only stories that OWE at least one sign-off appear (nothing-owed = nothing to render)."""
+    s = SCHEMA
+    out: dict[str, dict] = {}
+    with conn.cursor() as cur:
+        # all owes-signoff edges (frame owes story)
+        cur.execute(
+            f"SELECT object AS story, subject AS frame FROM {s}.live_prehension WHERE predicate='owes-signoff'"
+        )
+        for story, frame in cur.fetchall():
+            out.setdefault(story, {"owed": [], "signed": [], "open": []})["owed"].append(frame)
+        if not out:
+            return out
+        # for each owing story, which frames have a live lands-on from their line (signed)
+        stories = list(out.keys())
+        cur.execute(
+            f"""SELECT object AS story, line FROM {s}.live_prehension
+                 WHERE predicate='lands-on' AND object = ANY(%s) AND line IS NOT NULL""",
+            (stories,),
+        )
+        signed_lines = {}
+        for story, line in cur.fetchall():
+            signed_lines.setdefault(story, set()).add(f"frame-{line.removeprefix('frame-')}")
+        for story, c in out.items():
+            sg = signed_lines.get(story, set())
+            c["signed"] = sorted(f for f in c["owed"] if f in sg)
+            c["open"] = sorted(f for f in c["owed"] if f not in sg)
+            c["closed_all"] = len(c["open"]) == 0
+    return out
 
 
 def accept(conn: psycopg.Connection, slug: str, by: str = "hallie",
