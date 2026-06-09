@@ -88,3 +88,22 @@ TWO things now wait on Hallie's AIM (this is §11 working — AI metabolized, hu
      target Wed 6/10. Waits on her board shape + aim.
 NEXT TICK: check `t` for replies on 393; if answered, resume the cutover per her aim.
 If still open, do NOT flip — hold. Everything through here is tagged + pushed + recoverable.
+
+---
+## LOOP STATE (updated 2026-06-09 ~10:20, claude-opus-4-8) — cutover IN PROGRESS
+r47 LANDED: /propositions + /prehensions read native occasion-grammar through service.py
+(kind DERIVED live from slug+role, never stored; prehension_density alias). Field
+data-prep verified survives the shape (ran renderField's exact predicates in Node: 5
+lures ∞-mass, 1 horizon, no NaN). VISUAL field render still OWED (browser ext down).
+
+STOPPED at r47 — the rest of the cutover has real texture (rem-cutover-texture-write-
+strategy-fork), needs Hallie's aim:
+  - WRITE STRATEGY fork: writes to spike-only while un-cutover reads (/rerack /board
+    /remainders) read public = SPLIT-BRAIN. Need (1) dual-write transition, or (2)
+    concept-paired read+write cutover. DO NOT cut over writes until this is aimed.
+  - PUBLIC-ONLY machinery the spike lacks: backlog/New-Jersey (surface_at), is_current
+    slot, users (assign), reflow. Each a real ontology question.
+  - /remainders GET is NOT clean (legacy=all+backlog metadata, native=computed-open only;
+    naive swap drops New-Jersey snooze).
+CLEAN once write-strategy decided: /hits, /sprints/plan, /remainders resolve/promote/drop.
+NEXT TICK: check t for Hallie's aim on the write-strategy fork; if answered, resume; else hold.
