@@ -489,38 +489,53 @@ def closure_by_frame(conn: psycopg.Connection, story: str) -> dict:
     }
 
 
-def sign_off(conn: psycopg.Connection, story: str, by: str, verdict: str,
-             felt: str) -> dict:
-    """A frame deposits a sign-off on a story — a NEW ACTUAL EVENT (§sign-off-hit-miss-as-
-    actual), Hit (+) or Miss (−), with a MANDATORY felt-quality. Both can land on one story
-    (it works AND the empty-state crashes; two frames disagree; one frame across time) — a
-    frame has a HISTORY of sign-off events, not a state. `felt` is required (no silent
-    verdict — keeps it symbol-graspable). Uses the existing Hit/Miss primitives, line=frame:
+def sign_off(conn: psycopg.Connection, story: str, by: str, verdict: str | None = None,
+             felt: str | None = None, remainder: str | None = None) -> dict:
+    """A frame signs off on a story — a NEW ACTUAL EVENT (§sign-off-hit-miss-as-actual), and
+    NOT a binary thumbs-up/down (§sign-off-invites-a-remainder). Three fields, all composable
+    on one act — a frame may hit-AND-remainder, miss-AND-remainder, or JUST-remainder:
 
-      hit  → record_hit: a hit-occasion lands-on the story FROM this frame's line (+yield).
-      miss → record_remainder: a miss-occasion becomes + the frame felt-miss-es it, and it
-             prehends the story (the frame's recorded grief, felt-quality = hamartia, wants
-             a successor). NOT a stop on the work.
+      verdict='hit'  + felt → record_hit lands-on the story from the frame's line (+yield).
+      verdict='miss' + felt → a miss-occasion becomes, the frame felt-miss-es it, it prehends
+                              the story (recorded grief, felt=hamartia, wants a successor).
+      remainder (ALWAYS invited, any verdict or none) → a raw remainder dropped from the
+                              frame's line that prehends the story — the un-verdicted texture
+                              (Mr. Fusion: invite the feeling no matter what). May become
+                              nothing, a future story, or a fix.
 
-    `felt` must be non-empty. Returns {verdict, slug, frame}."""
-    if not felt or not felt.strip():
-        raise ValueError("a sign-off needs a felt-quality — say what you saw (mandatory)")
+    A verdict requires its felt-quality (no silent thumbs); the remainder is its own felt by
+    being raw. At least one of {verdict, remainder} must be present. Returns what landed."""
     line = by.removeprefix("frame-")
+    out: dict = {"frame": _frame_slug(by)}
+    if verdict and not (felt and felt.strip()):
+        raise ValueError("a verdict needs a felt-quality — say what you saw (no silent thumbs)")
+    if not verdict and not (remainder and remainder.strip()):
+        raise ValueError("nothing to sign off — give a verdict (+felt) and/or a remainder")
+    become(conn, _frame_slug(by), f"the frame {by} signs from", became_by=by)
+
     if verdict == "hit":
-        slug = unique_slug(conn, slugify(f"signoff hit {story} by {by}", prefix="hit"))
-        record_hit(conn, slug, f"{by} signed HIT on {story}: {felt}",
+        h = unique_slug(conn, slugify(f"signoff hit {story} by {by}", prefix="hit"))
+        record_hit(conn, h, f"{by} signed HIT on {story}: {felt}",
                    lands_on=story, perceived_by=by, line=line)
+        out["hit"] = h
     elif verdict == "miss":
-        slug = unique_slug(conn, slugify(f"signoff miss {story} by {by}", prefix="rem-signoff"))
-        # the miss-occasion becomes; the frame felt-miss-es it (being-a-miss is relational);
-        # it prehends the story it's a miss ON, so it reads against the story.
-        become(conn, slug, f"{by} signed MISS on {story}: {felt}", became_by=by)
-        become(conn, _frame_slug(by), f"the frame {by} signs from", became_by=by)
-        prehend(conn, _frame_slug(by), "felt-miss", slug, line=line, note=felt)
-        prehend(conn, slug, "prehends", story, line=line)
-    else:
-        raise ValueError(f"verdict must be 'hit' or 'miss', got {verdict!r}")
-    return {"verdict": verdict, "slug": slug, "frame": _frame_slug(by)}
+        m = unique_slug(conn, slugify(f"signoff miss {story} by {by}", prefix="rem-signoff"))
+        become(conn, m, f"{by} signed MISS on {story}: {felt}", became_by=by)
+        prehend(conn, _frame_slug(by), "felt-miss", m, line=line, note=felt)
+        prehend(conn, m, "prehends", story, line=line)
+        out["miss"] = m
+    elif verdict:
+        raise ValueError(f"verdict must be 'hit', 'miss', or none, got {verdict!r}")
+
+    if remainder and remainder.strip():
+        # the always-invited remainder: a raw miss from this frame's line, prehending the
+        # story. Texture, not a verdict — invited every time so the feeling isn't laundered.
+        r = unique_slug(conn, slugify(f"remainder on {story} by {by}", prefix="rem"))
+        become(conn, r, f"{by} noted on {story}: {remainder}", became_by=by)
+        prehend(conn, _frame_slug(by), "felt-miss", r, line=line, note=remainder)
+        prehend(conn, r, "prehends", story, line=line)
+        out["remainder"] = r
+    return out
 
 
 def all_closures(conn: psycopg.Connection) -> dict:

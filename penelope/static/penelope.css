@@ -121,6 +121,30 @@ html, body {
 }
 .card .uat-accept:hover { border-color: #7fd6a0; background: #1a4327; }
 
+/* sign-off button + form (§sign-off-invites-a-remainder). The button on the row; the form
+   drops below, NOT binary — a verdict (or none) + an always-present remainder field. */
+.aimcard .signoffb {
+  border: 1px solid #2e7d5b; background: #14331f; color: #7fd6a0;
+  border-radius: 10px; font-size: 11px; padding: 1px 9px; cursor: pointer;
+}
+.aimcard .signoffb:hover { border-color: #7fd6a0; background: #1a4327; }
+.signoff-form {
+  margin-top: 6px; padding: 7px; border: 1px solid #36404e; border-radius: 8px;
+  background: rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 5px;
+}
+.signoff-form .so-verdict {
+  font-size: 11.5px; color: #e3e9f0; cursor: pointer; margin-right: 10px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.signoff-form .so-verdict input { margin: 0; }
+.signoff-form .so-felt, .signoff-form .so-rem {
+  font-size: 11px; padding: 3px 6px; border: 1px solid #36404e; border-radius: 6px;
+  background: #0f1620; color: #e3e9f0;
+}
+.signoff-form .so-actions { display: flex; gap: 6px; }
+.signoff-form .so-submit { border: 1px solid #2e7d5b; background: #14331f; color: #7fd6a0; border-radius: 8px; font-size: 11px; padding: 2px 10px; cursor: pointer; }
+.signoff-form .so-cancel { border: 1px solid #4a3030; background: none; color: #b98; border-radius: 8px; font-size: 11px; padding: 2px 8px; cursor: pointer; }
+
 /* ── the AIM board (r9): columns = aim, state = card appearance ───────────── */
 #aimboard { display: flex; gap: 12px; align-items: flex-start; padding: 16px; overflow-x: auto; height: calc(100% - 56px - 38px); }
 /* one view visible per mode. Every visibility decision is BODY-SCOPED so it

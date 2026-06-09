@@ -628,6 +628,35 @@ class RequireSignoffIn(BaseModel):
     note: str | None = None            # why this frame must sign (the felt obligation)
 
 
+class SignOffIn(BaseModel):
+    by: str = "hallie"                 # the IAP frame signing (its line)
+    verdict: str | None = None         # 'hit' | 'miss' | None (no verdict, just observing)
+    felt: str | None = None            # the felt-quality of the verdict (required IF verdict)
+    remainder: str | None = None       # always-invited texture, any verdict or none
+
+
+@app.post("/stories/{slug}/sign-off")
+def sign_off_story(slug: str, body: SignOffIn) -> dict:
+    """A frame signs off (§sign-off-invites-a-remainder): a hit and/or a miss (each with its
+    felt-quality) and/or an always-invited raw remainder — a NEW Actual Event, not a binary
+    thumbs. Then reflows downstream sprints (the acceptance re-racks the plan) and returns
+    the per-frame closure so the UI shows what still owes."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no story: {slug}")
+        try:
+            landed = service.sign_off(conn, slug, by=body.by, verdict=body.verdict,
+                                      felt=body.felt, remainder=body.remainder)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        conn.commit()
+        closure = service.closure_by_frame(conn, slug)
+    return {"slug": slug, "by": body.by, **landed,
+            "closed_all": closure["closed_all"], "open": closure["open"], "missed": closure["missed"]}
+
+
 @app.post("/stories/{slug}/require-signoff")
 def require_signoff(slug: str, body: RequireSignoffIn) -> dict:
     """Lay a PROJECTED sign-off (§12.2): the IAP `by` owes a sign-off on this story. The one
