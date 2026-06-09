@@ -411,6 +411,60 @@ def downstream_sprints(conn: psycopg.Connection, slug: str) -> list[str]:
     return sorted(seen)
 
 
+# ── sign-off as projected event (§12) ──────────────────────────────────────────────
+def _frame_slug(who: str) -> str:
+    """The frame-occasion an IAP signs from. `frame-<who>` is the convention already in the
+    graph (frame-hallie, frame-claude). An IAP IS a frame (§12.1)."""
+    return f"frame-{(who or 'anon').removeprefix('frame-')}"
+
+
+def require_signoff(conn: psycopg.Connection, story: str, by: str,
+                    note: str | None = None) -> int:
+    """Lay a PROJECTED sign-off (§12.2): IAP --owes-signoff-on--> story. The IAP is a
+    frame-occasion; this is the single primitive all three onramps call (policy / frames-it-
+    is-for / accrual — §12.4). It does NOT stop work; it sits as the event that must perish
+    into actuality before the story reads closed FROM THIS FRAME. The frame becomes first
+    (FK), then the projection-edge; idempotent (re-requiring revives, never duplicates)."""
+    frame = _frame_slug(by)
+    become(conn, frame, f"the frame {by} signs from", became_by=by)
+    return prehend(conn, frame, "owes-signoff", story, line=by, note=note)
+
+
+def closure_by_frame(conn: psycopg.Connection, story: str) -> dict:
+    """The per-frame closure vector (§12.3) — NO global done. For each frame that owes a
+    sign-off on `story`, has that frame's salt landed? A frame is CLOSED iff it has a
+    live `lands-on` from that frame's line (its accept-Hit) — read live, never stored.
+    Returns {story, frames: [{frame, signed: bool, since}], closed_all: bool, open: [...]}.
+    A story with no owed sign-offs reads closed_all=True vacuously (nothing owes it)."""
+    s = SCHEMA
+    with conn.cursor() as cur:
+        cur.execute(
+            f"""SELECT subject AS frame, created_at
+                  FROM {s}.live_prehension
+                 WHERE object = %s AND predicate = 'owes-signoff' ORDER BY subject""",
+            (story,),
+        )
+        owed = cur.fetchall()
+        frames = []
+        for frame, _at in owed:
+            line = frame.removeprefix("frame-")
+            # signed iff a live lands-on points at the story FROM this frame's line
+            cur.execute(
+                f"""SELECT min(created_at) FROM {s}.live_prehension
+                     WHERE object = %s AND predicate = 'lands-on' AND line = %s""",
+                (story, line),
+            )
+            since = cur.fetchone()[0]
+            frames.append({"frame": frame, "signed": since is not None, "since": since})
+    open_frames = [f["frame"] for f in frames if not f["signed"]]
+    return {
+        "story": story,
+        "frames": frames,
+        "open": open_frames,
+        "closed_all": len(open_frames) == 0,   # vacuously true if nothing owed
+    }
+
+
 def accept(conn: psycopg.Connection, slug: str, by: str = "hallie",
            note: str | None = None) -> dict:
     """A human ACCEPTS a story (UAT): the one act the AI structurally can't do (§8). It is a
@@ -426,6 +480,11 @@ def accept(conn: psycopg.Connection, slug: str, by: str = "hallie",
     if note:
         body += f" — {note}"
     hit_slug = unique_slug(conn, slugify(f"accepted {slug} by {by}", prefix="hit"))
+    # the accept-Hit lands-on the story FROM this frame's line — which IS the fulfillment of
+    # any owes-signoff this frame had projected (§12.2): closure_by_frame reads the same
+    # lands-on. So accepting perishes the projection into actuality for THIS frame, not a
+    # generic Hit. (No separate dissolve needed — the projection is "owed until a salt from
+    # your line lands"; the salt landing IS the fulfillment, read live.)
     record_hit(conn, hit_slug, body, lands_on=slug, perceived_by=by, line=by)
     # reflow: each downstream sprint gets a felt-miss reflow occasion (rendered, idempotent)
     reflowed: list[str] = []
@@ -449,7 +508,10 @@ def accept(conn: psycopg.Connection, slug: str, by: str = "hallie",
         # the reflow miss prehends the sprint it concerns (so focus shows it there)
         prehend(conn, rem, "prehends", ds, line="reflow")
         reflowed.append(ds)
-    return {"hit": hit_slug, "reflowed": reflowed}
+    # the per-frame closure AFTER this accept — so the caller sees which frames still owe
+    closure = closure_by_frame(conn, slug)
+    return {"hit": hit_slug, "reflowed": reflowed,
+            "closed_all": closure["closed_all"], "open_frames": closure["open"]}
 
 
 def occasion_count(conn: psycopg.Connection) -> int:
