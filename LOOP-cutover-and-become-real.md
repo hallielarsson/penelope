@@ -192,3 +192,21 @@ DISCIPLINE: read plan from graph each tick; lock stays Hallie's; public never dr
 follow the meaning. Don't add to the in-flight sprint — these are sprint-uat-interface work.
 If a real fork appears (e.g. owes-signoff predicate direction, what frame-occasion an IAP is),
 flag via t and keep moving on the rest. FIRST ACTION each tick: t for Hallie reply + ground truth.
+
+---
+## LOOP STOPPED CLEAN (2026-06-09, after Phase B) — acceptance model is REAL
+Both phases done while Hallie met Jonathan:
+  PHASE A (consolidate): PHILOSOPHY §12 canon (r54) + 3 design stories promoted into
+    sprint-uat-interface (8 stories).
+  PHASE B (build): sign-off primitive native + verified end-to-end —
+    r55 require_signoff (IAP --owes-signoff-on--> story) + accept fulfills it + closure_by_frame
+        (per-frame vector, no global done, parallax preserved);
+    r56 endpoints POST /stories/{slug}/require-signoff + GET /stories/{slug}/closure.
+  Verified: require 2 → both open; one ✓ → partial; both ✓ → closed_all; nothing-owed → vacuous.
+STOPPED (not paused) here because the remaining Phase-B item — glow the unfilled sign-off on
+the card — is FRONTEND FEEL, a §11 taste call unverifiable headless (Hallie's eye, not a loop).
+The acceptance model from the afternoon's design now RUNS, end to end. All tagged r54-r56, pushed.
+NEXT (Hallie's pick): the card glow (her taste); the remaining sprint-uat-interface stories
+(banish-with-reason, report-feedback, sprint-order-legible, rerack-relabel); or wire the three
+sign-off onramps (policy/frames-for/accrual) to auto-lay require_signoff. Trello Layer-2 still
+Hallie+me live.
