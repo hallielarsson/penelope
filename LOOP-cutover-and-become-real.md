@@ -107,3 +107,29 @@ strategy-fork), needs Hallie's aim:
     naive swap drops New-Jersey snooze).
 CLEAN once write-strategy decided: /hits, /sprints/plan, /remainders resolve/promote/drop.
 NEXT TICK: check t for Hallie's aim on the write-strategy fork; if answered, resume; else hold.
+
+---
+## LOOP STATE (updated 2026-06-09 ~10:43, claude-opus-4-8) — SPIKE IS CANON (r48)
+Hallie aimed it decisively ("make spike the main; two schemas = hamartia DRAG"; "There Is
+No Public Yet"). DONE r48: the WHOLE app reads+writes the occasion grammar.
+  - READS: db/spike_canon.sql compat views + search_path=spike,public (one keystone). Every
+    engine query resolves to computed views (kind/phase/density read-at-prehension).
+  - WRITES: /remainders drop/resolve/promote, /hits, /sprints/plan -> service composites.
+  - Verified end-to-end + BY EYE (board renders on canon: Backlog/UpNext/InProgress, ready/
+    blocked badges). Fixed resolved_into edge-direction bug (miss is OBJECT of divides-into).
+  - public = superseded predecessor (kept, backed up). Revert = flip search_path to `public`.
+
+NEXT-TICK AGENDA (fork-independent canon cleanup):
+  1. The remaining WRITE endpoints still hit read-only views under canon → break on use:
+     /sprints POST (create), /sprints/{}/current, /stories/{}/aim, /banish, /recall,
+     /assign, /unassign, /rerack/emit-not-met, /remainders/{}/defer, /tick. Re-point the
+     CLEAN ones (create/aim) to service; the ones touching un-modeled machinery (current/
+     banish/defer = is_current+New-Jersey; assign = users) need the public WRITE bridge or
+     a grammar design — flag, don't force.
+  2. Promote Hallie's two recorded remainders to stories: the ANALYTICS-BY-HAMARTIA-DRAG
+     user story (rem-user-story-hallie-6-9-a), and the LEGIBILITY hamartia (rerack lanes
+     do-able-now/concrescing/invalidated incoherent to newcomers, rem-hamartia-hallie-6-9).
+  3. The 4 un-modeled mechanics (New-Jersey/backlog, is_current, users/assign, git
+     perishing) are public bridges — each a real "how does this live in no-`is`?" design
+     question for Hallie, not a loop-port.
+Tag each step. Lock stays Hallie's. Trello Layer-2 stays Hallie+me LIVE.
