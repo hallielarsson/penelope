@@ -376,6 +376,25 @@ def unplan_story(conn: psycopg.Connection, sprint_slug: str, story_slug: str) ->
     return dissolve(conn, sprint_slug, "plans", story_slug)
 
 
+def depend(conn: psycopg.Connection, dependent: str, dependency: str,
+           line: str | None = None) -> int:
+    """One story depends on another (story-cross-sprint-feature-deps): a
+    `dependent --depends-on--> dependency` prehension — the dependent gathers the dependency
+    as ground it leans on. Cross-sprint by nature (the two stories can live in different
+    sprints; the dep is between the STORIES, not the sprints — the dep graph is read across
+    them). Direction is intentional and load-bearing: A depends-on B means a change in B
+    re-racks A (B is the ground), never the reverse. The dep GRAPH is read live via the
+    existing /prehensions edges (predicate='depends-on'); this is the named write door.
+
+    Mechanism. WHICH stories depend on which is planning CONTENT the human aims."""
+    return prehend(conn, dependent, "depends-on", dependency, line=line)
+
+
+def undepend(conn: psycopg.Connection, dependent: str, dependency: str) -> int:
+    """Drop a dependency — the depends-on edge perishes WRT now (the record survives, §5)."""
+    return dissolve(conn, dependent, "depends-on", dependency)
+
+
 def precipitate_sprint(conn: psycopg.Connection, slug: str, content: str,
                        fromsublime: str = "sublime-ct-near-future",
                        line: str | None = None) -> str:

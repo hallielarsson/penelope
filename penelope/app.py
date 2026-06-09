@@ -365,6 +365,11 @@ class PredictDateIn(BaseModel):
     date_slug: str | None = None    # optional explicit slug; else derived from `when`
 
 
+class DependIn(BaseModel):
+    dependent: str      # the story that leans on another
+    dependency: str     # the ground it leans on (a change here re-racks the dependent)
+
+
 class AssignIn(BaseModel):
     person: str
 
@@ -409,6 +414,19 @@ def precipitate_sprint(body: PrecipitateIn) -> dict:
         service.precipitate_sprint(conn, body.slug, body.content, fromsublime=body.from_sublime)
         conn.commit()
     return {"slug": body.slug, "kind": "sprint", "precipitated_from": body.from_sublime}
+
+
+@app.post("/stories/depend")
+def add_dependency(body: DependIn) -> dict:
+    """One story depends on another (story-cross-sprint-feature-deps): a
+    `dependent --depends-on--> dependency` edge — cross-sprint by nature (the dep is between
+    the STORIES, not their sprints). Direction is load-bearing: A depends-on B means a change
+    in B re-racks A. The dep GRAPH reads live via GET /prehensions (predicate='depends-on');
+    this is the named write door. WHICH stories depend on which is planning content (human-aimed)."""
+    with db.connect() as conn:
+        service.depend(conn, body.dependent, body.dependency)
+        conn.commit()
+    return {"dependent": body.dependent, "depends_on": body.dependency}
 
 
 @app.post("/sprints/predict-date")
