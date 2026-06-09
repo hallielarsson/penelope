@@ -394,6 +394,30 @@ def precipitate_sprint(conn: psycopg.Connection, slug: str, content: str,
     return slug
 
 
+def predict_date(conn: psycopg.Connection, sprint: str, when: str,
+                 date_slug: str | None = None, line: str | None = None) -> str:
+    """Give a sprint a by-when WITHOUT putting time in the sprint's shape
+    (story-predicted-dates-as-projected-prehension). Time lives in its OWN occasion — a
+    Date — that PREHENDS the sprint: `date --predicts--> sprint`. This resolves the
+    it's-the-shape-not-the-time tension (the sprint's shape = its membership/lures; the
+    sprint's timing = a separate Date prehending it). Two consequences fall out for free:
+
+      • A date SLIPPING is just THAT edge re-racking — re-predict (a new Date predicts the
+        sprint, the old one perishes WRT now). The sprint's shape never moved; only its
+        by-when did. Time-coupling and shape-coupling have separate homes.
+      • It is a PROJECTED prehension, never an actual event (rem-planning-topology-is-a-
+        projection): the Date does NOT happen. It is a held shape about the future, fuzzy
+        and revisable; only the commit/sign-off that lands ON the sprint perishes to actual.
+        Projection-ness is READ, not flagged — the Date is un-perished (volatile/fluid by
+        phase-by-tense: to-happen = projection), so it reads projective by its own settledness.
+
+    Mechanism (the door). WHICH dates predict WHICH sprints is planning CONTENT Hallie aims."""
+    ds = date_slug or slugify(when, prefix="date")
+    become(conn, ds, f"by {when} — a predicted date (projection) for {sprint}", became_by=line or "prediction")
+    prehend(conn, ds, "predicts", sprint, line=line or "prediction", note=when)
+    return ds
+
+
 def record_hit(conn: psycopg.Connection, slug: str, content: str,
               lands_on: str | None = None, perceived_by: str | None = None,
               line: str | None = None) -> str:

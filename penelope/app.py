@@ -359,6 +359,12 @@ class PrecipitateIn(BaseModel):
     from_sublime: str = "sublime-ct-near-future"   # CT (near) by default; NJ for a far cut
 
 
+class PredictDateIn(BaseModel):
+    sprint: str
+    when: str                       # the by-when, free text (e.g. "2026-W27", "end of June")
+    date_slug: str | None = None    # optional explicit slug; else derived from `when`
+
+
 class AssignIn(BaseModel):
     person: str
 
@@ -403,6 +409,19 @@ def precipitate_sprint(body: PrecipitateIn) -> dict:
         service.precipitate_sprint(conn, body.slug, body.content, fromsublime=body.from_sublime)
         conn.commit()
     return {"slug": body.slug, "kind": "sprint", "precipitated_from": body.from_sublime}
+
+
+@app.post("/sprints/predict-date")
+def predict_date(body: PredictDateIn) -> dict:
+    """Give a sprint a by-when as a PROJECTED prehension (story-predicted-dates-as-projected-
+    prehension): a Date-occasion `date --predicts--> sprint`. Time lives in the Date, NOT in
+    the sprint's shape — so a date slipping is just that edge re-racking, and the by-when never
+    happens (it's a projection, fuzzy/revisable; only a sign-off landing perishes to actual).
+    WHICH dates predict WHICH sprints is planning content (a projection the human aims)."""
+    with db.connect() as conn:
+        ds = service.predict_date(conn, body.sprint, body.when, date_slug=body.date_slug)
+        conn.commit()
+    return {"date": ds, "predicts": body.sprint, "when": body.when, "projection": True}
 
 
 @app.post("/sprints/{slug}/plan")
