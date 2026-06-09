@@ -5,18 +5,32 @@ chat compacted or you're freshly arrived: read this, then read the graph. The co
 is NOT the durable state — Postgres + git + the .md files are. You can lose the chat and
 lose almost nothing. That's the whole thesis, dogfooded.*
 
-## ⚠️ ACTIVE FREEZE (Hallie-signed 6/9) — read FIRST
-There is an **unplanned NOW event** in effect: `sprint-strangle-the-monolith-now` is the current
-cut. r71–r75 (Stand Up View, drag-slots, topology controls) were built into `penelope.js` (the
-monolith), **not** the typed `web/src` strangler. Hallie signed on to that tech debt and made
-paying it down the NOW work. **EVERYTHING ELSE is frozen**: all 72 open user-stories now
-`--depends-on--> sprint-strangle-the-monolith-now`, so they read BLOCKED until the strangle lands.
-Its 5 work-stories: `story-strangle-standup-to-ts` (+ `-equiv`), `-drag-slots-to-ts`,
-`-topology-controls-to-ts`, `-audit-monolith-mass`. Do the strangle FIRST; don't build new
-feature work until it's done (that's the point of the freeze). Recoverable: backups
-`db/backups/penelope-spike-r76-*STRANGLE*`; `undepend` reverts the freeze. See
-`rem-signed-event-hallie-6-9-on`. (NOTE: `/sprints/{slug}/current` 500s — same proposition-VIEW
-cutover bug; `is_current` must become read-not-stored, `story-is-current-is-read-not-stored`.)
+## ✅ THE STRANGLE IS DONE — read FIRST (the freeze LIFTED, r84)
+**`penelope.js` is strangled dead** (2024 → 948 lines, **0 live render logic**). All 9 render
+functions are thin delegating shims to typed `web/src` slices (standup/topology/sprintbar/menus/
+aimboard/spikeview/sprintview/focusview/fieldview), **each equiv-proven** (3,508 assertions, 0
+diffs total; the harnesses are `web/*.equiv.mjs`). The `emergency-strangle-the-monolith` lifted
+itself — `story-resolve-the-strangle-emergency` landed → `emergency_cost` reads `resolved:true`,
+`features_frozen:0`. The 72 features are FREE. (rounds 4–5 used parallel sub-agents; the recipe
+is in the frame method-graph + ROTATIONS r77–r84.) **Read the full arc in `rem-postmortem-the-
+strangle-session-claude-opus`.**
+
+## THE NEXT 3 CUTS (sketched, precipitated from CT, dep-ordered — your next work)
+1. **`sprint-finish-the-write-cutover`** 📅 W26 (this week) — the FOUNDATION. Fix the BIG
+   HAMARTIA: **commit-as-perishing has been silently broken since the spike cutover**
+   (`perishing.record()` INSERTs the `proposition` VIEW → 500s; same bug as assign + set-current).
+   Restore it native, add `Penelope-serves:` trailers going forward, backfill r77–r84. See
+   `rem-big-hamartia-hallie-caught-it-6`.
+2. **`sprint-three-family-edge-grammar`** 📅 W27 (depends-on #1) — the PRIMITIVE: predicate-aware
+   `prehension_closure` (causal propagates / witness + mereological excluded) → then
+   **`implemented-by`** (witness edge, no reflow) + **`collects`** (saga/mereological 3rd family).
+3. **`sprint-dogfood-the-sprint-method`** 📅 W28 (depends-on #2) — run a cut the new way (stories
+   prehend concrete artifacts, done READ off them). + emergency-hardening-2 (shortname/desc fill).
+
+NEW CONSTRAINT shipped: **`no_grasping_the_sublime`** (db/spike.sql) — a non-sublime can't prehend
+a sublime; only mysteria lure each other (the gradient). Born from a lure-direction miss claude
+made + Hallie caught — the hamartia became a permanent guardrail. DON'T lay `X --pred--> sublime%`
+unless X is a sublime/event-horizon; the db will reject it.
 
 ## First moves (in order)
 1. `curl -s localhost:8011/health` — is the app up? If not:
@@ -24,7 +38,7 @@ cutover bug; `is_current` must become read-not-stored, `story-is-current-is-read
    (kill stale uvicorns first — `pkill -9 -f "uvicorn penelope.app"`; a stale one shadowing
    the port bit me twice today.)
 2. `git log --oneline -8` + `git tag | grep penelope/r | sort -V | tail` — the rotation tail
-   is the human-readable perishing record. We are at **r63** as of this writing.
+   is the human-readable perishing record. We are at **r84** as of this writing — penelope.js strangled dead, emergency lifted.
 3. **Read the plan FROM THE GRAPH, not from memory or a stale doc** (the first loop rule):
    `curl localhost:8011/board`, and the recent remainders:
    `psql "$DSN" -tA -c "SET search_path TO spike,public; SELECT slug, left(content,80) FROM remainder WHERE resolved_into IS NULL ORDER BY reported_at DESC LIMIT 30"`
