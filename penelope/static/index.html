@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=66" />
+  <link rel="stylesheet" href="/static/penelope.css?v=67" />
 </head>
 <body>
   <div class="topbar">
@@ -32,6 +32,24 @@
     <span class="spacer"></span>
     <button id="sb-newjersey" title="peek into New Jersey (banished)">🌙 New Jersey</button>
     <button class="sb-lens" data-lens="current-assigned">My current-sprint work ▾</button>
+    <span class="sb-sep">·</span>
+    <button id="who-chip" title="change who is signing">◗ <span id="who-name">…</span></button>
+  </div>
+
+  <!-- identity modal: Ask Who Signs (rem-sign-off-identity-cut-hallie-6).
+       The human signature is the one act the AI structurally cannot do — so the UI must
+       make forging it impossible, not just warn. Opens on first sign-off attempt when no
+       identity is stored; also clickable via the chip at any time. -->
+  <div id="who-modal">
+    <div class="who-panel">
+      <div class="who-head">Who is signing? <button class="close" id="who-close">×</button></div>
+      <div class="who-sub">Your name is recorded on every sign-off. Pick a known signer or type your own.</div>
+      <div id="who-picks"></div>
+      <div class="who-custom-row">
+        <input id="who-input" class="who-input" type="text" placeholder="or type a name…" autocomplete="off" />
+        <button id="who-confirm" class="who-btn">Sign as this</button>
+      </div>
+    </div>
   </div>
 
   <!-- New Jersey peek: banished stories, recoverable (r13 — not a black hole) -->
@@ -159,7 +177,7 @@
        the drawer, setView, the bootstrap, and every render bridge (importing the typed slices
        directly). A missing symbol is now a tsc error, not a silent blank view. There is no
        hand-editable monofile left to add code into. -->
-  <script type="module" src="/static/web/app.js?v=4"></script>
+  <script type="module" src="/static/web/app.js?v=5"></script>
   <!-- TS strangler seams (compiled ES modules). main.js mounts the cross-script window.Penelope*
        seams app.ts reads (traversal modal); if a container is absent it no-ops. -->
   <script type="module" src="/static/web/main.js?v=11"></script>

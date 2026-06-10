@@ -309,9 +309,12 @@ function aimCard(c: any): HTMLElement {
     const rem = !verdict
       ? [felt, remainder].filter(Boolean).join(" — ") || null
       : (remainder || null);
+    // Ask Who Signs — the human signature cannot be forged or defaulted
+    const signer = await requireSigner();
+    if (!signer) return;  // user cancelled the identity modal — do not submit
     await api(`/stories/${c.slug}/sign-off`, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ by: "hallie", verdict, felt: verdict ? felt : null, remainder: rem }),
+      body: JSON.stringify({ by: signer, verdict, felt: verdict ? felt : null, remainder: rem }),
     });
     load();
   };
@@ -570,7 +573,67 @@ function rectCollide(pad = 16): any {
 //    reads which sublimes THIS observer hides and drops each + its lured subtree. Users
 //    ARE frames, so the observer IS the user; the hides are that frame's relationship to
 //    the graph (per-frame for free). Toggled from the graph view, operable. ────────────
-let FIELD_OBSERVER = "hallie";              // whose hides apply (the user reading the field)
+// ── identity: Ask Who Signs (rem-sign-off-identity-cut-hallie-6) ─────────────
+//    The human signature is the one act the AI structurally cannot do.
+//    Stored in localStorage("penelope.who"). If absent, the modal opens INSTEAD
+//    of submitting — an unsigned sign-off must be impossible, not defaulted.
+const WHO_KEY = "penelope.who";
+let WHO_SIGNS: string = localStorage.getItem(WHO_KEY) || "";
+
+function whoSigns(): string { return WHO_SIGNS; }
+function setWhoSigns(name: string): void {
+  WHO_SIGNS = name.trim();
+  localStorage.setItem(WHO_KEY, WHO_SIGNS);
+  const chip = document.getElementById("who-name");
+  if (chip) chip.textContent = WHO_SIGNS || "?";
+}
+
+// resolve /users then open the modal; resolve with the chosen name
+let _whoResolvers: Array<(name: string) => void> = [];
+let _whoModalUsers: string[] = [];
+
+async function openWhoModal(): Promise<string> {
+  return new Promise(async (resolve) => {
+    _whoResolvers.push(resolve);
+    // fetch users if we haven't yet
+    if (!_whoModalUsers.length) {
+      try {
+        const users = await api("/users");
+        _whoModalUsers = (users as any[]).map((u: any) => u.handle || u.slug || u.name || "").filter(Boolean);
+      } catch { _whoModalUsers = ["hallie", "claude", "developer-maintainer"]; }
+    }
+    const picks = document.getElementById("who-picks")!;
+    picks.innerHTML = "";
+    _whoModalUsers.forEach((u) => {
+      const b = document.createElement("button");
+      b.className = "who-pick" + (u === WHO_SIGNS ? " selected" : "");
+      b.textContent = u;
+      b.onclick = () => { _commitWho(u); };
+      picks.appendChild(b);
+    });
+    const input = document.getElementById("who-input") as HTMLInputElement;
+    input.value = WHO_SIGNS;
+    document.getElementById("who-modal")!.classList.add("open");
+    input.focus();
+  });
+}
+
+function _commitWho(name: string): void {
+  const n = name.trim();
+  if (!n) return;
+  setWhoSigns(n);
+  document.getElementById("who-modal")!.classList.remove("open");
+  _whoResolvers.forEach((r) => r(n));
+  _whoResolvers = [];
+}
+
+// require a signer before proceeding — returns the name or null if user cancelled
+async function requireSigner(): Promise<string | null> {
+  if (WHO_SIGNS) return WHO_SIGNS;
+  try { return await openWhoModal(); } catch { return null; }
+}
+
+let FIELD_OBSERVER = WHO_SIGNS || "hallie"; // whose hides apply (the user reading the field)
 let HIDDEN_SUBLIMES: string[] = [];          // cache, refreshed from /hidden-sublimes
 
 async function refreshHidden(): Promise<void> {
@@ -861,6 +924,30 @@ function boot(): void {
   (document.getElementById("nj-close") as HTMLElement).onclick = () => document.getElementById("nj-modal")!.classList.remove("open");
   (document.getElementById("nj-modal") as HTMLElement).onclick = (e) => {
     if ((e.target as HTMLElement).id === "nj-modal") (e.currentTarget as HTMLElement).classList.remove("open");
+  };
+
+  // identity chip + modal wiring (Ask Who Signs)
+  const whoChipName = document.getElementById("who-name");
+  if (whoChipName) whoChipName.textContent = WHO_SIGNS || "?";
+  (document.getElementById("who-chip") as HTMLElement).onclick = () => openWhoModal();
+  (document.getElementById("who-close") as HTMLElement).onclick = () => {
+    document.getElementById("who-modal")!.classList.remove("open");
+    _whoResolvers.forEach((r) => r(WHO_SIGNS));  // resolve with existing (possibly empty)
+    _whoResolvers = [];
+  };
+  (document.getElementById("who-modal") as HTMLElement).onclick = (e) => {
+    if ((e.target as HTMLElement).id === "who-modal") {
+      document.getElementById("who-modal")!.classList.remove("open");
+      _whoResolvers.forEach((r) => r(WHO_SIGNS));
+      _whoResolvers = [];
+    }
+  };
+  (document.getElementById("who-confirm") as HTMLElement).onclick = () => {
+    const input = document.getElementById("who-input") as HTMLInputElement;
+    _commitWho(input.value);
+  };
+  (document.getElementById("who-input") as HTMLInputElement).onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); _commitWho((e.target as HTMLInputElement).value); }
   };
   (document.getElementById("sb-new") as HTMLElement).onclick = async () => {
     const content = prompt("New sprint name (e.g. 2026-W24):");

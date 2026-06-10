@@ -859,3 +859,28 @@ body.field-mode.legend-dismissed #legend-reopen {
 .sv-role-landing .sv-occ { border-left: 3px solid #1a7f4b; }
 .sv-more { font-size: 11px; color: #97a0af; padding: 4px 10px; font-style: italic; }
 .sv-loading { padding: 24px; color: #6b778c; font-style: italic; }
+
+/* ── Ask Who Signs: identity chip + modal (rem-sign-off-identity-cut-hallie-6) ── */
+#who-chip { background: rgba(9,30,66,.08); border: 1px solid rgba(9,30,66,.15); border-radius: 12px;
+  color: #2c3e6a; font-size: 12px; font-weight: 600; padding: 3px 10px; cursor: pointer;
+  white-space: nowrap; transition: background .15s; }
+#who-chip:hover { background: rgba(9,30,66,.15); }
+#who-modal { position: fixed; inset: 0; background: rgba(9,30,66,.55); display: none; align-items: center; justify-content: center; z-index: 70; }
+#who-modal.open { display: flex; }
+.who-panel { width: min(90vw, 380px); background: #1b2a4a; color: #fff; border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(9,30,66,.6); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.who-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 15px; }
+.who-head .close { border: none; background: none; color: #fff; font-size: 20px; cursor: pointer; }
+.who-sub { font-size: 12px; opacity: .7; }
+#who-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.who-pick { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 20px;
+  color: #cfd8ea; font-size: 13px; padding: 5px 14px; cursor: pointer; transition: background .12s; }
+.who-pick:hover, .who-pick.selected { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.4); color: #fff; font-weight: 600; }
+.who-custom-row { display: flex; gap: 8px; }
+.who-input { flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.08); color: #fff; font-size: 13px; }
+.who-input::placeholder { color: rgba(255,255,255,.4); }
+.who-input:focus { outline: none; border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.12); }
+.who-btn { padding: 7px 14px; border: none; border-radius: 6px; background: #3b7dd8; color: #fff;
+  font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.who-btn:hover { background: #2c6bc4; }
