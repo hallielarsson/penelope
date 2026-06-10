@@ -1067,3 +1067,18 @@ body.field-mode.legend-dismissed #legend-reopen {
 
 /* #board's base rule is a lane ROW; the Ledger flows as a column and claims it. */
 #board.gl-mode { display: flex; flex-direction: column; gap: 0; padding: 0; align-items: stretch; overflow: hidden; }
+
+/* the make-the-place offer + form (rem-the-deeper-miss-hallie-6-10) */
+.pk-offer-make { border-top: 1px dashed rgba(9,30,66,.15); margin-top: 4px; }
+.pk-offer-make .pk-offer-name { color: #2e7d5b; font-weight: 600; }
+.pk-why-make { background: rgba(46,125,91,.15); color: #2e7d5b; }
+.pk-make-form { display: flex; flex-direction: column; gap: 7px; padding: 10px; }
+.pk-make-kinds { display: flex; gap: 6px; }
+.pk-make-kind { font-size: 11px; border-radius: 7px; padding: 3px 10px; border: 1px solid rgba(9,30,66,.2); background: #fff; cursor: pointer; }
+.pk-make-kind.active { background: rgba(46,125,91,.12); border-color: #2e7d5b; color: #1f5c41; font-weight: 600; }
+.pk-make-name { font-size: 13px; font-weight: 600; padding: 6px 8px; border: 1px solid rgba(9,30,66,.2); border-radius: 6px; }
+.pk-make-title { font-size: 12px; padding: 6px 8px; border: 1px solid rgba(9,30,66,.2); border-radius: 6px; resize: vertical; font-family: inherit; }
+.pk-make-btns { display: flex; gap: 8px; }
+.pk-make-go { font-size: 12px; font-weight: 600; border-radius: 7px; padding: 5px 12px; background: rgba(46,125,91,.15); border: 1px solid #2e7d5b; color: #1f5c41; cursor: pointer; }
+.pk-make-back { font-size: 12px; border-radius: 7px; padding: 5px 12px; background: transparent; border: 1px solid rgba(9,30,66,.2); cursor: pointer; }
+.pk-make-err { font-size: 11px; color: #b04632; }

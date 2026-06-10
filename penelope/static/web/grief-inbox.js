@@ -473,14 +473,9 @@ export function renderLedger(board, data, deps) {
                 pickerEl?.remove();
                 const res = raw;
                 const candidates = res?.candidates || [];
-                if (!candidates.length) {
-                    // no offers — fall straight to the search input with a quiet note
-                    const options = _deps.restOptions();
-                    pickerEl = buildPicker(options, doResolve, "no offers — the graph holds no strong pointer yet");
-                }
-                else {
-                    pickerEl = buildOffering(candidates, doResolve, _deps);
-                }
+                // the offering always renders: with no candidates the make-row leads —
+                // grief usually needs a place that doesn't exist yet (rem-the-deeper-miss-hallie-6-10)
+                pickerEl = buildOffering(candidates, doResolve, _deps, item);
                 row.parentElement.insertBefore(pickerEl, row.nextSibling);
                 // focus first: the offering preselects top, so focus the panel
                 pickerEl.querySelector(".pk-offer-sel")?.focus();
@@ -626,7 +621,17 @@ export function renderLedger(board, data, deps) {
     // ── THE OFFERING (muslin option A) ────────────────────────────────────────────
     // Ranked candidates with why-chips, top preselected, Enter commits,
     // type-to-search beneath as refinement. Arrow keys move through offers then typebar.
-    function buildOffering(candidates, onPick, deps) {
+    // flip a miss toward its aim: strip the report-markers so the title starts at the matter
+    function deriveAimSeed(grief) {
+        const strip = (t) => t.replace(/^\s*(MISS|UAT( BUG)?|JANK|HAMARTIA|FINDING|BUG|NOTE|DESIGN[ A-Z]*|LANDING|CORRECTION|POINTER|QUIBBLE|OBS[A-Z ]*)\b[^:—-]*[:—-]\s*/i, "")
+            .replace(/^\s*\(([^)]*)\)\s*/, "")
+            .trim();
+        const firstSentence = (t) => (t.split(/(?<=[.!?])\s/)[0] || t).slice(0, 140);
+        const name = strip(grief.short_name || "").slice(0, 60) || firstSentence(strip(grief.content)).slice(0, 60);
+        const title = firstSentence(strip(grief.content)) || name;
+        return { title, name };
+    }
+    function buildOffering(candidates, onPick, deps, grief) {
         const wrap = document.createElement("div");
         wrap.className = "gl-pick-wrap pk-offering";
         // offer rows section
@@ -683,6 +688,98 @@ export function renderLedger(board, data, deps) {
                 offerSection.appendChild(row);
                 offerEls.push(row);
             });
+            // the standing offer: grief usually needs a place that doesn't exist yet.
+            // promote IS rest — the story is born already gathering this miss.
+            const makeRow = document.createElement("div");
+            makeRow.className = "pk-offer pk-offer-make" + (candidates.length === 0 ? " pk-offer-sel" : "");
+            makeRow.tabIndex = -1;
+            const mkName = document.createElement("span");
+            mkName.className = "pk-offer-name";
+            mkName.textContent = "✛ make the story this becomes…";
+            const mkChip = document.createElement("span");
+            mkChip.className = "pk-why pk-why-make";
+            mkChip.textContent = "born from this grief";
+            makeRow.appendChild(mkName);
+            makeRow.appendChild(mkChip);
+            makeRow.addEventListener("mousedown", (e) => { e.preventDefault(); openMakeForm(); });
+            makeRow.addEventListener("focus", () => { selectedOfferIdx = candidates.length; highlightOffers(); });
+            offerSection.appendChild(makeRow);
+            offerEls.push(makeRow);
+        };
+        const openMakeForm = () => {
+            const seed = deriveAimSeed(grief);
+            wrap.innerHTML = "";
+            const form = document.createElement("div");
+            form.className = "pk-make-form";
+            const kindRow = document.createElement("div");
+            kindRow.className = "pk-make-kinds";
+            let kind = "story";
+            const kindBtns = [];
+            for (const k of ["story", "bugfix"]) {
+                const b = document.createElement("button");
+                b.className = "pk-make-kind" + (k === kind ? " active" : "");
+                b.textContent = k === "story" ? "a new clarity" : "a fix";
+                b.onclick = () => { kind = k; kindBtns.forEach((x, j) => x.classList.toggle("active", ["story", "bugfix"][j] === k)); };
+                kindBtns.push(b);
+                kindRow.appendChild(b);
+            }
+            const nameIn = document.createElement("input");
+            nameIn.className = "pk-make-name";
+            nameIn.placeholder = "its name (the glance)";
+            nameIn.value = seed.name;
+            const titleIn = document.createElement("textarea");
+            titleIn.className = "pk-make-title";
+            titleIn.placeholder = "what it becomes — the aim the miss was pointing at";
+            titleIn.value = seed.title;
+            titleIn.rows = 3;
+            const btnRow = document.createElement("div");
+            btnRow.className = "pk-make-btns";
+            const goBtn = document.createElement("button");
+            goBtn.className = "pk-make-go";
+            goBtn.textContent = "✛ make it — the grief rests into it";
+            const backBtn = document.createElement("button");
+            backBtn.className = "pk-make-back";
+            backBtn.textContent = "back";
+            const errEl = document.createElement("div");
+            errEl.className = "pk-make-err";
+            backBtn.onclick = () => { wrap.innerHTML = ""; rebuildOffering(); };
+            goBtn.onclick = async () => {
+                if (!titleIn.value.trim()) {
+                    titleIn.focus();
+                    return;
+                }
+                goBtn.disabled = true;
+                try {
+                    await deps.api(`/remainders/${grief.slug}/promote`, {
+                        method: "POST",
+                        headers: { "content-type": "application/json" },
+                        body: JSON.stringify({ kind, title: titleIn.value.trim(),
+                            short_name: nameIn.value.trim() || null }),
+                    });
+                    deps.onMutate();
+                }
+                catch (e) {
+                    goBtn.disabled = false;
+                    errEl.textContent = `couldn't make it: ${String(e)}`;
+                }
+            };
+            btnRow.appendChild(goBtn);
+            btnRow.appendChild(backBtn);
+            form.appendChild(kindRow);
+            form.appendChild(nameIn);
+            form.appendChild(titleIn);
+            form.appendChild(btnRow);
+            form.appendChild(errEl);
+            wrap.appendChild(form);
+            nameIn.focus();
+            nameIn.select();
+        };
+        const rebuildOffering = () => {
+            wrap.appendChild(offerSection);
+            wrap.appendChild(searchLabel);
+            wrap.appendChild(searchInput);
+            wrap.appendChild(searchList);
+            renderOffers();
         };
         const highlightOffers = () => {
             offerEls.forEach((el, i) => {
@@ -774,7 +871,7 @@ export function renderLedger(board, data, deps) {
             // focus is on an offer row or within offer section
             if (e.key === "ArrowDown") {
                 e.preventDefault();
-                if (selectedOfferIdx < candidates.length - 1) {
+                if (selectedOfferIdx < offerEls.length - 1) {
                     selectedOfferIdx++;
                     highlightOffers();
                     offerEls[selectedOfferIdx]?.focus();
@@ -797,6 +894,8 @@ export function renderLedger(board, data, deps) {
                 const c = candidates[selectedOfferIdx];
                 if (c)
                     onPick(c.slug);
+                else
+                    openMakeForm(); // the make-row sits past the candidates
             }
         });
         return wrap;
