@@ -1,12 +1,15 @@
 """The grief reads — the Ledger screen backend (story-as-hallie-i-can-read-my).
 
-Three surfaces:
+Four surfaces:
   GET  /grief              — the band (today's hit/grief counts) + four groups (ready/
-                             fresh/deep/records). records is ALWAYS empty for now; the
-                             salt-record read awaits Hallie's cut (rem-ontology-groping-
-                             hallie-6-10-verbatim); the screen must not invent her mechanism.
+                             fresh/deep/records). records = open remainders that ARE the
+                             object of a live prehends edge whose subject is story-/bugfix-/
+                             sprint-prefixed. Grief is where its lure-data is unconsumed.
   GET  /remainders/{}/lineage — miss + divided_into + confirming hits + reline (the story
                                 sentence read).
+  GET  /remainders/{}/rest-candidates — up to 6 ranked candidate story/bugfix occasions
+                                        that might gather this remainder (RECOGNITION OVER
+                                        RECALL — the graph remembers for her).
   POST /remainders/{}/not-this — re-line a remainder: "this is the wrong frame for it".
                                   Becomes a why-occasion, prehends it re-lines the miss.
                                   The open-miss read then EXCLUDES re-lined misses (a sub-
@@ -24,11 +27,23 @@ of a live re-lines prehension does not surface as open. The exclusion lives in P
 from __future__ import annotations
 
 import re
+import string
 from datetime import date, datetime, timezone
 
 import psycopg
 
 from . import service
+
+
+# ── stopwords for token-overlap scoring ───────────────────────────────────────
+
+_STOPWORDS = frozenset({
+    "the", "and", "for", "that", "this", "with", "from", "have", "will",
+    "into", "been", "which", "they", "them", "their", "what", "when",
+    "where", "here", "there", "then", "than", "also", "just", "does",
+    "only", "such", "both", "each", "some", "more", "very", "was", "are",
+    "not", "but", "its", "had", "has", "all", "out", "one", "can",
+})
 
 
 # ── helpers ────────────────────────────────────────────────────────────────
@@ -130,16 +145,62 @@ def _hit_recency(conn: psycopg.Connection, rem_slug: str) -> datetime | None:
         return cur.fetchone()[0]
 
 
-def _groups(conn: psycopg.Connection) -> dict:
-    """Sort open remainders into ready / fresh / deep.
+def _record_slugs(conn: psycopg.Connection) -> frozenset[str]:
+    """Open remainders that ARE the object of a live prehends edge whose subject is
+    story-/bugfix-/sprint-prefixed — their lure-data is consumed as ground.
+    Grief is where its lure-data is unconsumed."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT DISTINCT r.slug
+              FROM spike.remainder r
+             WHERE r.resolved_into IS NULL
+               AND EXISTS (
+                     SELECT 1 FROM spike.live_prehension lp
+                      WHERE lp.object = r.slug
+                        AND lp.predicate = 'prehends'
+                        AND (   lp.subject LIKE 'story-%'
+                             OR lp.subject LIKE 'bugfix-%'
+                             OR lp.subject LIKE 'sprint-%')
+                   )
+            """
+        )
+        return frozenset(r[0] for r in cur.fetchall())
 
-    ready = open, has a confirmed_by hit; ordered by hit recency (most recent first).
-    fresh = open, NOT ready, reported_at within 48h; newest first.
-    deep  = open, NOT ready, NOT fresh (older than 48h); newest first.
-    records = ALWAYS EMPTY — the salt-record read awaits Hallie's cut
-              (rem-ontology-groping-hallie-6-10-verbatim); the screen must not invent
-              her mechanism.
+
+def _records_group(conn: psycopg.Connection, record_slugs: frozenset[str]) -> list[dict]:
+    """The records shelf: open remainders consumed as ground by a story/bugfix/sprint.
+    Newest first."""
+    if not record_slugs:
+        return []
+    with conn.cursor() as cur:
+        cur.execute(
+            f"""
+            SELECT o.slug, o.short_name, o.content, o.reported_by,
+                   o.reported_at,
+                   {_CONFIRMED_BY_SUBQ} AS confirmed_by
+              FROM spike.remainder o
+             WHERE o.slug = ANY(%s)
+             ORDER BY o.reported_at DESC
+            """,
+            (list(record_slugs),),
+        )
+        cols = [c.name for c in cur.description]
+        return [_item(dict(zip(cols, row))) for row in cur.fetchall()]
+
+
+def _groups(conn: psycopg.Connection) -> dict:
+    """Sort open remainders into ready / fresh / deep / records.
+
+    records = open remainders that ARE the object of a live prehends edge whose subject
+              is story-/bugfix-/sprint-prefixed (their lure-data is consumed as ground).
+              Grief is where its lure-data is unconsumed. Removed from fresh/deep (groups
+              stay disjoint). Newest first.
+    ready   = open, NOT a record, has a confirmed_by hit; most recent hit first.
+    fresh   = open, NOT a record, NOT ready, reported_at within 48h; newest first.
+    deep    = open, NOT a record, NOT ready, NOT fresh (older than 48h); newest first.
     """
+    record_slugs = _record_slugs(conn)
     rows = _open_remainders(conn)
     now = datetime.now(timezone.utc)
     ready: list[dict] = []
@@ -147,6 +208,9 @@ def _groups(conn: psycopg.Connection) -> dict:
     deep: list[dict] = []
 
     for row in rows:
+        # records are disjoint from ready/fresh/deep
+        if row["slug"] in record_slugs:
+            continue
         item = _item(row)
         if row.get("confirmed_by"):
             ready.append({"_hit_recency": _hit_recency(conn, row["slug"]), **item})
@@ -178,7 +242,7 @@ def _groups(conn: psycopg.Connection) -> dict:
         "ready": ready,
         "fresh": fresh,
         "deep": deep,
-        "records": [],   # awaiting Hallie's salt-record cut (rem-ontology-groping-hallie-6-10-verbatim)
+        "records": _records_group(conn, record_slugs),
     }
 
 
@@ -188,6 +252,176 @@ def grief_ledger(conn: psycopg.Connection) -> dict:
         "band": _band(conn),
         "groups": _groups(conn),
     }
+
+
+# ── rest-candidates ────────────────────────────────────────────────────────
+
+
+def _tokenize(text: str) -> set[str]:
+    """Lowercase tokens >3 chars, stripping punctuation, ignoring stopwords."""
+    clean = text.lower().translate(str.maketrans(string.punctuation, " " * len(string.punctuation)))
+    return {t for t in clean.split() if len(t) > 3 and t not in _STOPWORDS}
+
+
+def rest_candidates(conn: psycopg.Connection, slug: str) -> list[dict] | None:
+    """Ranked rest-candidates for one remainder (RECOGNITION OVER RECALL — the graph
+    remembers for her). Returns None if the slug is unknown.
+
+    Scoring in priority order (dedupe by slug, keep the strongest reason):
+      a. score 100 — subjects of live prehends edges TO this remainder where subject
+                     is story-/bugfix-/sprint-prefixed ("already gathers this miss").
+      b. score 80  — if the remainder has a confirming hit, and that hit also lands-on
+                     a story, offer that story ("the vouching hit points here").
+      c. score 60  — stories planned (plans edges) by any sprint that prehends this rem
+                     ("in the cut that gathers it").
+      d. score 40  — story-/bugfix- occasions with became_at same date as this rem,
+                     newest first, max 2 ("born the same day").
+      e. score 20  — token overlap between rem short_name+content and candidate short_names;
+                     max 2 candidates, top 2 shared words named in why ("shares: w1, w2").
+
+    Max 6 candidates, ranked by score desc. content_clip = first 80 chars of content.
+    """
+    with conn.cursor() as cur:
+        # guard: the remainder must exist
+        cur.execute(
+            "SELECT o.slug, o.content, o.short_name, o.reported_at "
+            "  FROM spike.remainder o WHERE o.slug = %s",
+            (slug,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return None
+        rem_slug, rem_content, rem_short_name, rem_reported_at = row
+        rem_date = rem_reported_at.date() if rem_reported_at else None
+
+    candidates: dict[str, dict] = {}   # slug -> {slug, short_name, content_clip, why, score}
+
+    def _add(cand_slug: str, score: int, why: str, short_name: str, content: str) -> None:
+        if cand_slug in candidates:
+            if candidates[cand_slug]["score"] >= score:
+                return   # keep the stronger reason
+        candidates[cand_slug] = {
+            "slug": cand_slug,
+            "short_name": short_name,
+            "content_clip": (content or "")[:80],
+            "why": why,
+            "score": score,
+        }
+
+    def _occasion_fields(cur: psycopg.Cursor, slugs: list[str]) -> dict[str, tuple[str, str]]:
+        """Return {slug: (short_name, content)} for the given slugs."""
+        if not slugs:
+            return {}
+        cur.execute(
+            "SELECT o.slug, o.short_name, o.content FROM spike.occasion o WHERE o.slug = ANY(%s)",
+            (slugs,),
+        )
+        return {r[0]: (r[1] or "", r[2] or "") for r in cur.fetchall()}
+
+    with conn.cursor() as cur:
+        # a. score 100: subjects of live prehends edges TO this rem, story/bugfix/sprint prefix
+        cur.execute(
+            """
+            SELECT lp.subject
+              FROM spike.live_prehension lp
+             WHERE lp.object = %s AND lp.predicate = 'prehends'
+               AND (lp.subject LIKE 'story-%%' OR lp.subject LIKE 'bugfix-%%'
+                    OR lp.subject LIKE 'sprint-%%')
+            """,
+            (slug,),
+        )
+        a_slugs = [r[0] for r in cur.fetchall()]
+        if a_slugs:
+            fields = _occasion_fields(cur, a_slugs)
+            for s in a_slugs:
+                sn, ct = fields.get(s, ("", ""))
+                _add(s, 100, "already gathers this miss", sn, ct)
+
+        # b. score 80: vouching hit points here — hit confirms rem AND lands-on a story
+        cur.execute(
+            """
+            SELECT DISTINCT lp2.object
+              FROM spike.hit h
+              JOIN spike.live_prehension lp2
+                ON lp2.subject = h.slug AND lp2.predicate = 'lands-on'
+             WHERE h.confirms = %s
+               AND (lp2.object LIKE 'story-%%' OR lp2.object LIKE 'bugfix-%%')
+            """,
+            (slug,),
+        )
+        b_slugs = [r[0] for r in cur.fetchall()]
+        if b_slugs:
+            fields = _occasion_fields(cur, b_slugs)
+            for s in b_slugs:
+                sn, ct = fields.get(s, ("", ""))
+                _add(s, 80, "the vouching hit points here", sn, ct)
+
+        # c. score 60: stories planned by any sprint that prehends this rem
+        cur.execute(
+            """
+            SELECT DISTINCT lp_plans.object
+              FROM spike.live_prehension lp_sprint
+              JOIN spike.live_prehension lp_plans
+                ON lp_plans.subject = lp_sprint.subject
+               AND lp_plans.predicate = 'plans'
+             WHERE lp_sprint.object = %s
+               AND lp_sprint.subject LIKE 'sprint-%%'
+               AND (lp_plans.object LIKE 'story-%%' OR lp_plans.object LIKE 'bugfix-%%')
+            """,
+            (slug,),
+        )
+        c_slugs = [r[0] for r in cur.fetchall()]
+        if c_slugs:
+            fields = _occasion_fields(cur, c_slugs)
+            for s in c_slugs:
+                sn, ct = fields.get(s, ("", ""))
+                _add(s, 60, "in the cut that gathers it", sn, ct)
+
+        # d. score 40: story-/bugfix- occasions born on the same date, max 2
+        if rem_date is not None:
+            cur.execute(
+                """
+                SELECT o.slug, o.short_name, o.content, o.became_at
+                  FROM spike.occasion o
+                 WHERE o.became_at::date = %s
+                   AND (o.slug LIKE 'story-%%' OR o.slug LIKE 'bugfix-%%')
+                   AND o.slug != %s
+                 ORDER BY o.became_at DESC
+                 LIMIT 2
+                """,
+                (rem_date, slug),
+            )
+            for r in cur.fetchall():
+                _add(r[0], 40, "born the same day", r[1] or "", r[2] or "")
+
+        # e. score 20: token overlap — max 2 candidates, top 2 shared words in why
+        rem_tokens = _tokenize((rem_short_name or "") + " " + (rem_content or ""))
+        if rem_tokens:
+            cur.execute(
+                """
+                SELECT o.slug, o.short_name, o.content
+                  FROM spike.occasion o
+                 WHERE (o.slug LIKE 'story-%%' OR o.slug LIKE 'bugfix-%%')
+                   AND o.slug != %s
+                 LIMIT 500
+                """,
+                (slug,),
+            )
+            scored_overlap: list[tuple[int, list[str], str, str, str]] = []
+            for r in cur.fetchall():
+                cand_tokens = _tokenize((r[1] or "") + " " + (r[2] or ""))
+                shared = rem_tokens & cand_tokens
+                if shared:
+                    scored_overlap.append((len(shared), sorted(shared), r[0], r[1] or "", r[2] or ""))
+            scored_overlap.sort(key=lambda x: -x[0])
+            for _, shared_words, cand_slug, sn, ct in scored_overlap[:2]:
+                top2 = shared_words[-2:]   # highest alphabetically as proxy; already sorted
+                why = "shares: " + ", ".join(top2)
+                _add(cand_slug, 20, why, sn, ct)
+
+    # sort by score desc, take top 6
+    result = sorted(candidates.values(), key=lambda x: -x["score"])[:6]
+    return result
 
 
 # ── lineage ────────────────────────────────────────────────────────────────

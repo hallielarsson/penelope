@@ -963,6 +963,27 @@ def get_grief() -> dict:
         return grief_engine.grief_ledger(conn)
 
 
+@app.get("/remainders/{slug}/rest-candidates")
+def remainder_rest_candidates(slug: str) -> dict:
+    """The ranked rest-candidate offering for one remainder (story-as-hallie-the-picker-
+    remembers-for). RECOGNITION OVER RECALL — the graph remembers for her.
+
+    Returns {"candidates": [...]} with up to 6 ranked candidates, each:
+      {slug, short_name, content_clip (first 80 chars), why, score}
+
+    Score priority: 100 = already gathers this miss (live prehends edge to it from a
+    story/bugfix/sprint); 80 = the vouching hit points here (confirming hit lands-on a
+    story); 60 = in the cut that gathers it (sprint that prehends this rem plans it);
+    40 = born the same day (same became_at date); 20 = token overlap (shares: w1, w2).
+    Deduped by slug, strongest reason kept. Empty candidates is honest if nothing matches.
+    404 if the slug is unknown."""
+    with db.connect() as conn:
+        result = grief_engine.rest_candidates(conn, slug)
+    if result is None:
+        raise HTTPException(404, f"no remainder: {slug}")
+    return {"candidates": result}
+
+
 @app.get("/remainders/{slug}/lineage")
 def remainder_lineage(slug: str) -> dict:
     """The lineage of one remainder: the miss itself, what it divided into (if anything),

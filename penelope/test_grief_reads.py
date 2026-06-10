@@ -49,16 +49,15 @@ def test_grief_band_shape():
 
 
 def test_grief_groups_shape():
-    """groups has exactly ready, fresh, deep, records. records is always []."""
+    """groups has exactly ready, fresh, deep, records. records may now be non-empty
+    (open remainders consumed as ground by a story/bugfix/sprint prehend)."""
     client = _try_client()
     data = client.get("/grief").json()
     groups = data["groups"]
     assert set(groups.keys()) == {"ready", "fresh", "deep", "records"}, (
         f"groups keys: {set(groups.keys())}"
     )
-    assert groups["records"] == [], (
-        f"records must always be empty (salt-record read awaits Hallie's cut); got {groups['records']}"
-    )
+    assert isinstance(groups["records"], list), "records must be a list"
 
 
 def test_grief_groups_are_lists():
@@ -83,17 +82,48 @@ def test_grief_item_shape():
 
 
 def test_grief_groups_are_disjoint():
-    """No slug appears in more than one of ready/fresh/deep."""
+    """No slug appears in more than one of ready/fresh/deep/records (all four groups disjoint)."""
     client = _try_client()
     groups = client.get("/grief").json()["groups"]
     seen: dict[str, str] = {}
-    for group_name in ("ready", "fresh", "deep"):
+    for group_name in ("ready", "fresh", "deep", "records"):
         for item in groups[group_name]:
             slug = item["slug"]
             assert slug not in seen, (
                 f"slug {slug!r} appears in both {seen[slug]!r} and {group_name!r} — groups must be disjoint"
             )
             seen[slug] = group_name
+
+
+def test_grief_records_are_prehended(monkeypatch=None):
+    """Every item in 'records' must be prehended by a story-/bugfix-/sprint- occasion.
+
+    A known example: rem-uat-hallie-6-10-by-hand-3 is prehended by
+    story-grief-inbox-reimagine-or-kill. It must appear in records, not fresh/deep.
+    Grief is where its lure-data is unconsumed.
+    """
+    client = _try_client()
+    data = client.get("/grief").json()
+    records = data["groups"]["records"]
+    # records must be non-empty (we know at least one prehended rem exists in the live graph)
+    assert len(records) > 0, (
+        "records must be non-empty — at least rem-uat-hallie-6-10-by-hand-3 is prehended "
+        "by story-grief-inbox-reimagine-or-kill and should appear here"
+    )
+    # the known rem must be in records, not in fresh/deep
+    slugs_in_records = {item["slug"] for item in records}
+    assert "rem-uat-hallie-6-10-by-hand-3" in slugs_in_records, (
+        "rem-uat-hallie-6-10-by-hand-3 must appear in records (prehended by "
+        "story-grief-inbox-reimagine-or-kill) — grief is where lure-data is unconsumed"
+    )
+    fresh_deep_slugs = {
+        item["slug"]
+        for group in ("fresh", "deep")
+        for item in data["groups"][group]
+    }
+    assert "rem-uat-hallie-6-10-by-hand-3" not in fresh_deep_slugs, (
+        "rem-uat-hallie-6-10-by-hand-3 must NOT appear in fresh/deep once it is a record"
+    )
 
 
 def test_grief_ready_items_have_confirmed_by():
@@ -199,3 +229,104 @@ def test_not_this_exclusion_from_grief():
             f"Remainder {slug!r} appears in /grief groups but has a reline: "
             f"{lineage['reline']} — re-lined remainders must be excluded from all groups"
         )
+
+
+# ── GET /remainders/{slug}/rest-candidates ────────────────────────────────
+
+
+def test_rest_candidates_404_for_unknown():
+    """GET /remainders/no-such/rest-candidates returns 404 for a non-existent slug."""
+    client = _try_client()
+    resp = client.get("/remainders/no-such-slug-xyz-99/rest-candidates")
+    assert resp.status_code == 404
+
+
+def test_rest_candidates_top_level_shape():
+    """GET /remainders/{slug}/rest-candidates returns {"candidates": [...]}."""
+    client = _try_client()
+    # use a known prehended remainder so score-a candidates exist
+    resp = client.get("/remainders/rem-uat-hallie-6-10-by-hand-3/rest-candidates")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "candidates" in data, f"response must have 'candidates' key, got: {list(data.keys())}"
+    assert isinstance(data["candidates"], list), "candidates must be a list"
+
+
+def test_rest_candidates_item_shape():
+    """Each candidate has slug, short_name, content_clip, why, score."""
+    client = _try_client()
+    resp = client.get("/remainders/rem-uat-hallie-6-10-by-hand-3/rest-candidates")
+    assert resp.status_code == 200
+    candidates = resp.json()["candidates"]
+    assert len(candidates) > 0, (
+        "rem-uat-hallie-6-10-by-hand-3 is prehended by story-grief-inbox-reimagine-or-kill — "
+        "must have at least one candidate"
+    )
+    required = {"slug", "short_name", "content_clip", "why", "score"}
+    for c in candidates:
+        missing = required - set(c.keys())
+        assert not missing, f"candidate missing keys {missing}: {c}"
+
+
+def test_rest_candidates_max_six():
+    """At most 6 candidates returned."""
+    client = _try_client()
+    resp = client.get("/remainders/rem-uat-hallie-6-10-by-hand-3/rest-candidates")
+    assert resp.status_code == 200
+    assert len(resp.json()["candidates"]) <= 6
+
+
+def test_rest_candidates_score_100_for_prehended():
+    """A remainder prehended by a story gets score 100 for that story.
+
+    rem-uat-hallie-6-10-by-hand-3 is prehended by story-grief-inbox-reimagine-or-kill,
+    so that story must appear with score 100 and why 'already gathers this miss'.
+    """
+    client = _try_client()
+    resp = client.get("/remainders/rem-uat-hallie-6-10-by-hand-3/rest-candidates")
+    assert resp.status_code == 200
+    candidates = resp.json()["candidates"]
+    match = [c for c in candidates if c["slug"] == "story-grief-inbox-reimagine-or-kill"]
+    assert match, (
+        "story-grief-inbox-reimagine-or-kill must appear in candidates — "
+        "it prehends rem-uat-hallie-6-10-by-hand-3"
+    )
+    assert match[0]["score"] == 100, f"expected score 100, got {match[0]['score']}"
+    assert match[0]["why"] == "already gathers this miss"
+
+
+def test_rest_candidates_deduped():
+    """No slug appears twice in the candidates list."""
+    client = _try_client()
+    resp = client.get("/remainders/rem-uat-hallie-6-10-by-hand-3/rest-candidates")
+    assert resp.status_code == 200
+    slugs = [c["slug"] for c in resp.json()["candidates"]]
+    assert len(slugs) == len(set(slugs)), f"duplicate slugs in candidates: {slugs}"
+
+
+def test_rest_candidates_content_clip_length():
+    """content_clip is at most 80 characters."""
+    client = _try_client()
+    resp = client.get("/remainders/rem-uat-hallie-6-10-by-hand-3/rest-candidates")
+    assert resp.status_code == 200
+    for c in resp.json()["candidates"]:
+        assert len(c["content_clip"]) <= 80, (
+            f"content_clip too long ({len(c['content_clip'])} chars): {c['content_clip']!r}"
+        )
+
+
+def test_rest_candidates_empty_for_isolated_remainder():
+    """A remainder with no prehends/hits/sprint/date/token matches returns empty candidates.
+
+    nv-open-miss is a fixture with no story/bugfix connections — honest empty is correct.
+    """
+    client = _try_client()
+    resp = client.get("/remainders/nv-open-miss/rest-candidates")
+    # nv-open-miss may not exist in spike schema or may have no connections
+    if resp.status_code == 404:
+        return  # nv-open-miss not in spike — skip
+    assert resp.status_code == 200
+    # empty is honest if nothing matches (may not always be 0 due to token overlap, so
+    # we only assert the shape, not the count)
+    data = resp.json()
+    assert "candidates" in data
