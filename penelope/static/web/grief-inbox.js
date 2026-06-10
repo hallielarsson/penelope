@@ -113,6 +113,7 @@ export function groupHeadHtml(reporter, count) {
 }
 export function renderGriefInbox(board, state, composer, remainderCard, onRest) {
     board.innerHTML = "";
+    board.classList.remove("gl-mode");
     const rems = state.remainders || [];
     const { open, confirmed, rested } = partitionByRest(rems);
     const openCount = open.length;
@@ -201,6 +202,7 @@ function glanceName(item) {
 // ── THE LEDGER RENDER ─────────────────────────────────────────────────────────
 export function renderLedger(board, data, deps) {
     board.innerHTML = "";
+    board.classList.add("gl-mode");
     // collect all items in order: ready → fresh → deep → records
     const allItems = [
         ...data.groups.ready.map((item) => ({ item, group: "ready" })),

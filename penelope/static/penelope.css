@@ -1040,3 +1040,6 @@ body.field-mode.legend-dismissed #legend-reopen {
   font-size: 12px; font-weight: 600; border-radius: 6px;
   padding: 4px 11px; border: 1px solid rgba(0,121,191,.4);
   background: rgba(0,121,191,.1); color: var(--board-bg); cursor: pointer; }
+
+/* #board's base rule is a lane ROW; the Ledger flows as a column and claims it. */
+#board.gl-mode { display: flex; flex-direction: column; gap: 0; padding: 0; align-items: stretch; overflow: hidden; }

@@ -166,6 +166,7 @@ export function renderGriefInbox(
   onRest?: (slug: string) => void,
 ): void {
   board.innerHTML = "";
+  board.classList.remove("gl-mode");
   const rems = state.remainders || [];
   const { open, confirmed, rested } = partitionByRest(rems);
   const openCount = open.length;
@@ -318,6 +319,7 @@ export function renderLedger(
   deps: LedgerDeps,
 ): void {
   board.innerHTML = "";
+  board.classList.add("gl-mode");
 
   // collect all items in order: ready → fresh → deep → records
   const allItems: Array<{ item: GriefItem; group: string }> = [
