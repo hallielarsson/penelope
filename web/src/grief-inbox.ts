@@ -238,6 +238,19 @@ export function renderGriefInbox(
   }
 }
 
+// ── REST-CANDIDATES API shape (the Offering) ─────────────────────────────────
+export interface RestCandidate {
+  readonly slug: string;
+  readonly short_name: string;
+  readonly content_clip: string;
+  readonly why: string;
+  readonly score: number;
+}
+
+export interface RestCandidatesResponse {
+  readonly candidates: RestCandidate[];
+}
+
 // ── THE LEDGER ───────────────────────────────────────────────────────────────
 // New /grief API shapes.
 export interface GriefItem {
@@ -564,32 +577,79 @@ export function renderLedger(
     const row = document.createElement("div");
     row.className = "gl-verbs";
 
-    // [rest into…] — type-to-filter picker (su-pick pattern)
+    // [rest into…] — THE OFFERING: fetch candidates, render with why-chips,
+    // top preselected, Enter commits. 404 degrades to the existing type-to-filter.
+    // SCOPE WALL: standup Blocked picker and re-aim get the offering in the next
+    // iteration — hook at buildVerbsRow calls for those two verbs.
     const restBtn = document.createElement("button");
     restBtn.className = "gl-verb gl-verb-rest";
     restBtn.textContent = "rest into…";
     row.appendChild(restBtn);
     let pickerOpen = false;
     let pickerEl: HTMLElement | null = null;
+
+    const doResolve = async (value: string) => {
+      pickerEl?.remove(); pickerOpen = false; pickerEl = null;
+      try {
+        await _deps.api(`/remainders/${item.slug}/resolve`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ into_slug: value }),
+        });
+        _deps.onMutate();
+      } catch (e: unknown) {
+        showVerbErr(row, `couldn't rest: ${String(e)}`);
+      }
+    };
+
+    const openFallbackPicker = () => {
+      const options = _deps.restOptions();
+      pickerEl = buildPicker(options, doResolve);
+      row.parentElement!.insertBefore(pickerEl, row.nextSibling);
+      pickerEl.querySelector<HTMLInputElement>(".gl-pick-input")?.focus();
+    };
+
     restBtn.onclick = () => {
       if (pickerOpen && pickerEl) { pickerEl.remove(); pickerOpen = false; pickerEl = null; return; }
       pickerOpen = true;
-      const options = _deps.restOptions();
-      pickerEl = buildPicker(options, async (value) => {
-        pickerEl?.remove(); pickerOpen = false; pickerEl = null;
-        try {
-          await _deps.api(`/remainders/${item.slug}/resolve`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ into_slug: value }),
-          });
-          _deps.onMutate();
-        } catch (e: unknown) {
-          showVerbErr(row, `couldn't rest: ${String(e)}`);
-        }
-      });
+      // show a loading placeholder while fetching
+      pickerEl = document.createElement("div");
+      pickerEl.className = "gl-pick-wrap pk-loading";
+      pickerEl.textContent = "finding resting places…";
       row.parentElement!.insertBefore(pickerEl, row.nextSibling);
-      pickerEl.querySelector<HTMLInputElement>(".gl-pick-input")?.focus();
+
+      _deps.api(`/remainders/${item.slug}/rest-candidates`)
+        .then((raw) => {
+          if (!pickerOpen) return; // cancelled while loading
+          pickerEl?.remove();
+          const res = raw as RestCandidatesResponse;
+          const candidates = res?.candidates || [];
+          if (!candidates.length) {
+            // no offers — fall straight to the search input with a quiet note
+            const options = _deps.restOptions();
+            pickerEl = buildPicker(options, doResolve, "no offers — the graph holds no strong pointer yet");
+          } else {
+            pickerEl = buildOffering(candidates, doResolve, _deps);
+          }
+          row.parentElement!.insertBefore(pickerEl, row.nextSibling);
+          // focus first: the offering preselects top, so focus the panel
+          (pickerEl.querySelector<HTMLElement>(".pk-offer-sel") as HTMLElement | null)?.focus();
+        })
+        .catch((e: unknown) => {
+          if (!pickerOpen) return;
+          pickerEl?.remove();
+          // 404 → degrade honestly to type-to-filter
+          const msg = String(e);
+          if (msg.includes("404") || msg.includes("Not Found")) {
+            openFallbackPicker();
+          } else {
+            // other error: degrade + quiet note
+            const options = _deps.restOptions();
+            pickerEl = buildPicker(options, doResolve);
+            row.parentElement!.insertBefore(pickerEl, row.nextSibling);
+            pickerEl.querySelector<HTMLInputElement>(".gl-pick-input")?.focus();
+          }
+        });
     };
 
     // [not-this] — small inline why-input + by from identity chip
@@ -642,11 +702,16 @@ export function renderLedger(
   function buildPicker(
     options: Array<{ value: string; label: string }>,
     onPick: (value: string) => void,
+    emptyNote?: string,
   ): HTMLElement {
     const wrap = document.createElement("div");
     wrap.className = "gl-pick-wrap";
+    const note = emptyNote
+      ? `<div class="pk-empty-note">${escapeHtml(emptyNote)}</div>`
+      : "";
     wrap.innerHTML =
-      `<input class="gl-pick-input" type="text" placeholder="type to filter…" autocomplete="off">`
+      note
+      + `<input class="gl-pick-input" type="text" placeholder="none of these — type to search all…" autocomplete="off">`
       + `<div class="gl-pick-list"></div>`;
     const input = wrap.querySelector<HTMLInputElement>(".gl-pick-input")!;
     const list = wrap.querySelector<HTMLElement>(".gl-pick-list")!;
@@ -699,6 +764,202 @@ export function renderLedger(
       }
     };
     renderList("");
+    return wrap;
+  }
+
+  // ── THE OFFERING (muslin option A) ────────────────────────────────────────────
+  // Ranked candidates with why-chips, top preselected, Enter commits,
+  // type-to-search beneath as refinement. Arrow keys move through offers then typebar.
+  function buildOffering(
+    candidates: RestCandidate[],
+    onPick: (value: string) => void,
+    deps: LedgerDeps,
+  ): HTMLElement {
+    const wrap = document.createElement("div");
+    wrap.className = "gl-pick-wrap pk-offering";
+
+    // offer rows section
+    const offerSection = document.createElement("div");
+    offerSection.className = "pk-offer-section";
+    wrap.appendChild(offerSection);
+
+    // fallback search (type-to-filter beneath)
+    const searchLabel = document.createElement("div");
+    searchLabel.className = "pk-search-label";
+    searchLabel.textContent = "none of these — type to search all…";
+    wrap.appendChild(searchLabel);
+
+    const searchInput = document.createElement("input");
+    searchInput.className = "gl-pick-input pk-search-input";
+    searchInput.type = "text";
+    searchInput.placeholder = "search all stories…";
+    searchInput.autocomplete = "off";
+    wrap.appendChild(searchInput);
+
+    const searchList = document.createElement("div");
+    searchList.className = "gl-pick-list pk-search-list";
+    searchList.style.display = "none";
+    wrap.appendChild(searchList);
+
+    // build offer rows
+    let selectedOfferIdx = 0; // top preselected
+    const offerEls: HTMLElement[] = [];
+
+    const renderOffers = () => {
+      offerSection.innerHTML = "";
+      offerEls.length = 0;
+      candidates.forEach((c, i) => {
+        const row = document.createElement("div");
+        row.className = "pk-offer" + (i === selectedOfferIdx ? " pk-offer-sel" : "");
+        row.tabIndex = -1;
+        row.dataset["slug"] = c.slug;
+
+        // is-strong-pointer chip: "already gathers this miss" → strong/green; others soft-blue
+        const isStrong = c.why.toLowerCase().includes("already gathers")
+          || c.why.toLowerCase().includes("gathers this miss")
+          || c.score >= 0.8;
+        const chip = document.createElement("span");
+        chip.className = "pk-why" + (isStrong ? " pk-why-strong" : " pk-why-soft");
+        chip.textContent = c.why || "related";
+        chip.title = c.why;
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "pk-offer-name";
+        nameEl.textContent = c.short_name;
+
+        row.appendChild(nameEl);
+        row.appendChild(chip);
+
+        row.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          onPick(c.slug);
+        });
+        row.addEventListener("focus", () => {
+          selectedOfferIdx = i;
+          highlightOffers();
+        });
+
+        offerSection.appendChild(row);
+        offerEls.push(row);
+      });
+    };
+
+    const highlightOffers = () => {
+      offerEls.forEach((el, i) => {
+        el.classList.toggle("pk-offer-sel", i === selectedOfferIdx);
+      });
+    };
+
+    renderOffers();
+
+    // ── search-beneath (filter mode) ──────────────────────────────────────────
+    const allOptions = deps.restOptions();
+    let searchActiveIdx = -1;
+    const MAX_SEARCH = 12;
+
+    const renderSearch = (query: string) => {
+      if (!query.trim()) {
+        searchList.style.display = "none";
+        searchList.innerHTML = "";
+        offerSection.style.display = "";
+        searchLabel.style.display = "";
+        return;
+      }
+      // switch to filter-mode: hide offer rows, show search list
+      offerSection.style.display = "none";
+      searchLabel.style.display = "none";
+      searchList.style.display = "";
+      const q = query.trim().toLowerCase();
+      const matched = allOptions.filter(
+        (o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)
+      ).slice(0, MAX_SEARCH);
+      searchActiveIdx = -1;
+      if (!matched.length) {
+        searchList.innerHTML = `<div class="gl-pick-empty">no match — keep typing</div>`;
+      } else {
+        searchList.innerHTML = matched.map((o, i) =>
+          `<div class="gl-pick-row" data-value="${escapeHtml(o.value)}" data-idx="${i}">`
+          + `${escapeHtml(o.label.length > 60 ? o.label.slice(0, 57) + "…" : o.label)}`
+          + `</div>`
+        ).join("");
+        searchList.querySelectorAll<HTMLElement>(".gl-pick-row").forEach((row) => {
+          row.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            onPick(row.dataset["value"] || "");
+          });
+        });
+      }
+    };
+
+    const moveSearchCursor = (delta: number) => {
+      const rows = searchList.querySelectorAll<HTMLElement>(".gl-pick-row");
+      if (!rows.length) return;
+      rows[searchActiveIdx]?.classList.remove("gl-pick-active");
+      searchActiveIdx = Math.max(0, Math.min(rows.length - 1, searchActiveIdx + delta));
+      rows[searchActiveIdx]?.classList.add("gl-pick-active");
+      rows[searchActiveIdx]?.scrollIntoView({ block: "nearest" });
+    };
+
+    searchInput.oninput = () => renderSearch(searchInput.value);
+
+    // ── keyboard: arrow through offers → into typebar, Escape cancels ─────────
+    wrap.addEventListener("keydown", (e) => {
+      const inSearch = document.activeElement === searchInput;
+      const searchVisible = searchList.style.display !== "none";
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        wrap.remove();
+        return;
+      }
+
+      if (inSearch) {
+        if (searchVisible) {
+          if (e.key === "ArrowDown") { e.preventDefault(); moveSearchCursor(1); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); moveSearchCursor(-1); }
+          else if (e.key === "Enter") {
+            e.preventDefault();
+            const active = searchList.querySelector<HTMLElement>(".gl-pick-active");
+            if (active) onPick(active.dataset["value"] || "");
+          }
+        }
+        // if search is empty, ArrowUp could go back to offers
+        if (!searchVisible && e.key === "ArrowUp") {
+          e.preventDefault();
+          searchInput.blur();
+          selectedOfferIdx = Math.max(0, candidates.length - 1);
+          highlightOffers();
+          offerEls[selectedOfferIdx]?.focus();
+        }
+        return;
+      }
+
+      // focus is on an offer row or within offer section
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (selectedOfferIdx < candidates.length - 1) {
+          selectedOfferIdx++;
+          highlightOffers();
+          offerEls[selectedOfferIdx]?.focus();
+        } else {
+          // move into typebar
+          searchInput.focus();
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (selectedOfferIdx > 0) {
+          selectedOfferIdx--;
+          highlightOffers();
+          offerEls[selectedOfferIdx]?.focus();
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const c = candidates[selectedOfferIdx];
+        if (c) onPick(c.slug);
+      }
+    });
+
     return wrap;
   }
 
