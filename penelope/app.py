@@ -30,6 +30,7 @@ from . import hits as hit_engine
 from . import users as user_engine
 from . import retro as retro_engine
 from . import service  # the one door to the one-table grammar (the cutover keystone)
+from . import grief as grief_engine
 
 _STATIC = pathlib.Path(__file__).resolve().parent / "static"
 
@@ -939,6 +940,56 @@ def story_lures(slug: str) -> dict:
         except KeyError:
             raise HTTPException(404, f"no story: {slug}")
         return {"slug": slug, "lures": focus_engine.lures_of(conn, slug)}
+
+
+# ── grief ledger (story-as-hallie-i-can-read-my) ───────────────────────────
+
+class NotThisIn(BaseModel):
+    why: str   # the felt reason: "not this frame" — what the re-line says
+    by: str    # the frame doing the re-lining (a user slug or handle)
+
+
+@app.get("/grief")
+def get_grief() -> dict:
+    """The grief ledger: today's band (hit/grief counts + ratio) and four groups
+    of open remainders — ready (confirmed by a hit), fresh (reported within 48h,
+    unconfirmed), deep (older, unconfirmed), records (always empty — the salt-record
+    read awaits Hallie's cut; rem-ontology-groping-hallie-6-10-verbatim).
+
+    Re-lined remainders are excluded from all groups (a remainder that is the OBJECT
+    of a live re-lines prehension does not surface as open — conservative read,
+    Hallie's review invited; reversible by dissolving the re-lines edge)."""
+    with db.connect() as conn:
+        return grief_engine.grief_ledger(conn)
+
+
+@app.get("/remainders/{slug}/lineage")
+def remainder_lineage(slug: str) -> dict:
+    """The lineage of one remainder: the miss itself, what it divided into (if anything),
+    the hits that confirm it (or confirm its divided_into successor), and the re-line
+    occasion if it has been re-lined. This is the 'story sentence' read — the full arc
+    of one piece of grief, from felt miss to metabolism."""
+    with db.connect() as conn:
+        result = grief_engine.lineage(conn, slug)
+    if result is None:
+        raise HTTPException(404, f"no remainder: {slug}")
+    return result
+
+
+@app.post("/remainders/{slug}/not-this")
+def not_this(slug: str, body: NotThisIn) -> dict:
+    """Re-line a remainder: 'not this frame — the why says why.'
+
+    The why BECOMES as its own occasion (rem-reline-<derived>); a
+    `why_slug --re-lines--> slug` prehension is laid. The open-miss read then
+    excludes remainders that are the OBJECT of a live re-lines prehension. Nothing
+    is deleted; the re-line is reversible by dissolving the edge. Conservative cut;
+    Hallie's review invited."""
+    with db.connect() as conn:
+        result = grief_engine.not_this(conn, slug, body.why, body.by)
+    if result is None:
+        raise HTTPException(404, f"no remainder: {slug}")
+    return result
 
 
 # ── the read the human SEES (r6) ───────────────────────────────────────────
