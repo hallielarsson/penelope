@@ -29,7 +29,7 @@ import { renderSpikeView as sliceRenderSpikeView } from "./spikeview.js";
 import { renderSprintView as sliceRenderSprintView } from "./sprintview.js";
 import { renderFocus as sliceRenderFocus } from "./focusview.js";
 import { renderField as sliceRenderField } from "./fieldview.js";
-import { renderWheel, ensureModeToggle, loadFieldMode } from "./wheelview.js";
+// wheelview stays in the codebase (killed-for-now, not deleted) — app.ts no longer imports it.
 import { renderCard, renderRemainderCard } from "./card.js";
 
 // ── api: the one fetch helper. A non-ok response throws (the caller catches and
@@ -745,9 +745,12 @@ function renderField(): void {
     openDrawer,
     rerender: () => renderField(),
   } as any;
-  ensureModeToggle(document, loadFieldMode(), () => renderField());
-  if (loadFieldMode() === "wheel") renderWheel(svg, deps);
-  else sliceRenderField(svg, deps);
+  // THE WHEEL IS KILLED FOR NOW (Hallie 6/10 night, rem-directive-hallie-6-10-night-kill):
+  // renderWheel + the pure polar fns stay in wheelview.ts (supersede-not-delete; the
+  // hyperbolic cards may resurrect it), but the field renders ONLY the ribbon and the
+  // ⊙/☰ toggle leaves the glass. A stale localStorage "wheel" mode is simply not read.
+  document.getElementById("field-viewmode")?.remove();
+  sliceRenderField(svg, deps);
 }
 
 let FOCUS_SLUG: string | null = null;

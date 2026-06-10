@@ -1155,3 +1155,15 @@ body.field-mode { background: #2e3c50; }
    is already dark by design. */
 body.standup-mode { background: #2e3c50; }
 body.sprints-mode { background: #2e3c50; }
+
+/* ── TUFTE PASS 2, whole UI (rem-directive-hallie-6-10-night-kill) ─────────────
+   THE BIG ERASURE: the sign-off form was authored hidden (aimCard renders
+   `<form class="signoff-form" hidden>`, the ✓ sign off ▾ button toggles it) but
+   `.signoff-form { display:flex }` above OUT-SPECIFIES the UA's [hidden] rule, so
+   every card on every screen wore an open form. One attribute selector restores
+   the author's intent — the form appears when the hand asks. */
+.signoff-form[hidden] { display: none; }
+/* action rows go quiet until the card is engaged — the buttons are affordances,
+   not data; they earn full ink on hover/focus like edges earn theirs. */
+.aimcard .row-btns { opacity: .45; transition: opacity .12s; }
+.aimcard:hover .row-btns, .aimcard:focus-within .row-btns { opacity: 1; }
