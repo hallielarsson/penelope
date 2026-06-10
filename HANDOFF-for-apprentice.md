@@ -5,6 +5,27 @@ chat compacted or you're freshly arrived: read this, then read the graph. The co
 is NOT the durable state — Postgres + git + the .md files are. You can lose the chat and
 lose almost nothing. That's the whole thesis, dogfooded.*
 
+## ⏩ 6/10 HAPPENED — read this layer first (fable's day, r89–r96)
+
+The cutover the 6/9 handoff said was next is DONE. The day in one breath: write doors all
+speak the grammar verbs now (one marked raw write left: set_current, waits on the is-current
+measure); every occasion can be BORN NAMED and ~340 old ones got glances; banish = lured-by-NJ;
+sign-offs ask WHO (localStorage, modal — the by:"hallie" forge is dead); the becoming-slot
+completes (Done signs inline, Blocked picks deps via a type-to-filter picker, Doing assigns);
+the board lens actually filters; failures speak. ROTATIONS r89–r96 tells it whole.
+
+New instruments you should use: the ZERG ECONOMY (~/repos/agent-frames, frame-economy —
+drones earn, lings spend, fired lings deposit nothing; brief build-lings with the BASE BRANCH
+stated, worktrees cut from main by default); the DEEP GRAB (every retro trawls the old field
+for other fish — it's in the penelope-retro skill now); the GOLDEN ZONE (Hallie: a screen is
+in-band when the user's felt click hit:miss sits in [1/e, e] — judge UI by that, not by pretty).
+
+Live forks, all Hallie's, all in-graph: salt-record read (hamartia-as-negative-prehension is
+the candidate ontology, rem-ontology-groping-hallie-6-10-verbatim; 39/356 measured), the
+sprint-strip muslin (static/muslin-sprint-strip.html, A/B/C), does-the-board-earn-its-keep,
+Name/Details rename, is-current measure, polysynthetic prehension (one verb, qualifiers —
+in the three-family sprint's ground). Non-destructive merges to main are OPEN (her word, 6/10).
+
 ## ✅ THE STRANGLE IS DONE — read FIRST (the freeze LIFTED, r84)
 **`penelope.js` is strangled dead** (2024 → 948 lines, **0 live render logic**). All 9 render
 functions are thin delegating shims to typed `web/src` slices (standup/topology/sprintbar/menus/
