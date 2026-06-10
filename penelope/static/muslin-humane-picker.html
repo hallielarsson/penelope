@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Muslin — the humane picker (recognition over recall)</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; background: #0f1620; color: #e3e9f0; margin: 0; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #9aa7b6; margin: 0 0 18px; max-width: 780px; }
+  .rule { background: rgba(120,170,255,.08); border: 1px dashed rgba(120,170,255,.4); border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; max-width: 780px; }
+  .rule b { color: #8ee0aa; }
+  .opts { display: flex; gap: 16px; flex-wrap: wrap; }
+  .opt { flex: 1 1 330px; background: #161d28; border: 1px solid #2a3340; border-radius: 12px; padding: 16px; }
+  .opt h2 { font-size: 15px; margin: 0 0 8px; }
+  .picked { box-shadow: 0 0 0 2px rgba(46,125,91,.7); }
+  .picked h2::after { content: "  ← PICKED (mandate: fable picks, builds, iterates)"; color: #8ee0aa; font-size: 11px; font-weight: 700; }
+  .mock { background: #0c1118; border-radius: 8px; padding: 10px; margin: 10px 0; font-size: 11.5px; }
+  .cand { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; margin: 3px 0; }
+  .cand.top { background: rgba(46,125,91,.18); outline: 1px solid #2e7d5b; }
+  .cand .nm { font-weight: 600; color: #e3e9f0; }
+  .why { font-size: 9.5px; border-radius: 8px; padding: 1px 7px; background: rgba(74,144,217,.18); color: #9cc4f0; white-space: nowrap; }
+  .why.strong { background: rgba(46,125,91,.25); color: #8ee0aa; }
+  .typebar { font-size: 11px; color: #6b7686; border: 1px solid #2a3340; border-radius: 6px; padding: 4px 10px; margin-top: 6px; }
+  .stage { font-size: 10px; color: #9aa7b6; border: 1px dashed #36404e; border-radius: 8px; padding: 2px 8px; display: inline-block; margin: 2px; }
+  .tradeoff { font-size: 12px; color: #c4ccd6; margin-top: 10px; }
+  .tradeoff .good::before { content: "✓ "; color: #8ee0aa; }
+  .tradeoff .bad::before { content: "✗ "; color: #f0a878; }
+  .zone { font-size: 11px; margin-top: 8px; color: #9aa7b6; }
+  .zone b { color: #ffc98a; }
+</style>
+</head>
+<body>
+  <h1>The humane picker · muslins</h1>
+  <p class="sub">Your diagnosis: type-to-filter assumes word memory, and the graph is the one that's
+  supposed to remember. So the picker stops asking and starts <b>offering</b> — candidates read from
+  the data, each wearing the reason it was offered.</p>
+
+  <div class="rule"><b>Held constant:</b> typing always available as refinement, never required ·
+  why-chips on every suggestion (recognition needs the reason, not just the name) · the worked
+  example below is REAL — resting "Picker Rows Are Dark on Dark" earlier today.</div>
+
+  <div class="opts">
+    <div class="opt picked">
+      <h2>A — The Offering</h2>
+      <div class="mock">
+        rest <i>Picker Rows Are Dark on Dark</i> into…
+        <div class="cand top"><span class="nm">The Slot Pattern Completes</span><span class="why strong">already gathers this miss</span></div>
+        <div class="cand"><span class="nm">The Picker Remembers For Her</span><span class="why">in the cut that gathers it</span></div>
+        <div class="cand"><span class="nm">The Ledger (r98)</span><span class="why">born the same day</span></div>
+        <div class="cand"><span class="nm">Every Screen Reads True</span><span class="why">shares: picker, dark</span></div>
+        <div class="typebar">none of these — type to search all…</div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Zero recall: the common case is recognize-and-Enter (top candidate preselected).</div>
+        <div class="good">The why-chip is the kindness — you judge the offer without remembering anything.</div>
+        <div class="good">Wrong offers are cheap: the type bar is right there, nothing is committed by rendering.</div>
+        <div class="bad">Ranking can embarrass itself on thin lineage (mitigated: the chip admits its reason, so a weak reason reads as weak).</div>
+      </div>
+      <div class="zone">Golden Zone: <b>deep in-band</b> — the first click is usually the last.</div>
+    </div>
+
+    <div class="opt">
+      <h2>B — The Wizard</h2>
+      <div class="mock">
+        rest into… first, where from?
+        <div><span class="stage">its lineage</span><span class="stage">this cut</span><span class="stage">born today</span><span class="stage">everything</span></div>
+        <div class="typebar">…then a short list of that context</div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Full control of the search frame; never a wrong guess.</div>
+        <div class="bad">Two decisions before any candidate appears — the commute tax again; ADD-hostile.</div>
+      </div>
+      <div class="zone">Golden Zone: <b>in-band but slow</b> — every click lands, there are just too many of them.</div>
+    </div>
+
+    <div class="opt">
+      <h2>C — The Inline Guess</h2>
+      <div class="mock">
+        <div class="cand top"><span class="nm">rest into The Slot Pattern Completes?</span><span class="why strong">already gathers this</span></div>
+        <div class="typebar">[ yes ]  [ other… ]</div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Zero UI for the 80% case — one confirm.</div>
+        <div class="bad">A single guess presented as THE answer is the infer-and-mutate posture in a friendly hat; an offer-of-several keeps the choosing visibly hers.</div>
+      </div>
+      <div class="zone">Golden Zone: <b>in-band when right, presumptuous when wrong</b>.</div>
+    </div>
+  </div>
+
+  <p class="sub" style="margin-top:22px"><b>Picked: A</b>, with C's best trait folded in (top candidate
+  preselected — Enter rests into it). B's contexts survive as the RANKING ORDER inside A: lineage
+  first, then cut, then today, then shared words. Building now; iterating against your hands.</p>
+</body>
+</html>
