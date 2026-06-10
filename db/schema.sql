@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS proposition (
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns
-                    WHERE table_name='proposition' AND column_name='is_current') THEN
+                    WHERE table_schema='public' AND table_name='proposition' AND column_name='is_current') THEN
         ALTER TABLE proposition ADD COLUMN is_current BOOLEAN;
     END IF;
 END $$;
@@ -147,9 +147,9 @@ CREATE TABLE IF NOT EXISTS perishing (
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_name='perishing' AND column_name='hamartia')
+                WHERE table_schema='public' AND table_name='perishing' AND column_name='hamartia')
        AND NOT EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_name='perishing' AND column_name='remainder') THEN
+                WHERE table_schema='public' AND table_name='perishing' AND column_name='remainder') THEN
         ALTER TABLE perishing RENAME COLUMN hamartia TO remainder;
     END IF;
 END $$;
@@ -219,7 +219,7 @@ CREATE TABLE IF NOT EXISTS remainder (
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns
-                    WHERE table_name='remainder' AND column_name='backlog') THEN
+                    WHERE table_schema='public' AND table_name='remainder' AND column_name='backlog') THEN
         ALTER TABLE remainder ADD COLUMN backlog TEXT CHECK (backlog IN ('younger','elder'));
         ALTER TABLE remainder ADD COLUMN surface_at TIMESTAMPTZ;
     END IF;
