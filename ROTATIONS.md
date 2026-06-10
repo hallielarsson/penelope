@@ -1530,3 +1530,18 @@ retros are fable's in her absence). Five elder sprints also concluded; nine reco
 wheel's unfinished rides into sprint-consolidate-dev-surface (tomorrow): views consolidation,
 graph revisit, maybe the graph THROUGH the focus modal. Her closing pair, both true: "the whole
 wheel is the hamartia" + "HIT: it did do what the boys requested."
+
+## r106–r108 + day close (6/10 night) — the Tufte evening
+Her ask: what does Tufte want from the graph? All erasures. r106: ~1300 edges to threshold
+ink + hover-lit lineage (litLineage, ribbon+wheel), cards de-chromed, ground muted — her hand:
+"so much fucking better." r107: nav narrows 7→5 (Board + One-table nixed supersede-not-delete),
+Stand Up is home, Rerack answers the hand. r108: the wheel killed-for-now (toggle gone, code
+stays), and the oldest jank — every card wearing an open sign-off form — fell to ONE LINE:
+.signoff-form{display:flex} out-specified [hidden]; the author's intent restored. Day retro
+(panel: newcomer/planner/process): LOAD-BEARING = retro-as-perishing (sprints complete by being
+FELT); one-verb grammar urgent (22 live predicates); the panel's correction — 42,499px was HER
+HANDS saying no, not a problem awaiting hyperbolic engineering. Band closed 0.62, deepest
+in-band all week: 57 hits beside 92 griefs. Tomorrow laid out in sprint-consolidate-dev-surface:
+Tufte reading first, cards shed their boxes, graph-through-focus-modal muslin, picker dedup
+hunt, views consolidation; held for her hand: one-verb re-aim signature, sublime-stars
+direction, board's final fate.
