@@ -4,19 +4,21 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=77" />
+  <link rel="stylesheet" href="/static/penelope.css?v=78" />
 </head>
 <body>
   <div class="topbar">
     <h1>Penelope</h1>
     <span class="tagline">tracking process · sailing toward the goal</span>
     <span class="spacer"></span>
-    <button id="view-standup">🧍 Stand Up</button>
-    <button id="view-board" class="active">Board</button>
+    <!-- NIXED from the nav, Hallie 6/10 (story-the-nav-narrows-to-what-earns):
+         Board and ⊹ One-table. Supersede-not-delete — the views, their render
+         code, and the doors all remain; setView("board"/"spike") still works.
+         Only the buttons left the bar. -->
+    <button id="view-standup" class="active">🧍 Stand Up</button>
     <button id="view-lanes">🕯 Grief inbox</button>
     <button id="view-sprints">Sprints</button>
     <button id="view-field">Gravity field</button>
-    <button id="view-spike" title="the one-table prehension grammar, served live — read-only muslin">⊹ One-table</button>
     <button id="refresh">↻ Rerack</button>
   </div>
 
@@ -106,7 +108,7 @@
         <li><span class="lg-icon arrow">→</span> An <b>arrow</b> points at what a card <b>aims at / builds on</b>.</li>
         <li><span class="lg-fade">faded&nbsp;＆&nbsp;soft-edged</span> = more <b>speculative</b>; <b>sharp</b> = settled/done.</li>
       </ul>
-      <p class="legend-foot">Click any card for detail. New here? Try the <b>Board</b> view first.</p>
+      <p class="legend-foot">Click any card for detail. New here? Try the <b>Stand Up</b> view first.</p>
     </div>
   </div>
   <button id="legend-reopen" title="what am I looking at?">?</button>

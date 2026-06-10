@@ -1150,3 +1150,8 @@ body.field-mode.legend-dismissed #legend-reopen {
 #field .fld-foot .chip { opacity: .7; }
 /* the ground recedes so contrast is spent on data */
 body.field-mode { background: #2e3c50; }
+/* the quiet ground spreads to the other screens (her ask: do that on the other pages) —
+   contrast is spent on cards and text, not on the wall behind them. The grief Ledger
+   is already dark by design. */
+body.standup-mode { background: #2e3c50; }
+body.sprints-mode { background: #2e3c50; }

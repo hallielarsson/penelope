@@ -915,11 +915,13 @@ function setView(mode: string): void {
   document.body.classList.toggle("sprints-mode", mode === "sprints");
   document.body.classList.toggle("spike-mode", mode === "spike");
   document.body.classList.toggle("standup-mode", mode === "standup");
-  document.getElementById("view-board")!.classList.toggle("active", mode === "board");
+  // Board and One-table left the NAV (story-the-nav-narrows-to-what-earns) but not the
+  // code — their buttons are optional now, the modes still render if summoned.
+  document.getElementById("view-board")?.classList.toggle("active", mode === "board");
   document.getElementById("view-lanes")!.classList.toggle("active", mode === "lanes");
   document.getElementById("view-field")!.classList.toggle("active", mode === "field");
   document.getElementById("view-sprints")!.classList.toggle("active", mode === "sprints");
-  document.getElementById("view-spike")!.classList.toggle("active", mode === "spike");
+  document.getElementById("view-spike")?.classList.toggle("active", mode === "spike");
   document.getElementById("view-standup")!.classList.toggle("active", mode === "standup");
   if (mode === "field") void refreshHidden().then(renderField);   // fresh hides on open
   if (mode === "sprints") renderSprintView();
@@ -952,11 +954,14 @@ async function showNewJersey(): Promise<void> {
 
 function boot(): void {
   document.getElementById("view-standup")!.onclick = () => setView("standup");
-  document.getElementById("view-board")!.onclick = () => setView("board");
   document.getElementById("view-lanes")!.onclick = () => setView("lanes");
   document.getElementById("view-field")!.onclick = () => setView("field");
   document.getElementById("view-sprints")!.onclick = () => setView("sprints");
-  document.getElementById("view-spike")!.onclick = () => setView("spike");
+  // nixed from the nav (Hallie 6/10) — wired only if the buttons return:
+  const vb = document.getElementById("view-board");
+  if (vb) vb.onclick = () => setView("board");
+  const vs = document.getElementById("view-spike");
+  if (vs) vs.onclick = () => setView("spike");
 
   if (localStorage.getItem("penelope-legend-dismissed") === "1")
     document.body.classList.add("legend-dismissed");
@@ -968,8 +973,22 @@ function boot(): void {
     document.body.classList.remove("legend-dismissed");
     localStorage.removeItem("penelope-legend-dismissed");
   });
-  document.body.classList.add("board-mode");
-  (document.getElementById("refresh") as HTMLElement).onclick = load;
+  // Stand Up is home now — the daily driver opens first (Board left the nav).
+  document.body.classList.add("standup-mode");
+  // Rerack answers the hand (rem-uat-hallie-6-10-late-rerack): disable + speak
+  // while the reload runs, so the click visibly DID something.
+  const rerackBtn = document.getElementById("refresh") as HTMLButtonElement;
+  rerackBtn.onclick = async () => {
+    rerackBtn.disabled = true;
+    const was = rerackBtn.textContent;
+    rerackBtn.textContent = "⟳ reracking…";
+    try {
+      await load();
+    } finally {
+      rerackBtn.textContent = was;
+      rerackBtn.disabled = false;
+    }
+  };
   (document.getElementById("drawer-close") as HTMLElement).onclick = () => {
     document.getElementById("drawer")!.classList.remove("open");
     DRAWER_STACK.length = 0;
