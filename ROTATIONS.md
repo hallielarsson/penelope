@@ -1483,3 +1483,34 @@ destructive = a taste fork lives there — the pattern maps the forks).
 WAITS ON HALLIE'S HAND/EYE: the new slots by feel; the 2 Rest clicks at the inbox top;
 contrast by eye; salt-record read mechanism; Name/Details rename timing; drag-gesture
 on standup proper.
+
+## r97–r100 — 2026-06-10 afternoon II (the Ledger, at the glass)
+
+Hallie's by-hand UAT aimed everything: the grief screen overhaul became THE blocker, was
+muslined (third muslin — Ledger/Deck/Rows × Thread/Ribbon/Sentence), she picked LEDGER +
+STORY SENTENCE ("the mail client is the good metaphor"), and it landed same-day:
+- r97 the grief reads — GET /grief (grouped: ready/fresh/deep/records + band meter),
+  GET /remainders/{slug}/lineage, POST not-this (re-lines verb, conservative cut held
+  for her review). The records shelf ships EMPTY: her salt-record read, not invented.
+- r98 the Ledger — two panes, glance list, Story Sentence composed live off the edges,
+  ribbon chips, four verbs (accept-only dies), band meter wearing the governor.
+- r99 the lineage arrives — an inverted stale-guard skipped every fresh response.
+  FOUND BY EYE IN CHROME after Hallie insisted ("the curl is not doing it"). Policy now:
+  ship-verification includes the glass.
+- r100 the sublime stays — stars never leave the field; per-card fold chips (her cut,
+  supersedes r88 hide-whole-tree); the Ledger claims its column.
+
+BY-EYE FINDINGS the curl never showed: the inverted guard; the band-meter sliver
+(#board's lane-row CSS); every Board card wearing its sign-off form OPEN (likely a
+large share of CONFUSING); the boot race (nav ignores clicks while ~950 propositions
+load); ling test stories shining in the field (the write-test-society fork grows).
+
+HER LANDINGS, recorded: the Golden Zone named and applied (UI verdicts = user's felt
+hit:miss in [1/e, e]); All Misses No Signal (the band governs reports AND screens);
+Why First (instructions lead with the reason); Rules Are Forms, Testimonies Are Events
+(the Quaker process direction, paper brewing); hamartia as negative-prehension-shaped
+data-about-a-lure (the salt-record candidate ontology, hers to cut).
+
+OPEN: Open Quiet muslin (field default folded vs visible — not yet made); the board-
+earns-its-keep question; per-screen wayfinding (chips aint it); Name/Details timing;
+the boot race; glance-column polish.
