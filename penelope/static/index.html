@@ -105,9 +105,9 @@
     </div>
   </div>
 
-  <!-- TS-strangler traversal modal (web/src/*.ts → static/web/*.js). Grows beside
-       the legacy "See as graph" focus-modal; penelope.js hands off to it when
-       window.PenelopeTraversal is present. Typed, no legacy physics, a11y-walkable. -->
+  <!-- TS traversal modal (web/src/*.ts → static/web/*.js). The "See as graph" handoff:
+       app.ts's renderFocus prefers window.PenelopeTraversal when present, else falls back
+       to the d3 focus-modal. Typed, no legacy physics, a11y-walkable. -->
   <div id="tv-modal">
     <div class="tv-panel">
       <div class="tv-head">
@@ -153,10 +153,16 @@
   </aside>
 
   <script src="/static/d3.v7.min.js"></script>
-  <script src="/static/penelope.js?v=74"></script>
-  <!-- TS strangler entry (compiled ES module). Loads beside the monolith; if its
-       container is absent it no-ops, so the old path is never broken. -->
-  <script type="module" src="/static/web/main.js?v=10"></script>
+  <!-- penelope.js is DEAD (killed with fire, r86). Its 948-line classic-script monofile —
+       which died three times of the bulk-edit swallow bug (the last took the whole Stand Up
+       block) — is GONE. All orchestration now lives in web/src/app.ts: STATE, load, aimCard,
+       the drawer, setView, the bootstrap, and every render bridge (importing the typed slices
+       directly). A missing symbol is now a tsc error, not a silent blank view. There is no
+       hand-editable monofile left to add code into. -->
+  <script type="module" src="/static/web/app.js?v=2"></script>
+  <!-- TS strangler seams (compiled ES modules). main.js mounts the cross-script window.Penelope*
+       seams app.ts reads (traversal modal); if a container is absent it no-ops. -->
+  <script type="module" src="/static/web/main.js?v=11"></script>
   <!-- Grief Inbox strangler slice (web/src/grief-inbox.ts → static/web/grief-inbox.js).
        Self-mounts window.PenelopeGriefInbox; renderLanes() prefers it, falls back to
        its own body if absent — so the old by-state view never breaks. -->
