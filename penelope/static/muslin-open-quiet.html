@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Muslin — Open Quiet (the field's first breath)</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; background: #0f1620; color: #e3e9f0; margin: 0; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #9aa7b6; margin: 0 0 18px; max-width: 780px; }
+  .rule { background: rgba(120,170,255,.08); border: 1px dashed rgba(120,170,255,.4); border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; max-width: 780px; }
+  .rule b { color: #8ee0aa; }
+  .opts { display: flex; gap: 16px; flex-wrap: wrap; }
+  .opt { flex: 1 1 320px; background: #161d28; border: 1px solid #2a3340; border-radius: 12px; padding: 16px; }
+  .opt h2 { font-size: 15px; margin: 0 0 8px; }
+  .lean { box-shadow: 0 0 0 2px rgba(46,125,91,.5); }
+  .lean h2::after { content: "  ← I lean here"; color: #8ee0aa; font-size: 12px; font-weight: 600; }
+  .sky { background: linear-gradient(#13335c, #0c1118); border-radius: 8px; padding: 18px 12px; margin: 10px 0; min-height: 150px; position: relative; }
+  .star { color: #8ee0aa; font-weight: 700; font-size: 12px; display: inline-block; margin: 6px 10px; cursor: pointer; }
+  .star .ct { color: #9aa7b6; font-weight: 400; font-size: 10px; }
+  .dimstar { opacity: .35; }
+  .treebit { font-size: 10px; color: #aeb8c6; background: rgba(255,255,255,.06); border-radius: 5px; padding: 2px 7px; display: inline-block; margin: 2px 4px; }
+  .summon { font-size: 11px; color: #9aa7b6; border: 1px dashed #36404e; border-radius: 14px; padding: 4px 12px; position: absolute; bottom: 10px; right: 12px; }
+  .tradeoff { font-size: 12px; color: #c4ccd6; margin-top: 10px; }
+  .tradeoff .good::before { content: "✓ "; color: #8ee0aa; }
+  .tradeoff .bad::before { content: "✗ "; color: #f0a878; }
+  .zone { font-size: 11px; margin-top: 8px; color: #9aa7b6; }
+  .zone b { color: #ffc98a; }
+  code { background: #0c1118; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h1>Open Quiet — what the field shows before you ask · muslins</h1>
+  <p class="sub">Your MAY-want, both readings honored: "start with sublimes hidden. With a — lure to
+  click on the ones you care about." The fold mechanism shipped in r100; flipping the default is
+  one marked line in <code>loadFoldState()</code>. This muslin is only about <b>the first breath</b>.</p>
+
+  <div class="rule"><b>Held constant:</b> the per-card fold toggle works in all options ·
+  fold state is a read-frame in localStorage, never a graph fact · unfolding is always one
+  click on the thing itself — the lure IS the affordance.</div>
+
+  <div class="opts">
+    <div class="opt lean">
+      <h2>A — Stars lit, trees folded</h2>
+      <div class="sky">
+        <span class="star">✦ Perfect Penelope <span class="ct">▸ 89</span></span>
+        <span class="star">✦ Connecticut <span class="ct">▸ 14</span></span>
+        <span class="star">✦ New Jersey <span class="ct">▸ 1</span></span>
+        <span class="star">✦ The Loom <span class="ct">▸ 3</span></span>
+        <span class="star">✦ SPICES <span class="ct">▸ 0</span></span>
+        <br><span class="treebit">— click a star and its work precipitates below it —</span>
+      </div>
+      <div class="tradeoff">
+        <div class="good">The first breath is the THEOLOGY: green lights and nothing else. Attention opts into each star.</div>
+        <div class="good">Harmonizes with The Sublime Stays — the stars never hid, the work was just not yet summoned.</div>
+        <div class="good">The counts keep the folded work honest — quiet, not erased.</div>
+        <div class="bad">A returning user mid-task pays one click to get back to their tree (mitigable: folds remembered per-user in localStorage, so it's only the FIRST visit that opens fully quiet).</div>
+      </div>
+      <div class="zone">Golden Zone: <b>in-band</b> — every visible thing is clickable and meaningful; the page opens calm instead of loud.</div>
+    </div>
+
+    <div class="opt">
+      <h2>B — Sky dark, one summon</h2>
+      <div class="sky">
+        <span class="dimstar star">·</span>
+        <span class="dimstar star">·</span>
+        <span class="summon">✦ constellations…</span>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Maximum quiet — the literal reading of "start with sublimes hidden."</div>
+        <div class="bad">Fights "sublimes are the most important": the one thing the field exists to keep visible is the thing it opens without.</div>
+        <div class="bad">Two clicks to any work (summon stars, then unfold one) — the commute tax of C-the-chips, reborn.</div>
+      </div>
+      <div class="zone">Golden Zone: <b>in-band but starless</b> — clicks land, the horizon is gone. The quiet costs the theology.</div>
+    </div>
+
+    <div class="opt">
+      <h2>C — As now (all visible)</h2>
+      <div class="sky">
+        <span class="star">✦ ✦ ✦ ✦ ✦ ✦ ✦ ✦ ✦ ✦ ✦</span><br>
+        <span class="treebit">946 occasions</span><span class="treebit">every edge</span><span class="treebit">every sprint</span><span class="treebit">all at once</span><span class="treebit">…</span>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Zero clicks to anything; the whole graph is ambient.</div>
+        <div class="bad">The whole graph is ambient — the tall-ribbon, the noise, the "fine/OK but hard to see" verdict. The current state of affairs, already judged.</div>
+      </div>
+      <div class="zone">Golden Zone: <b>out miss-side</b> — most of what's visible isn't what you came for.</div>
+    </div>
+  </div>
+
+  <p class="sub" style="margin-top:22px">A is "Open Quiet" without giving up a single star —
+  the field opens as a constellation and becomes a workplace exactly as fast as you point.
+  Flip = one line. A / B / C / fork, in your time.</p>
+</body>
+</html>
