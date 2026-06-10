@@ -936,3 +936,107 @@ body.field-mode.legend-dismissed #legend-reopen {
 .who-btn { padding: 7px 14px; border: none; border-radius: 6px; background: #3b7dd8; color: #fff;
   font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .who-btn:hover { background: #2c6bc4; }
+
+/* ── THE LEDGER (Q1-A · Q2-C grief view) ───────────────────────────────────── */
+/* Board palette: dark-on-light Trello theme. Red rests only on not-this confirm. */
+.gl-band-meter {
+  font-size: 13px; padding: 6px 16px; background: var(--lane-bg);
+  border-bottom: 1px solid rgba(9,30,66,.10); color: var(--ink-soft); }
+.gl-band-meter b { color: var(--ink); }
+.gl-panes { display: flex; gap: 0; height: calc(100% - 36px); overflow: hidden; }
+.gl-left {
+  flex: 0 0 280px; border-right: 1px solid rgba(9,30,66,.12);
+  overflow-y: auto; padding: 8px 0; background: var(--lane-bg); }
+.gl-right {
+  flex: 1; overflow-y: auto; padding: 14px 18px;
+  background: var(--card-bg); }
+.gl-group-head {
+  font-size: 11px; font-weight: 700; color: var(--lane-header);
+  letter-spacing: .5px; text-transform: uppercase;
+  padding: 8px 12px 3px; }
+.gl-row {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 5px 12px; cursor: pointer; border-radius: 0; }
+.gl-row:hover { background: rgba(9,30,66,.06); }
+.gl-row.gl-row-sel { background: rgba(0,121,191,.12); border-left: 3px solid var(--board-bg); }
+.gl-name { font-size: 13px; color: var(--ink); font-weight: 500; flex: 1; }
+.gl-meta { font-size: 10px; color: var(--ink-soft); white-space: nowrap; margin-left: auto; }
+.gl-shelf {
+  font-size: 11px; color: var(--ink-soft); font-style: italic;
+  padding: 8px 12px 4px; border-top: 1px dashed rgba(9,30,66,.12);
+  margin-top: 8px; }
+/* RIGHT PANE */
+.gl-empty { color: var(--ink-soft); font-style: italic; padding: 20px 0; }
+.gl-loading { color: var(--ink-soft); font-style: italic; padding: 8px 0; font-size: 12px; }
+.gl-ribbon {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  margin-bottom: 8px; }
+.gl-rb {
+  font-size: 11px; border-radius: 6px; padding: 2px 8px;
+  background: rgba(9,30,66,.08); color: var(--ink-soft); }
+.gl-rb-story { background: rgba(0,121,191,.12); color: var(--board-bg); }
+.gl-rb-hit   { background: rgba(97,189,79,.15); color: #216e4e; }
+.gl-arrow    { color: var(--ink-soft); font-size: 12px; }
+.gl-title    { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+.gl-prose {
+  background: rgba(9,30,66,.04); border-radius: 6px;
+  padding: 10px 12px; margin-bottom: 10px;
+  font-size: 13px; line-height: 1.6; color: var(--ink); }
+.gl-prose .gl-who { color: var(--board-bg); font-weight: 600; }
+.gl-prose .gl-joy { color: #216e4e; font-weight: 600; }
+.gl-full-content {
+  font-size: 12.5px; line-height: 1.55; white-space: pre-wrap;
+  color: var(--ink-soft); padding: 8px 0;
+  max-height: 220px; overflow-y: auto;
+  border-top: 1px solid rgba(9,30,66,.08); margin-bottom: 10px; }
+/* VERBS */
+.gl-verbs {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  padding-top: 8px; border-top: 1px solid rgba(9,30,66,.08); }
+.gl-verb {
+  font-size: 12px; font-weight: 600; border-radius: 6px;
+  padding: 4px 11px; border: 1px solid rgba(9,30,66,.15);
+  background: rgba(9,30,66,.05); color: var(--ink); cursor: pointer; }
+.gl-verb:hover { background: rgba(9,30,66,.10); }
+.gl-verb-rest { background: rgba(97,189,79,.15); border-color: #61bd4f; color: #216e4e; }
+.gl-verb-rest:hover { background: rgba(97,189,79,.28); }
+/* not-this: red rests only here */
+.gl-verb-not { color: var(--ink-soft); }
+.gl-verb-err { font-size: 11px; color: var(--remainder); padding: 2px 4px; }
+/* PICKER (su-pick second home) */
+.gl-pick-wrap {
+  background: var(--card-bg); border: 1px solid rgba(9,30,66,.18);
+  border-radius: 6px; padding: 6px; margin-top: 4px;
+  width: 100%; box-shadow: 0 2px 8px rgba(9,30,66,.12); }
+.gl-pick-input {
+  width: 100%; box-sizing: border-box; padding: 5px 8px;
+  border: 1px solid rgba(9,30,66,.18); border-radius: 4px;
+  font-size: 13px; color: var(--ink); }
+.gl-pick-list { max-height: 180px; overflow-y: auto; margin-top: 4px; }
+.gl-pick-row {
+  padding: 4px 8px; border-radius: 4px; font-size: 12px;
+  color: var(--ink); cursor: pointer; }
+.gl-pick-row:hover, .gl-pick-row.gl-pick-active { background: rgba(0,121,191,.12); }
+.gl-pick-empty { font-size: 12px; color: var(--ink-soft); padding: 4px 8px; font-style: italic; }
+/* not-this form */
+.gl-not-form {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  margin-top: 6px; padding: 8px; border-radius: 6px;
+  background: rgba(222,53,11,.05); border: 1px solid rgba(222,53,11,.2); }
+.gl-not-why {
+  flex: 1; min-width: 180px; padding: 5px 8px;
+  border: 1px solid rgba(9,30,66,.18); border-radius: 4px;
+  font-size: 13px; color: var(--ink); }
+/* re-aim form */
+.gl-reaim-form {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  margin-top: 6px; padding: 8px; border-radius: 6px;
+  background: rgba(9,30,66,.04); border: 1px solid rgba(9,30,66,.12); }
+.gl-reaim-kind { padding: 4px 6px; border-radius: 4px; border: 1px solid rgba(9,30,66,.18); font-size: 12px; }
+.gl-reaim-name {
+  flex: 1; min-width: 160px; padding: 5px 8px;
+  border: 1px solid rgba(9,30,66,.18); border-radius: 4px; font-size: 13px; color: var(--ink); }
+.gl-reaim-confirm {
+  font-size: 12px; font-weight: 600; border-radius: 6px;
+  padding: 4px 11px; border: 1px solid rgba(0,121,191,.4);
+  background: rgba(0,121,191,.1); color: var(--board-bg); cursor: pointer; }

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Penelope — tracking process, sailing toward the goal</title>
-  <link rel="stylesheet" href="/static/penelope.css?v=70" />
+  <link rel="stylesheet" href="/static/penelope.css?v=71" />
 </head>
 <body>
   <div class="topbar">
@@ -177,14 +177,17 @@
        the drawer, setView, the bootstrap, and every render bridge (importing the typed slices
        directly). A missing symbol is now a tsc error, not a silent blank view. There is no
        hand-editable monofile left to add code into. -->
-  <script type="module" src="/static/web/app.js?v=6"></script>
+  <script type="module" src="/static/web/app.js?v=7"></script>
   <!-- TS strangler seams (compiled ES modules). main.js mounts the cross-script window.Penelope*
        seams app.ts reads (traversal modal); if a container is absent it no-ops. -->
   <script type="module" src="/static/web/main.js?v=11"></script>
   <!-- Grief Inbox strangler slice (web/src/grief-inbox.ts → static/web/grief-inbox.js).
        Self-mounts window.PenelopeGriefInbox; renderLanes() prefers it, falls back to
        its own body if absent — so the old by-state view never breaks. -->
-  <script type="module" src="/static/web/grief-inbox.js?v=2"></script>
+  <!-- The Ledger (Q1-A · Q2-C — Hallie picked them): grief reads in depth.
+       Mounts window.PenelopeGriefInbox.{render,renderLedger}; renderLanes() calls
+       renderLedger via GET /grief, degrades to legacy render if /grief 404s. -->
+  <script type="module" src="/static/web/grief-inbox.js?v=3"></script>
   <!-- Card strangler slice (web/src/card.ts → static/web/card.js). Self-mounts
        window.PenelopeCard; cardEl()/remainderCard() prefer it, fall back to their own
        bodies if absent. Carries the short/long description model. -->

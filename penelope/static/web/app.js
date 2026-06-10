@@ -437,7 +437,9 @@ function renderAimBoard() {
     }
     sliceRenderAimBoard(board, filteredCols, { api, load, aimCard });
 }
-// the grief inbox (web/src/grief-inbox.ts) mounts on window.PenelopeGriefInbox.
+// the grief inbox (web/src/grief-inbox.ts) — THE LEDGER.
+// Tries GET /grief first (the new Ledger endpoint). If that 404s, degrades to
+// the legacy renderGriefInbox path so the UI never lies about a missing backend.
 function renderLanes() {
     const board = document.getElementById("board");
     if (!board)
@@ -447,33 +449,55 @@ function renderLanes() {
         console.warn("renderLanes: PenelopeGriefInbox seam not loaded");
         return;
     }
-    const onRest = async (slug) => {
-        try {
-            const focus = await api(`/focus/${slug}`).catch(() => null);
-            let target = null;
-            const edges = (focus && focus.edges) || [];
-            const pre = edges.find((e) => e.target === slug && e.predicate === "prehends" && /^story-|^bugfix-/.test(e.source));
-            target = pre ? pre.source : null;
-            if (!target) {
-                const p = await api(`/remainders/${slug}/promote`, {
-                    method: "POST", headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ kind: "bugfix" }),
-                }).catch(() => null);
-                target = p && p.promoted_to;
+    // Ledger path: GET /grief → renderLedger
+    api("/grief")
+        .then((data) => {
+        // normalise: ensure the shape exists even if the backend returns partial data
+        const band = data.band || { hits_today: 0, griefs_today: 0, ratio: 0 };
+        const groups = data.groups || { ready: [], fresh: [], deep: [], records: [] };
+        const ledgerData = { band, groups };
+        const ledgerDeps = {
+            api,
+            requireSigner,
+            restOptions: () => {
+                const cols = (STATE.board && STATE.board.columns) || {};
+                const all = [...(cols.in_progress || []), ...(cols.up_next || []), ...(cols.backlog || [])];
+                return all.slice(0, 60).map((c) => ({ value: c.slug, label: c.content || c.slug }));
+            },
+            onMutate: load,
+        };
+        gi.renderLedger(board, ledgerData, ledgerDeps);
+    })
+        .catch(() => {
+        // /grief not yet live — degrade to legacy grief inbox
+        const onRest = async (slug) => {
+            try {
+                const focus = await api(`/focus/${slug}`).catch(() => null);
+                let target = null;
+                const edges = (focus && focus.edges) || [];
+                const pre = edges.find((e) => e.target === slug && e.predicate === "prehends" && /^story-|^bugfix-/.test(e.source));
+                target = pre ? pre.source : null;
+                if (!target) {
+                    const p = await api(`/remainders/${slug}/promote`, {
+                        method: "POST", headers: { "content-type": "application/json" },
+                        body: JSON.stringify({ kind: "bugfix" }),
+                    }).catch(() => null);
+                    target = p && p.promoted_to;
+                }
+                if (target) {
+                    await api(`/remainders/${slug}/resolve`, {
+                        method: "POST", headers: { "content-type": "application/json" },
+                        body: JSON.stringify({ into_slug: target }),
+                    });
+                }
             }
-            if (target) {
-                await api(`/remainders/${slug}/resolve`, {
-                    method: "POST", headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ into_slug: target }),
-                });
+            catch (e) {
+                console.error("onRest failed for", slug, e);
             }
-        }
-        catch (e) {
-            console.error("onRest failed for", slug, e);
-        }
-        load();
-    };
-    gi.render(board, STATE, composer, remainderCard, onRest);
+            load();
+        };
+        gi.render(board, STATE, composer, remainderCard, onRest);
+    });
 }
 function renderTopologyHeader(root, topo) {
     sliceRenderTopologyHeader(root, topo, { api, load });
