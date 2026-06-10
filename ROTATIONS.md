@@ -1416,3 +1416,41 @@ MULTI-AGENT NOTE: the strangle ran 5 rounds; rounds 4-5 used parallel sub-agents
 one .ts slice + equiv harness; parent integrates main.ts serially). It works well; the recipe
 is in the perished frame methods. Heredoc commits (git commit -F - <<EOF) silently failed twice
 — use git commit -F <file> instead.
+
+---
+
+## r89–r93 — 2026-06-10, fable's first day (the loom, the flock, the cutover closes)
+
+The model under the hands changed (Fable 5); the practice held. Hallie named the tool's
+relation to agents: a LOOM, not a harness (sublime-perfect-agent-tasking-loom) — the weaver
+sits at it, unweaving is the method. Display word for a miss becomes REMAINDER (story logged
+as future, then literally banished to NJ once banish worked — the tool ate its own roadmap).
+
+LANDED (each merged to main, tagged):
+- r89 the board stops leaking the test society (plan_only default was False from birth)
+- r90 Born Named — every write door takes short_name; reads return it; views recarry it
+- r91 Banish Goes Native — banished = lured-by-NJ edge (Hallie cut the predicate); recall
+  dissolves; timer deliberately unbuilt (the Return wants to be an encoded future event)
+- r92 aim/reflow/create/plan/unassign ported to grammar verbs; ONE marked raw write left
+  (set_current → public, waits on Hallie's is-current measure)
+- r93 Ask Who Signs — identity modal + localStorage; by:"hallie" hardcode dead; sign-off
+  cannot be unsigned; FIELD_OBSERVER unhardcoded too
+
+METHOD NOTES (the day's real findings):
+- Zerg economy (agent-frames) ran the whole day: greenlight-is-currency, drones earn, lings
+  spend, fired lings deposit nothing. The rate-limit read as metabolism, not friction.
+- PARALLEL WEIGHT TEST (Hallie's directive): up to 4 agents writing the live doors
+  concurrently — zero door errors, zero collisions. Lings record their own misses/hits.
+- Agent-tool worktrees cut from MAIN, not the current branch — brief lings with the base
+  stated and have them verify git log before building. One ling burned a full build on this.
+- Naming chore: haiku-literal produced truncations-wearing-names (113); detectable by
+  content LIKE short_name || '%'; sonnet redo pass cleared all. The glance must be authored.
+- RETRO BY PANEL filed in-graph (rem-retro-sprint-what-the-morning-found): converged on
+  finish-the-cutover / signature-is-data-integrity / legibility-gates-metabolism.
+- Hallie's practice rule: ALWAYS reflow future sprints OUT of the retro (boundary-cheap).
+
+OPEN FOR HALLIE (held, not guessed): drag gesture by hand; is-current measure; Name/Details
+vocab rename (after this cut); require-or-default short_name at doors; precipitate-door
+surfaces existing cuts; frames-as-observable-edges; polysynthetic prehension (one verb,
+qualifiers — feeds three-family-edge-grammar); 65 CT edge-flip; Open Quiet default;
+The Sublime Stays build (sprint-stars-and-spread, dep on write-cutover DRAWN).
