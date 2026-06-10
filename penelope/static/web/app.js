@@ -28,6 +28,7 @@ import { renderSpikeView as sliceRenderSpikeView } from "./spikeview.js";
 import { renderSprintView as sliceRenderSprintView } from "./sprintview.js";
 import { renderFocus as sliceRenderFocus } from "./focusview.js";
 import { renderField as sliceRenderField } from "./fieldview.js";
+import { renderWheel, ensureModeToggle, loadFieldMode } from "./wheelview.js";
 import { renderCard, renderRemainderCard } from "./card.js";
 // ── api: the one fetch helper. A non-ok response throws (the caller catches and
 //    renders an honest empty state, never a lie). ──────────────────────────────
@@ -706,12 +707,13 @@ async function toggleSublime(sublime) {
     await refreshHidden();
     renderField();
 }
-// the d3 force field (web/src/fieldview.ts). The slice wants the svg + impure deps.
+// the graph field (web/src/fieldview.ts / wheelview.ts). One deps seam, two projections:
+// the ⊙/☰ toggle persists "penelope.fieldmode" and this dispatcher picks the view.
 function renderField() {
     const svg = document.getElementById("field");
     if (!svg)
         return;
-    sliceRenderField(svg, {
+    const deps = {
         state: STATE,
         filter: FIELD_FILTER,
         fieldFilter: window.PenelopeFieldFilter || null,
@@ -721,7 +723,12 @@ function renderField() {
         EDGE,
         openDrawer,
         rerender: () => renderField(),
-    });
+    };
+    ensureModeToggle(document, loadFieldMode(), () => renderField());
+    if (loadFieldMode() === "wheel")
+        renderWheel(svg, deps);
+    else
+        sliceRenderField(svg, deps);
 }
 let FOCUS_SLUG = null;
 async function renderFocus(slug) {

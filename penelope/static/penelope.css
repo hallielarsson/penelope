@@ -1082,3 +1082,52 @@ body.field-mode.legend-dismissed #legend-reopen {
 .pk-make-go { font-size: 12px; font-weight: 600; border-radius: 7px; padding: 5px 12px; background: rgba(46,125,91,.15); border: 1px solid #2e7d5b; color: #1f5c41; cursor: pointer; }
 .pk-make-back { font-size: 12px; border-radius: 7px; padding: 5px 12px; background: transparent; border: 1px solid rgba(9,30,66,.2); cursor: pointer; }
 .pk-make-err { font-size: 11px; color: #b04632; }
+
+/* ── THE WHEEL (radial field mode, ling/wheel): the sin at the rim, the elden ring
+   at the center. Radius = recession-toward-the-lure made geometric. ───────────── */
+
+/* the ⊙/☰ view-mode toggle stacks above the structure toggle (bottom-right pile) */
+.field-viewmode { bottom: 96px; }
+.field-viewmode.mode-wheel { background: #33270f; border-color: #a87f3f; color: #e8c98a; }
+
+/* the event horizon as a LEGALLY DISTINCT fig newton: tan biscuit, soft corners,
+   the darker fig seam showing at the lower edge. No brand text, no trade dress —
+   just biscuit-with-fig. Dark ink keeps the label readable on the tan. */
+.whl-fig { position: relative; width: 100%; height: 100%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #e3bc81 0%, #d2a86a 55%, #c2954f 100%);
+  border: 1px solid #a87f3f; border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35); }
+.whl-fig-seam { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%);
+  width: 78%; height: 20px; border-radius: 50%;
+  background: radial-gradient(ellipse at center, #7a3b50 0%, #5c2a3c 75%); }
+.whl-fig-label { position: relative; font-size: 11.5px; font-weight: 700; color: #3a2414;
+  text-align: center; padding: 0 10px; }
+
+/* the elden ring: a sublime is a small green star over a tiny name */
+.whl-sublime { width: 100%; height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; }
+.whl-sublime .whl-star { font-size: 17px; line-height: 1; color: #5fffa8;
+  text-shadow: 0 0 8px rgba(95,255,168,.9); }
+.whl-sublime .whl-sub-name { font-size: 9px; line-height: 1.15; color: #b8ffd6;
+  max-width: 64px; overflow: hidden; }
+
+/* r2: a sprint chip */
+.whl-sprint { width: 100%; height: 100%; display: flex; align-items: center;
+  justify-content: center; font-size: 10.5px; color: #c8d2df; background: #1b2330;
+  border: 1px solid #36404e; border-radius: 12px; padding: 0 8px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.whl-sprint.whl-current { border-color: #4a90d9; box-shadow: 0 0 10px rgba(74,144,217,.5); }
+.whl-sprint[data-phase="salt"] { opacity: .55; }
+
+/* r3/r4: dots — kind-colored grounded work inward; the open miss burns at the rim */
+.whl-dot { width: 100%; height: 100%; border-radius: 50%; background: #8893a4;
+  box-shadow: 0 0 4px rgba(0,0,0,.5); }
+.whl-dot.whl-k-user-story { background: #4a90d9; }
+.whl-dot.whl-k-hit { background: #5fffa8; }
+.whl-dot.whl-k-bugfix { background: #e8a33d; }
+.whl-dot.whl-k-version { background: #b9a8ff; }
+.whl-dot.whl-k-artifact { background: #c8d2df; }
+.whl-dot.whl-k-user-frame { background: #d97ab8; }
+.whl-dot.whl-k-remainder { background: #7a4540; } /* metabolized miss — moved inward, cooled */
+.whl-dot.whl-miss { background: #d9544a; box-shadow: 0 0 6px rgba(217,84,74,.55); }
