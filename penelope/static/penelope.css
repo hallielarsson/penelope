@@ -864,11 +864,11 @@ body.field-mode.legend-dismissed #legend-reopen {
   background: #1e2635; border: 1px solid #36404e; border-radius: 7px;
   max-height: 200px; overflow-y: auto; margin-top: 2px;
   box-shadow: 0 4px 16px rgba(0,0,0,.45); }
-.su-pick-row { padding: 6px 10px; font-size: 12px; color: var(--ink); cursor: pointer;
+.su-pick-row { padding: 6px 10px; font-size: 12px; color: #e3e9f0; cursor: pointer;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   border-bottom: 1px solid rgba(255,255,255,.04); }
 .su-pick-row:last-child { border-bottom: none; }
-.su-pick-row:hover, .su-pick-row.su-pick-active { background: rgba(74,144,217,.18); color: var(--ink); }
+.su-pick-row:hover, .su-pick-row.su-pick-active { background: rgba(74,144,217,.28); color: #fff; }
 .su-pick-empty { padding: 8px 10px; font-size: 11px; color: var(--ink-soft); font-style: italic; }
 /* hover feedback: column lights up on dragover */
 .su-col { transition: background .15s; }
