@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Muslin — the grief screen overhaul</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; background: #0f1620; color: #e3e9f0; margin: 0; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2.sect { font-size: 15px; color: #8ee0aa; margin: 34px 0 10px; border-top: 1px solid #2a3340; padding-top: 22px; }
+  .sub { color: #9aa7b6; margin: 0 0 18px; max-width: 780px; }
+  .rule { background: rgba(120,170,255,.08); border: 1px dashed rgba(120,170,255,.4); border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; max-width: 780px; }
+  .rule b { color: #8ee0aa; }
+  .opts { display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch; }
+  .opt { flex: 1 1 340px; background: #161d28; border: 1px solid #2a3340; border-radius: 12px; padding: 16px; }
+  .opt h3 { font-size: 15px; margin: 0 0 8px; }
+  .lean { box-shadow: 0 0 0 2px rgba(46,125,91,.5); }
+  .lean h3::after { content: "  ← I lean here"; color: #8ee0aa; font-size: 12px; font-weight: 600; }
+  .mock { background: #0c1118; border-radius: 8px; padding: 10px; margin: 10px 0; font-size: 11px; }
+  .band { display: flex; gap: 8px; align-items: center; background: rgba(46,125,91,.10); border-radius: 6px; padding: 4px 8px; margin-bottom: 8px; color: #9aa7b6; }
+  .band b { color: #8ee0aa; }
+  .gl { display: flex; gap: 8px; padding: 4px 6px; border-radius: 5px; align-items: baseline; }
+  .gl:hover { background: rgba(74,144,217,.10); }
+  .gl .nm { color: #e3e9f0; font-weight: 600; }
+  .gl .meta { color: #6b7686; font-size: 10px; margin-left: auto; white-space: nowrap; }
+  .gl.sel { background: rgba(74,144,217,.18); }
+  .deep { border-left: 2px solid #36404e; margin: 6px 0 6px 10px; padding-left: 10px; color: #c4ccd6; }
+  .verbs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .vb { font-size: 10px; font-weight: 700; border-radius: 6px; padding: 3px 9px; background: rgba(107,118,134,.2); color: #cdd6e0; }
+  .vb.rest { background: rgba(46,125,91,.25); color: #8ee0aa; }
+  .vb.not { background: rgba(181,71,8,.18); color: #f0a878; }
+  .panes { display: flex; gap: 10px; }
+  .pane-l { flex: 0 0 46%; }
+  .pane-r { flex: 1; background: #121926; border-radius: 6px; padding: 8px; }
+  .deck { text-align: center; padding: 14px 8px; }
+  .deckcard { background: #121926; border: 1px solid #36404e; border-radius: 10px; padding: 14px; margin: 0 auto 8px; max-width: 280px; text-align: left; }
+  .deckmeta { color: #6b7686; font-size: 10px; }
+  .shelf { color: #6b7686; font-style: italic; padding: 6px; border-top: 1px dashed #2a3340; margin-top: 8px; }
+  .thread { margin-top: 8px; }
+  .thread .t { padding: 3px 0 3px 14px; border-left: 2px solid #2e7d5b; margin-left: 6px; }
+  .thread .t.miss { border-color: #8a5a3a; }
+  .ribbon { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .rb { font-size: 10px; border-radius: 6px; padding: 3px 8px; background: rgba(107,118,134,.2); }
+  .rb.hit { background: rgba(46,125,91,.25); color: #8ee0aa; }
+  .rb.story { background: rgba(74,144,217,.2); color: #9cc4f0; }
+  .arrow { color: #6b7686; }
+  .prose { background: #121926; border-radius: 6px; padding: 10px; margin-top: 8px; color: #c4ccd6; font-size: 11.5px; line-height: 1.6; }
+  .prose .who { color: #9cc4f0; } .prose .joy { color: #8ee0aa; }
+  .tradeoff { font-size: 12px; color: #c4ccd6; margin-top: 10px; }
+  .tradeoff .good::before { content: "✓ "; color: #8ee0aa; }
+  .tradeoff .bad::before { content: "✗ "; color: #f0a878; }
+  .zone { font-size: 11px; margin-top: 8px; color: #9aa7b6; }
+  .zone b { color: #ffc98a; }
+  code { background: #0c1118; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h1>The grief screen overhaul · muslins</h1>
+  <p class="sub">Your spec, felt out: glance-first, columns that mean something, red resting on its own
+  page, the lineage of every fix readable, and a queue with real verbs. Everything below uses
+  <b>today's actual grief</b> as the cloth.</p>
+
+  <div class="rule"><b>Held constant in all options</b> (the spec, not taste): glance names lead, full
+  text only on demand · red is quiet here (age and heat carried by position + type) · <b>the band
+  meter</b> sits at the top — your hits beside your griefs, so the page itself keeps you in the
+  Golden Zone · the ~39 salt-records sit on a folded shelf ("just true — not aching"), their read
+  mechanism awaiting your negative-prehension cut · verbs everywhere are the same four:
+  <span class="vb rest">rest into…</span> <span class="vb not">not-this (why?)</span>
+  <span class="vb">🌙 defer</span> <span class="vb">⤴ re-aim</span> — <i>not-this</i> is
+  reject-with-hamartia: one felt line, recorded, re-lined forward, never deleted.</div>
+
+  <h2 class="sect">Question 1 — the shape of the queue</h2>
+  <div class="opts">
+
+    <div class="opt lean">
+      <h3>Q1-A · The Ledger (two panes)</h3>
+      <div class="mock">
+        <div class="band">today: <b>11 hits</b> · 9 griefs · band <b>1.2</b> ✓</div>
+        <div class="panes">
+          <div class="pane-l">
+            <div class="gl sel"><span class="nm">Confirmed, ready (2)</span></div>
+            <div class="gl"><span class="nm">Card Click Opens Drawer</span><span class="meta">6/3 · hit vouches</span></div>
+            <div class="gl"><span class="nm">Sign-off Contrast</span><span class="meta">6/9 · hit vouches</span></div>
+            <div class="gl"><span class="nm">Fresh (4)</span></div>
+            <div class="gl"><span class="nm">The Sprint Strip Is a Wasteland</span><span class="meta">today · hallie</span></div>
+            <div class="shelf">▸ records — just true (39)</div>
+          </div>
+          <div class="pane-r">
+            <b>Card Click Opens Drawer</b>
+            <div class="deckmeta">felt by hallie · 6/3 · confirmed by a hit 6/3</div>
+            <div class="deep">full text unfolds here, scrollable, never truncating the card list…</div>
+            <div class="verbs"><span class="vb rest">rest into…</span><span class="vb not">not-this</span><span class="vb">🌙</span><span class="vb">⤴</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Overview and depth at once — you always see where you are in the pile while reading one.</div>
+        <div class="good">Mail-client muscle memory; zero novel mechanics to learn.</div>
+        <div class="good">Groups give the columns the missing importance hierarchy: confirmed-ready, fresh, deep, shelf.</div>
+        <div class="bad">Two panes cost width; on a narrow window the right pane wants to become an overlay.</div>
+      </div>
+      <div class="zone">Golden Zone: <b>in-band</b> — nearly every click lands (a name, a group, a verb); depth is always exactly one click.</div>
+    </div>
+
+    <div class="opt">
+      <h3>Q1-B · The Deck (one at a time)</h3>
+      <div class="mock">
+        <div class="band">today: <b>11 hits</b> · 9 griefs · band <b>1.2</b> ✓ · card 3 of 9</div>
+        <div class="deck">
+          <div class="deckcard">
+            <b>The Sprint Strip Is a Wasteland</b>
+            <div class="deckmeta">felt by hallie · today</div>
+            <div class="deep">full text, lineage, all of it — one grief gets your whole screen…</div>
+            <div class="verbs"><span class="vb rest">rest</span><span class="vb not">not-this</span><span class="vb">🌙</span><span class="vb">⤴</span><span class="vb">skip ⏭</span></div>
+          </div>
+          <div class="deckmeta">⌨ r / n / d / a / space</div>
+        </div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">True queue mechanics — the pile genuinely shrinks as you work; flow-state triage with keyboard.</div>
+        <div class="good">One grief at full depth: nothing competes, the long reads finally readable.</div>
+        <div class="bad">No ambient overview — the pile is a number, not a landscape; spatial memory gets nothing.</div>
+        <div class="bad">Forced sequence can feel like the tool aiming you instead of you aiming it.</div>
+      </div>
+      <div class="zone">Golden Zone: <b>in-band while triaging</b>, blind while orienting. Best as a <i>mode</i>, maybe, not a home.</div>
+    </div>
+
+    <div class="opt">
+      <h3>Q1-C · The Reading Rows (one column, unfold)</h3>
+      <div class="mock">
+        <div class="band">today: <b>11 hits</b> · 9 griefs · band <b>1.2</b> ✓</div>
+        <div class="gl"><span class="nm">Card Click Opens Drawer</span><span class="meta">6/3 · ready</span></div>
+        <div class="gl sel"><span class="nm">Sign-off Contrast</span><span class="meta">6/9 · ready</span></div>
+        <div class="deep">unfolds in place: full text + lineage + verbs, push the rest down…
+          <div class="verbs"><span class="vb rest">rest into…</span><span class="vb not">not-this</span><span class="vb">🌙</span><span class="vb">⤴</span></div>
+        </div>
+        <div class="gl"><span class="nm">The Sprint Strip Is a Wasteland</span><span class="meta">today</span></div>
+        <div class="shelf">▸ records — just true (39)</div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Simplest possible structure; works at any width; one spatial axis.</div>
+        <div class="good">Unfold-in-place keeps context — neighbors stay visible above and below.</div>
+        <div class="bad">Unfolding long grief shoves the list around — scroll position becomes a liar (the current screen's exact sin).</div>
+      </div>
+      <div class="zone">Golden Zone: <b>edge of band</b> — clicks land but the page moves under you; the churn is a slow miss-leak.</div>
+    </div>
+  </div>
+
+  <h2 class="sect">Question 2 — the lineage look (how it was fixed, and why)</h2>
+  <div class="opts">
+
+    <div class="opt">
+      <h3>Q2-A · The Thread</h3>
+      <div class="mock">
+        <b>Forged Signature on the Salt Boundary</b>
+        <div class="thread">
+          <div class="t miss">felt by drone-appshell, 6/10 — every sign-off forged <code>by:"hallie"</code></div>
+          <div class="t">divided into <b>Ask Who Signs (r93)</b> — modal, localStorage, signer required</div>
+          <div class="t">vouched by <span style="color:#8ee0aa">✓ The Cutover Closes, the Doors Hold Weight</span> — "zero door errors, the lock stops being fictive"</div>
+        </div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Reads top-to-bottom as the story: ache → answer → vouching joy. The felt-quality notes get quoted, which is where the WHY lives.</div>
+        <div class="bad">Vertical: a miss with three fixes gets tall.</div>
+      </div>
+      <div class="zone">Golden Zone: <b>in-band</b> — it's prose-shaped; your eye already knows how.</div>
+    </div>
+
+    <div class="opt">
+      <h3>Q2-B · The Ribbon</h3>
+      <div class="mock">
+        <b>Forged Signature on the Salt Boundary</b>
+        <div class="ribbon">
+          <span class="rb">miss · 6/10</span><span class="arrow">→</span>
+          <span class="rb story">Ask Who Signs (r93)</span><span class="arrow">→</span>
+          <span class="rb hit">✓ Doors Hold Weight</span>
+        </div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">Compact — fits on the card face itself; the shape of the metabolism at a glance.</div>
+        <div class="bad">The WHY doesn't fit in chips; you click through for it, and the felt-quality is the point.</div>
+      </div>
+      <div class="zone">Golden Zone: <b>in-band as a summary</b>, out as the whole answer. Wants to be the collapsed state of A.</div>
+    </div>
+
+    <div class="opt lean">
+      <h3>Q2-C · The Story Sentence (graph writes prose)</h3>
+      <div class="mock">
+        <b>Forged Signature on the Salt Boundary</b>
+        <div class="prose">Felt by <span class="who">drone-appshell</span> on 6/10 — the UI signed
+        everything as hallie, no matter whose hand. <span class="who">Ask Who Signs</span> divided
+        into it the same day (r93): a modal asks, localStorage remembers, an unsigned sign-off became
+        structurally impossible. <span class="joy">A hit vouches</span>: "the lock stops being
+        fictive." <i>Every word above is read live off the edges — nothing stored, nothing summarized
+        in advance.</i></div>
+      </div>
+      <div class="tradeoff">
+        <div class="good">The how AND the why in one readable breath — built from slugs, notes, and felt-qualities the graph already holds.</div>
+        <div class="good">Exactly right for grief recorded in your absence: it reads like being told what happened.</div>
+        <div class="bad">Template prose can go stilted on thin data (a miss with no note reads as a form letter).</div>
+      </div>
+      <div class="zone">Golden Zone: <b>deepest in-band for the catch-up read</b> — zero clicks to understanding. Pair: C as the open state, B as the closed chip.</div>
+    </div>
+  </div>
+
+  <p class="sub" style="margin-top:24px">My lean as a pair: <b>Q1-A Ledger + Q2-C Story Sentence</b>
+  (with B's ribbon as the collapsed chip on card faces) — overview that never lies about where you
+  are, and a catch-up read that costs zero clicks. The Deck might still want to exist as a
+  <i>triage mode</i> button inside the Ledger. Letters, forks, or feelings welcome.</p>
+</body>
+</html>
