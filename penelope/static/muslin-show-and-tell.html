@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Muslin — Penelope, shown to the assembled devs</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; background: #0f1620; color: #e3e9f0; margin: 0; padding: 28px; }
+  h1 { font-size: 21px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 26px 0 6px; color: #f2f5f9; }
+  .sub { color: #9aa7b6; margin: 0 0 14px; max-width: 820px; }
+  .rule { background: rgba(120,170,255,.08); border: 1px dashed rgba(120,170,255,.4); border-radius: 10px; padding: 12px 16px; margin: 14px 0; max-width: 820px; }
+  .rule b { color: #8ee0aa; }
+  .bridge { font-size: 15px; color: #f2f5f9; }
+
+  /* the loop storyboard */
+  .loop { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; }
+  .panel { flex: 1 1 230px; max-width: 300px; background: #161d28; border: 1px solid #2a3340; border-radius: 12px; padding: 14px; position: relative; }
+  .panel .t { font-size: 11px; color: #ffc98a; font-weight: 700; letter-spacing: .04em; }
+  .panel h3 { font-size: 14px; margin: 4px 0 8px; }
+  .panel .arrow { position: absolute; right: -14px; top: 46%; color: #8ee0aa; font-size: 18px; z-index: 2; }
+  .mock { background: #0c1118; border-radius: 8px; padding: 10px; font-size: 11px; }
+  .grief-row { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; background: rgba(240,168,120,.10); outline: 1px solid rgba(240,168,120,.35); margin: 3px 0; }
+  .grief-row .nm { font-weight: 600; }
+  .cand { display: flex; gap: 7px; align-items: center; padding: 5px 8px; border-radius: 6px; margin: 3px 0; }
+  .cand.top { background: rgba(46,125,91,.18); outline: 1px solid #2e7d5b; }
+  .cand .nm { font-weight: 600; }
+  .why { font-size: 9px; border-radius: 8px; padding: 1px 6px; background: rgba(74,144,217,.18); color: #9cc4f0; white-space: nowrap; }
+  .why.strong { background: rgba(46,125,91,.25); color: #8ee0aa; }
+  .why.make { background: rgba(255,201,138,.18); color: #ffc98a; }
+  .formline { border: 1px solid #2a3340; border-radius: 5px; padding: 3px 8px; margin: 4px 0; color: #c4ccd6; }
+  .formline b { color: #e3e9f0; }
+  .stamp { font-size: 10px; color: #9aa7b6; margin-top: 8px; }
+  .stamp b { color: #8ee0aa; }
+
+  /* band meter */
+  .meter { background: #0c1118; border-radius: 8px; padding: 12px; max-width: 480px; }
+  .track { position: relative; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #b86a4a 0%, #b86a4a 18%, #2e7d5b 18%, #2e7d5b 78%, #b86a4a 78%); opacity: .9; }
+  .needle { position: absolute; top: -5px; left: 28%; width: 3px; height: 24px; background: #f2f5f9; border-radius: 2px; box-shadow: 0 0 6px rgba(255,255,255,.6); }
+  .ticks { display: flex; justify-content: space-between; font-size: 10px; color: #9aa7b6; margin-top: 6px; }
+  .meter .read { font-size: 12px; margin-top: 8px; color: #c4ccd6; }
+  .meter .read b { color: #8ee0aa; }
+
+  /* data model */
+  .model { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .tbl { background: #0c1118; border: 1px solid #2a3340; border-radius: 10px; padding: 12px 14px; font-size: 12px; min-width: 200px; }
+  .tbl h4 { margin: 0 0 6px; font-size: 13px; color: #ffc98a; }
+  .tbl .row { color: #c4ccd6; padding: 1px 0; }
+  .tbl .ct { color: #8ee0aa; font-weight: 700; }
+  .doors { font-size: 12px; }
+  .door { display: inline-block; background: rgba(46,125,91,.15); border: 1px solid #2e7d5b; border-radius: 7px; padding: 3px 10px; margin: 3px; color: #8ee0aa; font-weight: 600; }
+  .nodoor { display: inline-block; background: rgba(184,106,74,.12); border: 1px dashed rgba(184,106,74,.5); border-radius: 7px; padding: 3px 10px; margin: 3px; color: #f0a878; }
+  .reads { color: #9aa7b6; font-size: 11.5px; margin-top: 8px; max-width: 560px; }
+
+  /* glossary chips */
+  .gloss { display: flex; gap: 8px; flex-wrap: wrap; max-width: 820px; }
+  .g { background: #161d28; border: 1px solid #2a3340; border-radius: 8px; padding: 6px 10px; font-size: 12px; }
+  .g b { color: #ffc98a; }
+
+  /* feedback cards */
+  .asks { display: flex; gap: 14px; flex-wrap: wrap; }
+  .ask { flex: 1 1 330px; max-width: 400px; background: #161d28; border: 1px solid #2a3340; border-radius: 12px; padding: 14px; }
+  .ask h3 { font-size: 13.5px; margin: 0 0 6px; }
+  .ask .q { font-size: 12.5px; color: #c4ccd6; }
+  .ask .claim { font-size: 11px; color: #9aa7b6; border-left: 3px solid #2e7d5b; padding-left: 8px; margin: 8px 0; }
+  .scribble { border: 1px dashed #36404e; border-radius: 8px; min-height: 54px; margin-top: 10px; padding: 6px 8px; font-size: 10.5px; color: #6b7686; }
+  .tag { font-size: 9.5px; border-radius: 8px; padding: 1px 7px; margin-left: 6px; background: rgba(74,144,217,.18); color: #9cc4f0; }
+</style>
+</head>
+<body>
+  <h1>Penelope · one loop, shown true</h1>
+  <p class="sub">A planner whose data model is an append-only graph of <i>events of relating</i>.
+  Misses are first-class data, the UI's job is metabolizing them, and the system regulates its own
+  hit:miss ratio instead of maximizing throughput. Everything below is <b>real data from today</b> —
+  no lorem, no staged demo.</p>
+
+  <div class="rule bridge"><b>The bridge, once:</b> it's an event log where the events ARE the data
+  model. "Delete" is a supersede edge that doesn't lie about the past. "Status" is a view, computed
+  at read, never stored. A <b>miss</b> is a ticket that admits it's grief; a <b>sublime</b> is an
+  epic that never closes, on purpose. That's the whole vocabulary tax — the rest is engineering.</div>
+
+  <h2>① The loop — felt grief to landed feature, 14:26 → 14:33</h2>
+  <p class="sub">This happened this afternoon. One miss, recorded, offered, rested, verified. The
+  feature it produced is the one that rested it.</p>
+  <div class="loop">
+    <div class="panel">
+      <span class="t">14:26 — FELT</span>
+      <h3>The miss is recorded</h3>
+      <div class="mock">
+        the Ledger (grief inbox)
+        <div class="grief-row"><span class="nm">Nothing To Rest Into</span></div>
+        <div class="stamp">"when I go to rest a grief, the story that would gather it
+        doesn't exist yet" — typed in 30 seconds, mid-frustration. <b>POST /remainders</b>.</div>
+      </div>
+      <span class="arrow">▶</span>
+    </div>
+    <div class="panel">
+      <span class="t">14:27 — OFFERED</span>
+      <h3>The graph suggests, wearing its reasons</h3>
+      <div class="mock">
+        rest <i>Nothing To Rest Into</i> into…
+        <div class="cand top"><span class="nm">The Humane Picker</span><span class="why strong">already gathers this miss</span></div>
+        <div class="cand"><span class="nm">The Ledger (r98)</span><span class="why">born the same day</span></div>
+        <div class="cand"><span class="nm">✛ make the story this becomes…</span><span class="why make">born from this grief</span></div>
+        <div class="stamp">Candidates are <b>read from lineage</b>, not searched from memory.
+        Each chip admits why it was offered — a weak reason reads as weak.</div>
+      </div>
+      <span class="arrow">▶</span>
+    </div>
+    <div class="panel">
+      <span class="t">14:32 — BORN</span>
+      <h3>Nothing fits → make the place</h3>
+      <div class="mock">
+        <div class="formline">kind: <b>story</b> — a new clarity</div>
+        <div class="formline">name: <b>The Picker Makes the Place</b></div>
+        <div class="formline">aim: <i>pre-filled from the grief, hers to cut</i></div>
+        <div class="stamp">Promote <b>IS</b> rest: one POST births the story
+        <i>and</i> lays <span style="white-space:nowrap">story —prehends→ miss</span>.
+        The lineage is free, not bookkeeping.</div>
+      </div>
+      <span class="arrow">▶</span>
+    </div>
+    <div class="panel">
+      <span class="t">14:33 — LANDED</span>
+      <h3>The hit is recorded beside it</h3>
+      <div class="mock">
+        <div class="cand top"><span class="nm">The Place Gets Made — and Eats Its Origin</span><span class="why strong">hit, eyes-on</span></div>
+        <div class="stamp">The feature's first act was resting its own origin-grief.
+        Griefs 77→76. Hits live in the same graph as misses — <b>all misses is no signal</b>.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>② The governor — the band, not the backlog</h2>
+  <p class="sub">The instrument the whole UI serves. Today's felt ratio, live:</p>
+  <div class="meter">
+    <div class="track"><div class="needle"></div></div>
+    <div class="ticks"><span>0 (all grief)</span><span>1/e ≈ 0.37</span><span>1.0</span><span>e ≈ 2.72</span><span>(all victory-lap)</span></div>
+    <div class="read">today: <b>32 hits : 78 griefs = 0.41</b> — in band. The goal is a <b>livable
+    ratio</b>, not zero open misses. Below 1/e the user is drowning; above e the system is
+    flattering them. Only one of the grief screen's four verbs is a fix — resting, re-lining, and
+    shelving are the other three.</div>
+  </div>
+
+  <h2>③ The whole data model — two tables, four doors</h2>
+  <div class="model">
+    <div class="tbl">
+      <h4>spike.occasion</h4>
+      <div class="row"><span class="ct">1,092</span> rows — every story, sprint, miss, hit, sublime</div>
+      <div class="row">slug · content · short_name · timestamps</div>
+      <div class="row"><b>no status column. no kind column.*</b></div>
+    </div>
+    <div class="tbl">
+      <h4>spike.prehension</h4>
+      <div class="row"><span class="ct">1,309</span> rows — every event of relating</div>
+      <div class="row">subject —predicate→ object · note (the why) · when</div>
+      <div class="row">plans / prehends / lures / supersedes / divides-into…</div>
+    </div>
+    <div class="tbl doors">
+      <h4>the only writes</h4>
+      <span class="door">become()</span><span class="door">prehend()</span><br>
+      <span class="door">name_occasion()</span><span class="door">dissolve()</span><br>
+      <span class="nodoor">raw INSERT/UPDATE/DELETE — denied by role</span>
+    </div>
+  </div>
+  <p class="reads">* kind reads off the slug prefix; "done" reads off sign-off edges; "what sprint
+  owns this" reads off plans edges; "is this miss resolved" reads off divides-into — all computed
+  at read, in views. 103 schema-stable releases in two days on those two tables, built and
+  verified largely by AI agents through those four doors — the door grammar is what made
+  concurrent agent writers safe (4 at once, zero collisions so far — see the ask below).</p>
+
+  <h2>④ What we want from this room</h2>
+  <p class="sub">Four specific attacks. Scribble on the card, or just say it out loud — Hallie's
+  carrying it back to the graph either way.</p>
+  <div class="asks">
+    <div class="ask">
+      <h3>The read-view cliff <span class="tag">backend</span></h3>
+      <div class="claim">Claim: ~1,100 nodes, every modality computed at read, feels instant.</div>
+      <div class="q">Where does this fall over — 10k? 100k? What would you materialize first?
+      And what does a materialized "current" cost in honesty (a cached status is a stored
+      status again)?</div>
+      <div class="scribble">scribble here</div>
+    </div>
+    <div class="ask">
+      <h3>The honest ranker <span class="tag">UX</span></h3>
+      <div class="claim">Claim: a naive 5-rule ranker is fine if every suggestion wears the
+      reason it was offered.</div>
+      <div class="q">Does the why-chip actually buy cover for bad ranking, or does trust erode
+      anyway after the third weak offer? Have you seen "admits its reasoning" work at scale?</div>
+      <div class="scribble">scribble here</div>
+    </div>
+    <div class="ask">
+      <h3>Polite writers only <span class="tag">backend</span></h3>
+      <div class="claim">Claim: 4 concurrent agent writers through the doors, zero collisions.</div>
+      <div class="q">Those were four <i>polite</i> agents. What contention story would you demand
+      before trusting this — two writers superseding the same edge, retry semantics, idempotency
+      keys on become()?</div>
+      <div class="scribble">scribble here</div>
+    </div>
+    <div class="ask">
+      <h3>The twitch test <span class="tag">everyone</span></h3>
+      <div class="claim">Claim: a planner that bounds its own hit:miss feel beats one that
+      maximizes throughput — for some real population of users.</div>
+      <div class="q">Not "is it interesting." Looking at the band meter: does your hand twitch
+      toward it? For yourself, your team, or someone specific you know? Who?</div>
+      <div class="scribble">scribble here</div>
+    </div>
+  </div>
+
+  <h2>vocabulary, if you want it</h2>
+  <div class="gloss">
+    <div class="g"><b>remainder / miss</b> — what's left when plan and reality reconcile; a ticket that admits it's grief</div>
+    <div class="g"><b>hit</b> — an aim that struck true, recorded beside the misses (no signal otherwise)</div>
+    <div class="g"><b>sublime</b> — an epic that never closes, on purpose; it lures the work, the work never "completes" it</div>
+    <div class="g"><b>rest into</b> — file a miss with the story that gathers it; resolution as placement, not closure</div>
+    <div class="g"><b>supersede</b> — delete that doesn't lie about the past</div>
+    <div class="g"><b>perish</b> — commit; the event is complete and becomes data for every future read</div>
+  </div>
+
+  <p class="sub" style="margin-top:22px">This page is muslin — cloth pinned up to find the shape,
+  not the garment. The live app runs at <b>:8011</b>; it is one sprint less legible than this page,
+  which is exactly why this page exists.</p>
+</body>
+</html>
