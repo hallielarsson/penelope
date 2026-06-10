@@ -147,12 +147,25 @@ function aimCard(c) {
         stateBadges += `<span class="st-done" title="grounds met — ready (Done is earned when a commit perishes)">▶ ready</span>`;
     }
     const full = c.content || c.slug;
+    const authored = (c.short_name || "").trim();
     const LIMIT = 160;
     const isLong = full.length > LIMIT;
-    const titleHtml = isLong
-        ? `<div class="title" data-full="${escapeHtml(full)}">${escapeHtml(full.slice(0, LIMIT))}… `
-            + `<button class="more">more</button></div>`
-        : `<div class="title">${escapeHtml(full)}</div>`;
+    // The card FACE: the authored short_name (the glance) when present, else the clipped
+    // long. The long body rides beneath as a quieter line (always there to drill to). The
+    // ✎ opens an inline name editor — input handled the becoming-slot way: the edit is
+    // VOLATILE in the input's own value until you COMMIT (Enter/blur = perish into the
+    // graph), so the shared state isn't touched mid-keystroke and the caret never jumps.
+    const nameLine = authored
+        ? `<div class="card-name">${escapeHtml(authored)}`
+            + `<button class="name-edit" title="rename (the short glance)">✎</button></div>`
+            + `<div class="card-long" title="the full story">${escapeHtml(isLong ? full.slice(0, LIMIT) + "…" : full)}</div>`
+        : (isLong
+            ? `<div class="title" data-full="${escapeHtml(full)}">${escapeHtml(full.slice(0, LIMIT))}… `
+                + `<button class="more">more</button>`
+                + `<button class="name-edit" title="give it a short name">✎</button></div>`
+            : `<div class="title">${escapeHtml(full)}`
+                + `<button class="name-edit" title="give it a short name">✎</button></div>`);
+    const titleHtml = nameLine;
     const myDeps = (STATE.depsByStory && STATE.depsByStory[c.slug]) || [];
     const depsChip = myDeps.length
         ? `<div class="deps-row" title="depends on: a change in these re-racks this story">⇲ depends on `
@@ -187,6 +200,58 @@ function aimCard(c) {
             e.stopPropagation();
             const t = el.querySelector(".title");
             t.textContent = t.dataset["full"];
+        };
+    // ── the short-name editor: input the becoming-slot way (rem-seed-cell-input-handling).
+    // The edit is a PREHENSION the user is concrescing — volatile, not-yet-perished. It lives
+    // ONLY in the input's own value while typing; nothing shared is touched (so no caret jump,
+    // no re-render mid-thought). COMMIT (Enter or blur) is the perishing: POST the name, then
+    // load() re-projects everyone. Escape cancels (reverts to datum, the becoming dissolved). ─
+    const nameEditBtn = el.querySelector(".name-edit");
+    if (nameEditBtn)
+        nameEditBtn.onclick = (e) => {
+            e.stopPropagation();
+            const host = nameEditBtn.parentElement; // the .card-name or .title line
+            if (host.querySelector(".name-input"))
+                return; // already editing
+            const input = document.createElement("input");
+            input.className = "name-input";
+            input.type = "text";
+            input.value = authored; // start from the current datum
+            input.placeholder = "a short glance…";
+            input.maxLength = 80;
+            let done = false;
+            const commit = async (save) => {
+                if (done)
+                    return;
+                done = true; // guard: blur fires after Enter too
+                const next = input.value.trim();
+                if (save && next !== authored) {
+                    await api(`/stories/${c.slug}/name`, {
+                        method: "POST", headers: { "content-type": "application/json" },
+                        body: JSON.stringify({ short_name: next || null }),
+                    });
+                    load(); // perished → re-project everyone
+                }
+                else {
+                    load(); // restore the card as it was (dissolve the edit)
+                }
+            };
+            input.onkeydown = (ev) => {
+                ev.stopPropagation();
+                if (ev.key === "Enter") {
+                    ev.preventDefault();
+                    commit(true);
+                }
+                else if (ev.key === "Escape") {
+                    ev.preventDefault();
+                    commit(false);
+                }
+            };
+            input.onblur = () => commit(true);
+            input.onclick = (ev) => ev.stopPropagation(); // don't open the drawer while editing
+            host.replaceChildren(input); // swap the name line for the volatile input
+            input.focus();
+            input.select();
         };
     el.querySelectorAll(".st-active .x").forEach((x) => {
         x.onclick = async (e) => {

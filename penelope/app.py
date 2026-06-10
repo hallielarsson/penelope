@@ -445,6 +445,10 @@ class AssignIn(BaseModel):
     person: str
 
 
+class NameIn(BaseModel):
+    short_name: str | None = None   # the authored glance; None/blank clears it (read derives a clip)
+
+
 @app.get("/sprints")
 def list_sprints() -> dict:
     """All sprints (version-projections), with the current one flagged and a
@@ -591,6 +595,21 @@ def aim_story(slug: str, body: AimIn) -> dict:
         except ValueError as e:
             raise HTTPException(422, str(e))
     return {"story": slug, "aimed": body.column}
+
+
+@app.post("/stories/{slug}/name")
+def name_story(slug: str, body: NameIn) -> dict:
+    """Give the occasion its authored SHORT name (the glance). content stays the LONG
+    body; short_name is the card face / field node / standup column. A blank/None clears
+    it (the read derives a clip). Naming is its own act — the occasion already became."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no proposition: {slug}")
+        service.name_occasion(conn, slug, body.short_name)
+        conn.commit()
+    return {"slug": slug, "short_name": (body.short_name or "").strip() or None}
 
 
 @app.post("/stories/{slug}/banish")

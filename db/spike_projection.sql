@@ -26,7 +26,8 @@ SET search_path TO spike;
 CREATE OR REPLACE FUNCTION board_card(observer_line TEXT DEFAULT NULL)
 RETURNS TABLE (
     slug          TEXT,
-    content       TEXT,        -- the Direction (the ONLY thing read off the node)
+    content       TEXT,        -- the Direction: the full LONG body, read off the node
+    short_name    TEXT,        -- the authored SHORT name (the glance), read off the node
     phase         TEXT,        -- READ at the prehension, per observer
     reads_open    BOOLEAN,     -- is this a live open miss? (relational, read)
     yield_score   NUMERIC,     -- the NET management glance (landings − open-miss)
@@ -38,7 +39,8 @@ RETURNS TABLE (
 ) AS $$
     SELECT
         o.slug,
-        o.content,                                  -- node contributes ONLY this
+        o.content,                                  -- the node's LONG body…
+        o.short_name,                               -- …and its SHORT face (both off the node)
         spike.phase_at(o.slug, observer_line)        AS phase,
         spike.reads_as_open_miss(o.slug)             AS reads_open,
         spike.yield_at(o.slug)                        AS yield_score,

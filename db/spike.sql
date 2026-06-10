@@ -45,11 +45,17 @@ SET search_path TO spike;
 CREATE TABLE occasion (
     id          BIGSERIAL PRIMARY KEY,
     slug        TEXT UNIQUE NOT NULL,           -- stable handle
-    content     TEXT NOT NULL,                  -- the Direction: full text, never truncated
+    content     TEXT NOT NULL,                  -- the Direction: full LONG text, never truncated
+    short_name  TEXT,                           -- the authored SHORT name (the glance: card face,
+                                                -- field, standup column). NULL → derive from content.
+                                                -- A name is constitutive of how the occasion presents,
+                                                -- not a status read relationally — so it lives on the
+                                                -- node, not an edge (Hallie's call 6/9).
     became_by   TEXT,                           -- the actor in whose line this occasion concresced
     became_at   TIMESTAMPTZ NOT NULL DEFAULT now()  -- when it perished into datum
     -- NO kind. NO phase. NO confidence-as-truth. NO resolved/confirms.
-    -- Everything modal is read, not stored.
+    -- Everything modal is read, not stored. (short_name is the occasion's own
+    -- face, the way content is its own body — not modal, not relational.)
 );
 
 -- ─────────────────────────────────────────────────────────────────────────

@@ -39,6 +39,9 @@ CREATE OR REPLACE VIEW spike.proposition AS
         o.id,
         o.slug,
         o.content,
+        -- the authored SHORT name (the glance), beside content (the LONG body). NULL →
+        -- the reader derives a clip; an authored value is the occasion's own face.
+        o.short_name,
         CASE
             WHEN o.slug = 'event-horizon' THEN 'event-horizon'
             WHEN o.slug LIKE 'sublime%' THEN 'sublime'

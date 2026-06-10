@@ -439,6 +439,18 @@ def become(conn: psycopg.Connection, slug: str, content: str,
         return cur.fetchone()[0]
 
 
+def name_occasion(conn: psycopg.Connection, slug: str, short_name: str | None) -> str:
+    """Give an occasion its authored SHORT name (the glance: card face, field node,
+    standup column). content is the LONG body; short_name is the short. Naming is its
+    own act, distinct from becoming — an occasion can become first and be named later
+    (a re-reading of how it should PRESENT, not a new content). A blank/None clears it
+    (the read falls back to a derived clip of content). Raises if the occasion has not
+    become — you name what is, not what isn't."""
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT {SCHEMA}.name_occasion(%s, %s)", (slug, short_name))
+        return cur.fetchone()[0]
+
+
 def prehend(conn: psycopg.Connection, subject: str, predicate: str, object: str,
             line: str | None = None, note: str | None = None) -> int:
     """A prehension is laid — the edge-writer, the only way occasions relate (no `is`, §1).

@@ -151,7 +151,7 @@ def board_columns(conn: psycopg.Connection) -> dict:
         # which sprint (if any) plans each open story, current-first
         cur.execute(
             """
-            SELECT p.slug, p.content, p.phase,
+            SELECT p.slug, p.content, p.short_name, p.phase,
                    (SELECT lp.subject FROM live_prehension lp
                       JOIN proposition sp ON sp.slug = lp.subject AND sp.kind = 'sprint'
                      WHERE lp.object = p.slug AND lp.predicate = 'plans'
@@ -173,11 +173,11 @@ def board_columns(conn: psycopg.Connection) -> dict:
             banished.add(content.split(":", 1)[1].split()[0])
 
     cols = {"backlog": [], "up_next": [], "in_progress": []}
-    for slug, content, phase, aimed_by in rows:
+    for slug, content, short_name, phase, aimed_by in rows:
         if slug in banished:
             continue
         assignees = assign_engine.assignees_of(conn, slug)
-        card = {"slug": slug, "content": content, "phase": phase,
+        card = {"slug": slug, "content": content, "short_name": short_name, "phase": phase,
                 "aimed_by": aimed_by, "assignees": assignees}
         if aimed_by is None:
             cols["backlog"].append(card)

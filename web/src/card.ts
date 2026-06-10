@@ -57,11 +57,15 @@ export function deriveShort(long: string, cap: number = SHORT_CAP): string {
   return clip.trimEnd() + "…";
 }
 
-/** Mint a Description from a long text (deriving the short face) — the common
- *  case, where the graph hands us only the full content. */
-export function describe(long: string, cap: number = SHORT_CAP): Description {
+/** Mint a Description from a long text, PREFERRING an authored short name when one
+ *  exists. `short_name` is the occasion's own face (the glance Hallie wrote); when it's
+ *  present it IS the short, verbatim. When it's null/blank we fall back to deriving a
+ *  clip from the long — never the reverse (an authored glance beats a machine clip, and
+ *  the long is the source of truth for the body). The two readings, side by side. */
+export function describe(long: string, cap: number = SHORT_CAP, authoredShort?: string | null): Description {
   const safeLong = long || "";
-  return { short: deriveShort(safeLong, cap), long: safeLong };
+  const authored = (authoredShort || "").trim();
+  return { short: authored || deriveShort(safeLong, cap), long: safeLong };
 }
 
 // ── the card MODEL (pure) ────────────────────────────────────────────────────
@@ -78,6 +82,7 @@ export interface CardInput {
   readonly story: { slug: string; kind?: string | null; assignees?: ReadonlyArray<string> };
   readonly prop?: {
     content?: string | null;
+    short_name?: string | null;   // the authored glance; preferred over a derived clip
     phase?: string | null;
     kind?: string | null;
     prehension_density?: number | null;
@@ -155,7 +160,8 @@ export function cardModel(input: CardInput, shortCap: number = SHORT_CAP): CardM
   const railPx = 4 + Math.min(density, 6) * 2;
 
   const titleText = (p.content ?? "") || input.story.slug;
-  const title = describe(titleText, shortCap);
+  // prefer the authored short_name (the occasion's own face) over a derived clip.
+  const title = describe(titleText, shortCap, p.short_name);
 
   const metaHtml =
     `<span class="chip phase-${phase}">${phase}</span>` +

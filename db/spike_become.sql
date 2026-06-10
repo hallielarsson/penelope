@@ -39,3 +39,37 @@ $$;
 
 -- let the app role reach it (prehend/dissolve are already granted this way)
 GRANT EXECUTE ON FUNCTION spike.become(text, text, text) TO penelope;
+
+
+-- spike.name_occasion — give an occasion its authored SHORT name.
+--
+-- content is the occasion's full LONG body; short_name is its glance (the card face,
+-- the field node, the standup column). Naming is its OWN act, distinct from becoming —
+-- an occasion can become first and be named later (a re-reading of how it should
+-- PRESENT, not a new content). NULL/blank clears the authored name (the read falls
+-- back to a derived clip of content). The occasion must already have become — you name
+-- what is, not what isn't (no silent invention; raises if absent).
+--
+-- SECURITY DEFINER, same single-door pattern as become/prehend.
+CREATE OR REPLACE FUNCTION spike.name_occasion(
+    p_slug       text,
+    p_short_name text
+) RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    s text;
+BEGIN
+    UPDATE spike.occasion
+       SET short_name = NULLIF(btrim(p_short_name), '')
+     WHERE slug = p_slug
+    RETURNING slug INTO s;
+    IF s IS NULL THEN
+        RAISE EXCEPTION 'cannot name an occasion that has not become: %', p_slug;
+    END IF;
+    RETURN s;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION spike.name_occasion(text, text) TO penelope;

@@ -227,6 +227,19 @@ body.sprints-mode #sprintbar { display: none; }
 .aimcard .title { font-size: 13px; line-height: 1.35; color: var(--ink); white-space: pre-wrap; }
 .aimcard .title .more { border: none; background: rgba(9,30,66,.08); color: var(--board-bg-2); border-radius: 3px; font-size: 11px; padding: 0 6px; cursor: pointer; }
 .aimcard .title .more:hover { background: rgba(9,30,66,.16); }
+
+/* short_name: the card FACE (the authored glance) — bold + larger; the long body
+   rides beneath as a quieter line. (story-card-short-and-long-name) */
+.aimcard .card-name { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink); display: flex; align-items: flex-start; gap: 4px; }
+.aimcard .card-long { font-size: 11.5px; line-height: 1.3; color: rgba(9,30,66,.62); margin-top: 2px; white-space: pre-wrap; }
+/* the ✎ rename affordance — quiet until hover, on the name/title line */
+.aimcard .name-edit { margin-left: auto; border: none; background: transparent; color: rgba(9,30,66,.32); font-size: 12px; padding: 0 3px; cursor: pointer; flex: none; }
+.aimcard .name-edit:hover { color: var(--board-bg-2); background: rgba(9,30,66,.08); border-radius: 3px; }
+/* the volatile name input (the becoming-slot): a still-concrescing prehension, not yet
+   perished into the graph — commit on Enter/blur, Escape dissolves it. */
+.aimcard .name-input { width: 100%; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink);
+  border: 1px solid var(--phase-fluid); border-radius: 4px; padding: 2px 6px; background: #fffef8; outline: none; }
+.aimcard .name-input:focus { border-color: var(--board-bg-2); box-shadow: 0 0 0 2px rgba(9,30,66,.08); }
 .aimcard .state-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; align-items: center; font-size: 11px; }
 /* computed state badges — NOT columns; appearance only */
 .st-active { background: var(--board-bg-2); color: #fff; border-radius: 10px; padding: 1px 8px; }
