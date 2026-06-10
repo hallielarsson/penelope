@@ -27,7 +27,7 @@
 //                            click → deps.openDrawer. One truth, two projections.
 //     · loadFieldMode/saveFieldMode/ensureModeToggle — the ⊙/☰ control + persistence.
 import { escapeHtml } from "./fit.js";
-import { buildBuckets, liveSprintPlans, dropSprint, isPastSaltInline, fuzzOf, fuzzOpacity, fuzzFilter, fieldAriaLabel, hiddenSubtree, clip, KIND_LABEL, } from "./fieldview.js";
+import { buildBuckets, liveSprintPlans, dropSprint, isPastSaltInline, fuzzOf, fuzzOpacity, fuzzFilter, fieldAriaLabel, hiddenSubtree, clip, KIND_LABEL, litLineage, } from "./fieldview.js";
 // ── the PURE polar model (equiv-proven) ───────────────────────────────────────
 /** Ring radii as fractions of maxR, center outward. r0 sits AT the center (0). */
 export const RING_FRACTION = [0, 0.26, 0.48, 0.7, 0.92];
@@ -551,6 +551,11 @@ export function renderWheel(svgEl, deps) {
             deps.openDrawer(d.slug);
         }
     })
+        // TUFTIFICATION: same hover-lit lineage as the ribbon — one behavior, two projections.
+        .on("mouseenter", (_e, d) => litLineage(svgEl, d.slug, true))
+        .on("mouseleave", (_e, d) => litLineage(svgEl, d.slug, false))
+        .on("focus", (_e, d) => litLineage(svgEl, d.slug, true))
+        .on("blur", (_e, d) => litLineage(svgEl, d.slug, false))
         .html((d) => wheelNodeHtml(d));
     // positions are fixed by the pure layout — draw the edges once.
     deps.EDGE.tick(link);

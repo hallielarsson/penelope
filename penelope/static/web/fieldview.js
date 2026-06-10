@@ -527,6 +527,19 @@ export function fieldAriaLabel(d) {
     return (`${d.kind || "note"}${d.is_current ? " (current)" : ""}: ` +
         `${d.content || d.slug} — phase ${d.phase}`);
 }
+/** Light (or quench) every edge touching `slug` — the hover-lit lineage of the
+ *  tuftification: edges rest at threshold ink (CSS) and earn full ink only when a
+ *  card asks for them. DOM-side because it toggles classes on live d3 output;
+ *  shared by ribbon and wheel. */
+export function litLineage(svgEl, slug, on) {
+    svgEl.querySelectorAll("g.link").forEach((el) => {
+        const d = el.__data__;
+        if (!d)
+            return;
+        if (d.source?.slug === slug || d.target?.slug === slug)
+            el.classList.toggle("lit", on);
+    });
+}
 // ── the thin DOM/d3 shell (impure — NOT equiv-proven) ─────────────────────────
 /**
  * Render the gravity field into the #field svg, faithfully to the monolith's
@@ -732,6 +745,12 @@ export function renderField(svgEl, deps) {
             deps.openDrawer(d.slug);
         }
     })
+        // TUFTIFICATION: edges rest at threshold ink; hovering a card lights ITS lineage
+        // (and focus, for keyboard parity). The eye asks, the ink answers.
+        .on("mouseenter", (_e, d) => litLineage(svgEl, d.slug, true))
+        .on("mouseleave", (_e, d) => litLineage(svgEl, d.slug, false))
+        .on("focus", (_e, d) => litLineage(svgEl, d.slug, true))
+        .on("blur", (_e, d) => litLineage(svgEl, d.slug, false))
         .html((d) => {
         const count = foldCountOf.get(d.slug) ?? null;
         const folded = foldedCards.has(d.slug);

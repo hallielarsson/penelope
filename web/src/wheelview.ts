@@ -43,6 +43,7 @@ import {
   fieldNodes,
   fieldNodeHtml,
   sprintStratifiedLayout,
+  litLineage,
 } from "./fieldview.js";
 import type { FieldProp, FieldEdge, FieldViewDeps, FieldNode } from "./fieldview.js";
 
@@ -665,6 +666,11 @@ export function renderWheel(svgEl: SVGSVGElement, deps: FieldViewDeps): void {
         deps.openDrawer(d.slug);
       }
     })
+    // TUFTIFICATION: same hover-lit lineage as the ribbon — one behavior, two projections.
+    .on("mouseenter", (_e, d) => litLineage(svgEl, d.slug, true))
+    .on("mouseleave", (_e, d) => litLineage(svgEl, d.slug, false))
+    .on("focus", (_e, d) => litLineage(svgEl, d.slug, true))
+    .on("blur", (_e, d) => litLineage(svgEl, d.slug, false))
     .html((d) => wheelNodeHtml(d));
 
   // positions are fixed by the pure layout — draw the edges once.

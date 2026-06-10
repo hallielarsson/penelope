@@ -697,6 +697,20 @@ export interface FieldViewDeps {
   readonly doc?: Document;
 }
 
+/** Light (or quench) every edge touching `slug` — the hover-lit lineage of the
+ *  tuftification: edges rest at threshold ink (CSS) and earn full ink only when a
+ *  card asks for them. DOM-side because it toggles classes on live d3 output;
+ *  shared by ribbon and wheel. */
+export function litLineage(svgEl: SVGSVGElement, slug: string, on: boolean): void {
+  svgEl.querySelectorAll("g.link").forEach((el) => {
+    const d = (el as Element & {
+      __data__?: { source?: { slug?: string }; target?: { slug?: string } };
+    }).__data__;
+    if (!d) return;
+    if (d.source?.slug === slug || d.target?.slug === slug) el.classList.toggle("lit", on);
+  });
+}
+
 // ── the thin DOM/d3 shell (impure — NOT equiv-proven) ─────────────────────────
 
 /**
@@ -924,6 +938,12 @@ export function renderField(svgEl: SVGSVGElement, deps: FieldViewDeps): void {
         deps.openDrawer(d.slug);
       }
     })
+    // TUFTIFICATION: edges rest at threshold ink; hovering a card lights ITS lineage
+    // (and focus, for keyboard parity). The eye asks, the ink answers.
+    .on("mouseenter", (_e, d) => litLineage(svgEl, d.slug, true))
+    .on("mouseleave", (_e, d) => litLineage(svgEl, d.slug, false))
+    .on("focus", (_e, d) => litLineage(svgEl, d.slug, true))
+    .on("blur", (_e, d) => litLineage(svgEl, d.slug, false))
     .html((d) => {
       const count = foldCountOf.get(d.slug) ?? null;
       const folded = foldedCards.has(d.slug);

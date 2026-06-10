@@ -1131,3 +1131,22 @@ body.field-mode.legend-dismissed #legend-reopen {
 .whl-dot.whl-k-user-frame { background: #d97ab8; }
 .whl-dot.whl-k-remainder { background: #7a4540; } /* metabolized miss — moved inward, cooled */
 .whl-dot.whl-miss { background: #d9544a; box-shadow: 0 0 6px rgba(217,84,74,.55); }
+
+/* ── TUFTIFICATION (sprint-tuftify-the-graph, Hallie 6/10 evening) ─────────────
+   Data-ink: the field's ~1300 edges rest at THRESHOLD ink and a hovered/focused
+   card lights its own lineage (.lit, set by litLineage in fieldview.ts) — the eye
+   asks, the ink answers. Cards spend less ink on chrome: the stereotype bar and
+   chip go quiet; phase already speaks through fuzz-opacity and the border tick.
+   The focus modal (#focus-svg) is deliberately untouched — there you read ONE
+   node, and its edges ARE the data. */
+#field g.link line { stroke: rgba(255,255,255,.13); stroke-width: 1; transition: stroke .12s, stroke-width .12s; }
+#field marker circle { fill: rgba(255,255,255,.22); }
+#field marker path { fill: rgba(255,255,255,.24); stroke: rgba(255,255,255,.2); }
+#field g.link.lit line { stroke: rgba(150,210,255,.95); stroke-width: 1.7; }
+#field g.link.lit .edge-label { opacity: 1; }
+/* card de-chrome: the text is the node */
+#field .fld-card { box-shadow: 0 1px 3px rgba(9,30,66,.22); border-left-width: 3px; }
+#field .fld-kind { background: none; color: rgba(255,255,255,.45); padding: 3px 6px 0; font-size: 8.5px; }
+#field .fld-foot .chip { opacity: .7; }
+/* the ground recedes so contrast is spent on data */
+body.field-mode { background: #2e3c50; }
