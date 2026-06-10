@@ -136,7 +136,7 @@ html, body {
    one pressed; default neither = a plain felt note. Verdict is READ from this, not demanded. */
 .signoff-form .so-land { display: flex; gap: 6px; }
 .signoff-form .so-landed {
-  font-size: 11px; font-weight: 600; color: #c4ccd6; cursor: pointer;
+  font-size: 11px; font-weight: 600; color: #f2f5f9; cursor: pointer;
   border: 1px solid #36404e; background: #0f1620; border-radius: 7px; padding: 3px 10px;
 }
 .signoff-form .so-landed[data-land="hit"][aria-pressed="true"] {
@@ -233,7 +233,7 @@ body.sprints-mode #sprintbar { display: none; }
 .aimcard .card-name { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink); display: flex; align-items: flex-start; gap: 4px; }
 .aimcard .card-long { font-size: 11.5px; line-height: 1.3; color: rgba(9,30,66,.62); margin-top: 2px; white-space: pre-wrap; }
 /* the ✎ rename affordance — quiet until hover, on the name/title line */
-.aimcard .name-edit { margin-left: auto; border: none; background: transparent; color: rgba(9,30,66,.32); font-size: 12px; padding: 0 3px; cursor: pointer; flex: none; }
+.aimcard .name-edit { margin-left: auto; border: none; background: transparent; color: rgba(9,30,66,.6); font-size: 12px; padding: 0 3px; cursor: pointer; flex: none; }
 .aimcard .name-edit:hover { color: var(--board-bg-2); background: rgba(9,30,66,.08); border-radius: 3px; }
 /* the volatile name input (the becoming-slot): a still-concrescing prehension, not yet
    perished into the graph — commit on Enter/blur, Escape dissolves it. */

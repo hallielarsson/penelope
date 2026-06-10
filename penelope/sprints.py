@@ -188,58 +188,51 @@ def board_columns(conn: psycopg.Connection) -> dict:
     return {"current_sprint": cur_sprint, "columns": cols}
 
 
-def banish(conn: psycopg.Connection, story_slug: str, *, snooze_days: int = 14) -> None:
-    """Send a story to New Jersey — the outer darkness, out of sight. Recorded as a
-    banish remainder with a surface_at; a tick returns it. (Reuses the remainder
-    two-tier defer machinery; the story simply drops off the board until then.)"""
-    from . import remainders as remainder_engine
-    rem_slug = remainder_engine.drop(
-        conn, f"banish:{story_slug} sent to New Jersey (out of sight)", reported_by="banish")
-    remainder_engine.defer(conn, rem_slug, tier="elder", snooze_days=snooze_days)
+NJ = "sublime-nj-all-future"
+
+
+def banish(conn: psycopg.Connection, story_slug: str) -> None:
+    """Send a story to New Jersey, native (Hallie 6/10: banished = lured by NJ).
+    NJ is a sublime — it lures, never contains — so banishment is the edge
+    `sublime-nj-all-future --lures--> story`, read live. The future timer that
+    throws stories back toward Connecticut is its own act, not built yet;
+    time stays out of the shape."""
+    from . import service
+    service.prehend(conn, NJ, "lures", story_slug,
+                    note="banished — out of sight until recalled (or, someday, the timer)")
 
 
 def new_jersey(conn: psycopg.Connection) -> list[dict]:
     """What's currently banished — so New Jersey isn't a black hole (r13). A
     banished thing being invisible AND unrecoverable felt like deletion ("it went
-    the fuck away"); this makes the outer darkness at least PEEKABLE."""
+    the fuck away"); this makes the outer darkness at least PEEKABLE. Read from
+    the NJ lure edges; stories and bugfixes only (NJ also lures sublimes and
+    sprints, which are not banishments)."""
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT r.slug AS remainder_slug, r.content, r.surface_at
-              FROM remainder r
-             WHERE r.resolved_into IS NULL AND r.content LIKE 'banish:%'
-             ORDER BY r.reported_at DESC
-            """
+            SELECT lp.object, o.content, o.short_name, lp.created_at
+              FROM live_prehension lp
+              JOIN occasion o ON o.slug = lp.object
+             WHERE lp.subject = %s AND lp.predicate = 'lures'
+               AND (lp.object LIKE 'story%%' OR lp.object LIKE 'bugfix%%')
+             ORDER BY lp.created_at DESC
+            """,
+            (NJ,),
         )
-        out = []
-        for rem_slug, content, surface_at in cur.fetchall():
-            story = content.split(":", 1)[1].split()[0]
-            cur2 = conn.cursor()
-            cur2.execute("SELECT content FROM proposition WHERE slug = %s", (story,))
-            row = cur2.fetchone()
-            out.append({
-                "story": story,
-                "title": row[0] if row else story,
-                "surface_at": surface_at.isoformat() if surface_at else None,
-                "remainder_slug": rem_slug,
-            })
-        return out
+        return [
+            {"story": slug, "title": short_name or content,
+             "surface_at": None, "banished_at": at.isoformat() if at else None}
+            for slug, content, short_name, at in cur.fetchall()
+        ]
 
 
 def recall(conn: psycopg.Connection, story_slug: str) -> bool:
-    """Pull a story BACK from New Jersey early (un-banish) — the missing undo. Rests
-    the banish remainder (resolved). Returns whether anything was banished to recall."""
-    from . import remainders as remainder_engine
-    with conn.cursor() as cur:
-        cur.execute(
-            "SELECT slug FROM remainder WHERE resolved_into IS NULL AND content LIKE %s",
-            (f"banish:{story_slug}%",),
-        )
-        rows = cur.fetchall()
-    for (rem_slug,) in rows:
-        # resolve the banish into the recalled story (records that it came back)
-        remainder_engine.resolve(conn, rem_slug, story_slug)
-    return len(rows) > 0
+    """Pull a story BACK from New Jersey early (un-banish) — the missing undo.
+    Dissolves the NJ lure (recorded, not deleted; the banishment stays in the
+    record as a dissolved edge). Returns whether anything was banished to recall."""
+    from . import service
+    return service.dissolve(conn, NJ, "lures", story_slug) > 0
 
 
 def aim(conn: psycopg.Connection, story_slug: str, column: str) -> None:

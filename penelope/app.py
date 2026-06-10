@@ -662,14 +662,15 @@ def name_story(slug: str, body: NameIn) -> dict:
 
 @app.post("/stories/{slug}/banish")
 def banish_story(slug: str) -> dict:
-    """Send a story to New Jersey — the outer darkness, snoozed out of sight until a
-    tick returns it. Not deletion; banishment. (Drops off the board meanwhile.)"""
+    """Send a story to New Jersey — banished = lured by the far sublime (Hallie 6/10).
+    Not deletion; an NJ lure edge, dissolvable by recall."""
     with db.connect() as conn:
         try:
             inertia_engine.inertia_of(conn, slug)
         except KeyError:
             raise HTTPException(404, f"no story: {slug}")
         sprint_engine.banish(conn, slug)
+        conn.commit()
     return {"story": slug, "banished_to": "new-jersey"}
 
 
@@ -688,6 +689,7 @@ def recall_story(slug: str) -> dict:
         ok = sprint_engine.recall(conn, slug)
         if not ok:
             raise HTTPException(404, f"story not in New Jersey: {slug}")
+        conn.commit()
     return {"story": slug, "recalled": True}
 
 
