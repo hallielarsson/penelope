@@ -81,6 +81,7 @@ CREATE OR REPLACE VIEW spike.remainder AS
         o.id,
         o.slug,
         o.content,
+        o.short_name,
         o.became_by AS reported_by,
         o.became_at AS reported_at,
         -- the miss is the OBJECT of a divides-into edge (story --divides-into--> rem);
@@ -98,6 +99,7 @@ CREATE OR REPLACE VIEW spike.hit AS
         o.id,
         o.slug,
         o.content,
+        o.short_name,
         o.became_by AS perceived_by,
         o.became_at AS perceived_at,
         (SELECT lo.object FROM spike.live_prehension lo WHERE lo.subject = o.slug AND lo.predicate = 'lands-on' LIMIT 1) AS confirms

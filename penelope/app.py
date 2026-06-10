@@ -302,6 +302,7 @@ def get_rerack() -> dict:
 class RemainderIn(BaseModel):
     content: str                       # full text of the felt miss — never truncated
     reported_by: str | None = None
+    short_name: str | None = None      # the authored glance; a miss can be born named
 
 
 class ResolveIn(BaseModel):
@@ -311,6 +312,7 @@ class ResolveIn(BaseModel):
 class PromoteIn(BaseModel):
     kind: str = "bugfix"               # 'bugfix' (a fix) | 'story' (a NEW clarity that wasn't there before)
     title: str | None = None           # optional title (defaults from kind + content)
+    short_name: str | None = None      # the authored glance for the born story
 
 
 class DeferIn(BaseModel):
@@ -326,8 +328,11 @@ def drop_remainder(body: RemainderIn) -> dict:
     with db.connect() as conn:
         slug = service.unique_slug(conn, service.slugify(body.content, prefix="rem"))
         service.record_remainder(conn, slug, body.content, reported_by=body.reported_by)
+        if body.short_name:
+            # naming is its own act, after becoming — a miss born in volume still gets a glance
+            service.name_occasion(conn, slug, body.short_name)
         conn.commit()
-    return {"slug": slug, "status": "open"}
+    return {"slug": slug, "status": "open", "short_name": (body.short_name or "").strip() or None}
 
 
 @app.get("/remainders")
@@ -374,6 +379,8 @@ def promote_remainder(slug: str, body: PromoteIn) -> dict:
         # native: the story BECOMES + prehends/divides-into the miss (gathers it as origin,
         # which rests it — read live, not a flag).
         service.promote_remainder(conn, slug, new_slug, title)
+        if body.short_name:
+            service.name_occasion(conn, new_slug, body.short_name)
         conn.commit()
     return {"slug": slug, "promoted_to": new_slug, "kind": body.kind, "status": "rested"}
 
@@ -421,6 +428,7 @@ class SprintIn(BaseModel):
     slug: str
     content: str
     predecessor: str | None = None     # the prior sprint this one prehends (society)
+    short_name: str | None = None      # the authored glance; band headers read it
 
 
 class PlanIn(BaseModel):
@@ -431,6 +439,7 @@ class PrecipitateIn(BaseModel):
     slug: str
     content: str
     from_sublime: str = "sublime-ct-near-future"   # CT (near) by default; NJ for a far cut
+    short_name: str | None = None      # the authored glance; a cut can be born named
 
 
 class PredictDateIn(BaseModel):
@@ -477,6 +486,8 @@ def create_sprint(body: SprintIn) -> dict:
         service.become(conn, body.slug, body.content)
         if body.predecessor:
             service.prehend(conn, body.slug, "prehends", body.predecessor)
+        if body.short_name:
+            service.name_occasion(conn, body.slug, body.short_name)
         conn.commit()
     return {"slug": body.slug, "kind": "version"}
 
@@ -490,6 +501,8 @@ def precipitate_sprint(body: PrecipitateIn) -> dict:
     precipitate is planning content (a projection, aimed by the human); this is just the door."""
     with db.connect() as conn:
         service.precipitate_sprint(conn, body.slug, body.content, fromsublime=body.from_sublime)
+        if body.short_name:
+            service.name_occasion(conn, body.slug, body.short_name)
         conn.commit()
     return {"slug": body.slug, "kind": "sprint", "precipitated_from": body.from_sublime}
 
@@ -766,6 +779,7 @@ class HitIn(BaseModel):
     perceived_by: str | None = None    # a human, or a test runner ("pytest", CI)
     confirms: str | None = None        # the projection this hit confirms landed
     note: str | None = None            # the felt-quality of the landing — what you saw
+    short_name: str | None = None      # the authored glance; joy can be born named too
 
 
 class AcceptIn(BaseModel):
@@ -794,6 +808,8 @@ def record_hit(body: HitIn) -> dict:
         # the symmetric Miss the old FK wall forbade).
         service.record_hit(conn, slug, content,
                            lands_on=body.confirms, perceived_by=body.perceived_by)
+        if body.short_name:
+            service.name_occasion(conn, slug, body.short_name)
         conn.commit()
     return {"slug": slug, "kind": "hit"}
 

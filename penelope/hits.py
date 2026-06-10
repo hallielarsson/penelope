@@ -53,7 +53,7 @@ def list_all(conn: psycopg.Connection) -> list[dict]:
     """The landings, newest first — the joy in the plan rendered alongside grief."""
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT slug, content, perceived_by, perceived_at, confirms FROM hit ORDER BY perceived_at DESC"
+            "SELECT slug, content, short_name, perceived_by, perceived_at, confirms FROM hit ORDER BY perceived_at DESC"
         )
         cols = [c.name for c in cur.description]
         return [dict(zip(cols, r)) for r in cur.fetchall()]

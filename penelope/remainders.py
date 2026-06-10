@@ -83,7 +83,7 @@ def list_all(conn: psycopg.Connection, include_resolved: bool = False,
         if include_resolved:
             cur.execute(
                 f"""
-                SELECT slug, content, reported_by, reported_at,
+                SELECT slug, content, short_name, reported_by, reported_at,
                        resolved_into, resolved_at, backlog, surface_at,
                        {confirmed_by_sql}
                   FROM remainder
@@ -93,7 +93,7 @@ def list_all(conn: psycopg.Connection, include_resolved: bool = False,
         elif surfaced_only:
             cur.execute(
                 f"""
-                SELECT slug, content, reported_by, reported_at,
+                SELECT slug, content, short_name, reported_by, reported_at,
                        NULL AS resolved_into, NULL AS resolved_at, backlog, surface_at,
                        {confirmed_by_sql}
                   FROM remainder
@@ -104,7 +104,7 @@ def list_all(conn: psycopg.Connection, include_resolved: bool = False,
         else:
             cur.execute(
                 f"""
-                SELECT slug, content, reported_by, reported_at,
+                SELECT slug, content, short_name, reported_by, reported_at,
                        NULL AS resolved_into, NULL AS resolved_at, backlog, surface_at,
                        {confirmed_by_sql}
                   FROM remainder
