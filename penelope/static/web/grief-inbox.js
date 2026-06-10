@@ -669,7 +669,7 @@ export function renderLedger(board, data, deps) {
                 chip.title = c.why;
                 const nameEl = document.createElement("span");
                 nameEl.className = "pk-offer-name";
-                nameEl.textContent = c.short_name;
+                nameEl.textContent = c.short_name || c.content_clip || c.slug;
                 row.appendChild(nameEl);
                 row.appendChild(chip);
                 row.addEventListener("mousedown", (e) => {
