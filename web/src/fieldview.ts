@@ -346,13 +346,13 @@ export function isPastSaltInline(p: FieldProp): boolean {
 /** The node box width per kind: horizon = wide banner (300); sublime = content-fit
  *  green-star width; everything else = standard CARD_W. Verbatim. PURE. */
 export function nodeWidth(p: FieldProp): number {
-  return isHorizon(p) ? 300 : p.kind === "sublime" ? sublimeFitWidth(p.content || p.slug) : CARD_W;
+  return isHorizon(p) ? 170 : p.kind === "sublime" ? sublimeFitWidth(p.content || p.slug) : CARD_W;
 }
 /** The node box height per kind: horizon = 40; sublime = content-fit star height;
  *  everything else = text-fitted card height. Verbatim. PURE. */
 export function nodeHeight(p: FieldProp): number {
   return isHorizon(p)
-    ? 40
+    ? 84
     : p.kind === "sublime"
       ? sublimeFitHeight(p.content || p.slug)
       : cardFitHeight(p.content || p.slug, p.kind);
@@ -576,8 +576,12 @@ export function fieldNodeHtml(
   isFolded = false,
 ): string {
   if (d.horizon) {
-    return `<div class="fld-horizon" title="The Event Horizon — the apophatic bound · ∞ mass · recedes as you near it; not a goal, a limit">
-        ✦ The Event Horizon of the Knowable Future ✦</div>`;
+    // the horizon wears the fruit in EVERY projection (Hallie 6/10): a legally
+    // distinct fig newton — tan biscuit, fig seam, no trade dress.
+    return `<div class="whl-fig" title="The Event Horizon — the apophatic bound · ∞ mass · recedes as you near it; not a goal, a limit">
+        <div class="whl-fig-seam"></div>
+        <div class="whl-fig-label">✦ The Event Horizon ✦</div>
+      </div>`;
   }
   if (d.kind === "sublime") {
     // Sublimes keep their ✦ star; when a tree is folded under them, show the count chip.

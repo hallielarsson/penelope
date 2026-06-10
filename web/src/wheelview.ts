@@ -40,8 +40,11 @@ import {
   hiddenSubtree,
   clip,
   KIND_LABEL,
+  fieldNodes,
+  fieldNodeHtml,
+  sprintStratifiedLayout,
 } from "./fieldview.js";
-import type { FieldProp, FieldEdge, FieldViewDeps } from "./fieldview.js";
+import type { FieldProp, FieldEdge, FieldViewDeps, FieldNode } from "./fieldview.js";
 
 // ── the PURE polar model (equiv-proven) ───────────────────────────────────────
 
@@ -292,6 +295,8 @@ export function ensureModeToggle(doc: Document, mode: FieldMode, rerender: () =>
       : "switch to the wheel (the sin at the rim, the lure at the center)";
   b.onclick = () => {
     saveFieldMode(mode === "wheel" ? "ribbon" : "wheel");
+    // a fresh mode entry re-centers once; re-renders within a mode never yank the view.
+    doc.getElementById("field")?.removeAttribute("data-wheel-entered");
     rerender();
   };
 }
@@ -366,6 +371,116 @@ export function wheelNodeHtml(d: {
   return `<div class="${cls}" data-phase="${d.phase}" title="${escapeHtml(label)}: ${escapeHtml(text)}"></div>`;
 }
 
+// ── PASS 2 — THE CARDS ON POLAR (Hallie's cut, 6/10) ─────────────────────────
+// "We'd want it to still be the cards — we did a lot of work on them. And we don't
+// wanna do force graph — maybe just polar projection of the thing now?" So pass 2
+// renders the RIBBON'S OWN PIPELINE (fieldNodes → sprintStratifiedLayout → the same
+// card faces) and bends the result into a circle: each laid-out LINE of cards becomes
+// a RING. y → radius, x-order → angle. No new layout invention; the layout she
+// already trusts, projected. The dot-ring model above stays exported (equiv-proven,
+// and the dots may yet earn a zoomed-out mode); the shell now renders the cards.
+
+/** Ring gap between card rings, beyond the cards' own heights. */
+const CARD_RING_GAP = 26;
+/** Arc gap between neighboring cards on a ring. */
+const CARD_ARC_GAP = 28;
+
+export interface PolarLineOpts {
+  readonly cx: number;
+  readonly cy: number;
+  /** Optional per-slug sort key applied WITHIN a line before projection — the wheel
+   *  uses it to seat each open miss near its gatherer's bearing ("where is the lure?"
+   *  made visible). null/undefined keys keep their layout order and sort AFTER all
+   *  keyed nodes — the unclaimed pool at the tail of the ring. */
+  readonly sortKey?: (slug: string) => number | null;
+}
+
+/** Bend ribbon-laid-out nodes into rings — PURE, deterministic, no force.
+ *  Nodes sharing a laid-out y are one LINE; lines become concentric rings in y order.
+ *  Each ring's radius is the outermost of: its y-proportional radius, the radius whose
+ *  circumference fits the line's total card width (cards never overlap in arc), and
+ *  the previous ring plus both rings' half-heights (rings never collide radially).
+ *  Cards are spaced by width-proportional arc share, so a wide card gets a wide arc.
+ *  A single-node first line (the horizon) sits AT the center. Mutates x/y in place;
+ *  returns the ring radii for the guide circles. */
+export function polarProjectLines(nodes: FieldNode[], opts: PolarLineOpts): number[] {
+  const byY = new Map<number, FieldNode[]>();
+  nodes.forEach((n) => {
+    const row = byY.get(n.y);
+    if (row) row.push(n);
+    else byY.set(n.y, [n]);
+  });
+  const ys = [...byY.keys()].sort((a, b) => a - b);
+  const yMin = ys[0] ?? 0;
+  const ySpan = Math.max((ys[ys.length - 1] ?? 0) - yMin, 1);
+
+  const radii: number[] = [];
+  let prevR = 0;
+  let prevHalfH = 0;
+  ys.forEach((y, i) => {
+    const line = byY.get(y)!;
+    if (opts.sortKey) {
+      // stable: keyed nodes by key, unkeyed after them in their existing order.
+      const keyed = line.map((n, idx) => ({ n, idx, k: opts.sortKey!(n.slug) }));
+      keyed.sort((a, b) =>
+        a.k == null && b.k == null ? a.idx - b.idx
+        : a.k == null ? 1
+        : b.k == null ? -1
+        : a.k - b.k || a.idx - b.idx,
+      );
+      line.splice(0, line.length, ...keyed.map((e) => e.n));
+    }
+    const halfH = Math.max(...line.map((n) => n.h)) / 2;
+    // the horizon's line: one node, dead center — the fig at the middle of everything.
+    if (i === 0 && line.length === 1) {
+      line[0]!.x = opts.cx;
+      line[0]!.y = opts.cy;
+      radii.push(0);
+      prevR = 0;
+      prevHalfH = Math.max(halfH, 40);
+      return;
+    }
+    const total = line.reduce((s, n) => s + n.w + CARD_ARC_GAP, 0);
+    const r = Math.max(
+      ((y - yMin) / ySpan) * 900,            // y → radius, proportionally
+      total / (2 * Math.PI),                 // arc must hold every card
+      prevR + prevHalfH + halfH + CARD_RING_GAP, // rings never collide
+    );
+    // width-proportional arc shares; each line starts at a staggered bearing so
+    // sparse rings don't stack their cards on one radial spoke.
+    const start = i * 0.61;
+    let cum = 0;
+    line.forEach((n) => {
+      const theta = start + 2 * Math.PI * ((cum + (n.w + CARD_ARC_GAP) / 2) / total);
+      n.x = opts.cx + r * Math.sin(theta);
+      n.y = opts.cy - r * Math.cos(theta);
+      cum += n.w + CARD_ARC_GAP;
+    });
+    radii.push(r);
+    prevR = r;
+    prevHalfH = halfH;
+  });
+  return radii;
+}
+
+/** "When a sin is recorded, where is the lure?" — the gather-bearing for an open miss:
+ *  the ribbon x of the live story/bugfix/sprint that prehends (or divides-into) it,
+ *  so the projected miss rides the rim NEAR what gathers it. An unclaimed miss returns
+ *  null — it pools in the unclaimed arc at the ring's tail, visibly waiting. PURE. */
+export function missGatherBearing(
+  prehensions: ReadonlyArray<FieldEdge>,
+  xOf: ReadonlyMap<string, number>,
+): (slug: string) => number | null {
+  const gatherer = new Map<string, number>();
+  prehensions.forEach((e) => {
+    if (e.predicate !== "prehends" && e.predicate !== "divides-into") return;
+    if (!/^(story|bugfix|sprint)-/.test(e.subject)) return;
+    const x = xOf.get(e.subject);
+    if (x !== undefined && !gatherer.has(e.object)) gatherer.set(e.object, x);
+  });
+  return (slug) => gatherer.get(slug) ?? null;
+}
+
 // ── the thin DOM/d3 shell (impure — same seam shape as renderField) ───────────
 
 /**
@@ -409,6 +524,12 @@ export function renderWheel(svgEl: SVGSVGElement, deps: FieldViewDeps): void {
   );
 
   // ── the PURE polar model ──
+  // PASS 2 NOTE (Hallie 6/10): the destination is CARDS on a polar projection of the
+  // ribbon's own layout — polarProjectLines/missGatherBearing above are that future,
+  // pure and ready. Rendered live at full haze they made a 42,499px canvas (measured),
+  // so the cards wait on the HYPERBOLIC rim compression (rem-design-hallie-6-10-
+  // completing-the) in the legibility sprint. Until then the shell keeps v1's dots —
+  // small enough to see whole, honest about the same data.
   const maxR = wheelRadius(props);
   const margin = 90;
   const D = 2 * (maxR + margin);
@@ -549,9 +670,13 @@ export function renderWheel(svgEl: SVGSVGElement, deps: FieldViewDeps): void {
   // positions are fixed by the pure layout — draw the edges once.
   deps.EDGE.tick(link);
 
-  // land arriving eyes on the fig at the center, not a corner of a big circle.
-  requestAnimationFrame(() => {
-    const fig = svgEl.querySelector(`[data-ring="0"]`) as HTMLElement | null;
-    if (fig && fig.scrollIntoView) fig.scrollIntoView({ block: "center", inline: "center", behavior: "auto" });
-  });
+  // land arriving eyes on the fig ONCE, on mode entry — never on re-renders (the
+  // yank-back-to-center on every refresh was her recorded flicker hamartia).
+  if (svgEl.getAttribute("data-wheel-entered") !== "1") {
+    svgEl.setAttribute("data-wheel-entered", "1");
+    requestAnimationFrame(() => {
+      const fig = svgEl.querySelector(`[data-ring="0"]`) as HTMLElement | null;
+      if (fig && fig.scrollIntoView) fig.scrollIntoView({ block: "center", inline: "center", behavior: "auto" });
+    });
+  }
 }

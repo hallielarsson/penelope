@@ -105,10 +105,10 @@ function oPastSalt(p) {
     && (p.kind === "user-story" || p.kind === "version" || p.kind === "proposition" || p.kind === "artifact");
 }
 function oNodeWidth(p) {
-  return oIsHorizon(p) ? 300 : p.kind === "sublime" ? oSublimeFitWidth(p.content || p.slug) : CARD_W;
+  return oIsHorizon(p) ? 170 : p.kind === "sublime" ? oSublimeFitWidth(p.content || p.slug) : CARD_W;
 }
 function oNodeHeight(p) {
-  return oIsHorizon(p) ? 40
+  return oIsHorizon(p) ? 84
     : p.kind === "sublime" ? oSublimeFitHeight(p.content || p.slug)
     : oCardFitHeight(p.content || p.slug, p.kind);
 }
@@ -220,8 +220,10 @@ const O_KIND_LABEL = {
 };
 function oNodeHtml(d) {
   if (d.horizon) {
-    return `<div class="fld-horizon" title="The Event Horizon — the apophatic bound · ∞ mass · recedes as you near it; not a goal, a limit">
-        ✦ The Event Horizon of the Knowable Future ✦</div>`;
+    return `<div class="whl-fig" title="The Event Horizon — the apophatic bound · ∞ mass · recedes as you near it; not a goal, a limit">
+        <div class="whl-fig-seam"></div>
+        <div class="whl-fig-label">✦ The Event Horizon ✦</div>
+      </div>`;
   }
   if (d.kind === "sublime") {
     return `<div class="fld-greenstar" title="${esc(d.content || d.slug)} — a guiding goal that recedes as you near it">
