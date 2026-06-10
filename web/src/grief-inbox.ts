@@ -430,7 +430,7 @@ export function renderLedger(
 
     deps.api(`/remainders/${item.slug}/lineage`)
       .then((raw) => {
-        if (rightPane.dataset["slug"] === item.slug) return; // stale, skip
+        if (rightPane.dataset["slug"] !== item.slug) return; // a different grief was selected meanwhile
         buildDetail(item, raw as LineageResponse | null);
       })
       .catch(() => {

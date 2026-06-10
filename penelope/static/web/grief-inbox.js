@@ -296,8 +296,8 @@ export function renderLedger(board, data, deps) {
         rightPane.innerHTML = `<div class="gl-loading">reading lineage…</div>`;
         deps.api(`/remainders/${item.slug}/lineage`)
             .then((raw) => {
-            if (rightPane.dataset["slug"] === item.slug)
-                return; // stale, skip
+            if (rightPane.dataset["slug"] !== item.slug)
+                return; // a different grief was selected meanwhile
             buildDetail(item, raw);
         })
             .catch(() => {
