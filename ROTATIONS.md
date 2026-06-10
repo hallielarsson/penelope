@@ -1514,3 +1514,19 @@ data-about-a-lure (the salt-record candidate ontology, hers to cut).
 OPEN: Open Quiet muslin (field default folded vs visible — not yet made); the board-
 earns-its-keep question; per-screen wayfinding (chips aint it); Name/Details timing;
 the boot race; glance-column polish.
+
+## r104–r105 — The Wheel for Da Boys (6/10 afternoon, live at show-and-tell)
+Donovan (assembled dev) called the cut at 15:05: circular graph, sin outside, elden ring center.
+Sprint precipitated, stories promoted from his miss + her fig directive, flock funded on her
+"Full Zerg mode?" — hydralisk built the radial mode (155 equiv), zergling built sinpath (12 equiv),
+drone re-lined ten June-3/4 hits out of bugfix clothing. r104: the wheel turns, fig newton at
+center, eye-verified. Her UAT: whole wheel hard to use, rerender flicker. Pass 2 (her cuts: KEEP
+THE CARDS, same code as ribbon, polar projection): built pure (polarProjectLines,
+missGatherBearing — "where is the lure?" seats a miss by its gatherer's bearing), but live at
+full haze it measured a 42,499px canvas — shell reverted to dots, cards wait on her HYPERBOLIC
+rim compression. r105: fig spreads to the ribbon (oracle moved with the module), re-center gated
+to mode entry. Sprint CONCLUDED AT ITS RETRO (her new cut: retros close sprints; machine-pace
+retros are fable's in her absence). Five elder sprints also concluded; nine records rested; the
+wheel's unfinished rides into sprint-consolidate-dev-surface (tomorrow): views consolidation,
+graph revisit, maybe the graph THROUGH the focus modal. Her closing pair, both true: "the whole
+wheel is the hamartia" + "HIT: it did do what the boys requested."
