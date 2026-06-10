@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Muslin — the sprint strip stops being a wasteland</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; background: #0f1620; color: #e3e9f0; margin: 0; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #9aa7b6; margin: 0 0 22px; max-width: 760px; }
+  .rule { background: rgba(120,170,255,.08); border: 1px dashed rgba(120,170,255,.4); border-radius: 10px; padding: 12px 16px; margin-bottom: 22px; max-width: 760px; }
+  .rule b { color: #8ee0aa; }
+  .opts { display: flex; gap: 16px; flex-wrap: wrap; }
+  .opt { flex: 1 1 320px; background: #161d28; border: 1px solid #2a3340; border-radius: 12px; padding: 16px; }
+  .opt h2 { font-size: 16px; margin: 0 0 8px; }
+  .lean { box-shadow: 0 0 0 2px rgba(46,125,91,.5); }
+  .lean h2::after { content: "  ← I lean here"; color: #8ee0aa; font-size: 12px; font-weight: 600; }
+  .strip { display: flex; gap: 6px; align-items: center; background: #0c1118; border-radius: 8px; padding: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .chip { font-size: 11px; font-weight: 700; border-radius: 12px; padding: 3px 10px; background: rgba(107,118,134,.2); color: #aeb8c6; }
+  .chip.now { background: rgba(46,125,91,.3); color: #8ee0aa; outline: 1px solid #2e7d5b; }
+  .chip.now::before { content: "● "; }
+  .chip.star { background: transparent; color: #8ee0aa; }
+  .chip.ghost { opacity: .45; }
+  .pick { font-size: 11px; color: #9aa7b6; border: 1px dashed #2a3340; border-radius: 12px; padding: 3px 10px; }
+  .input { font-size: 11px; color: #9aa7b6; background: #161d28; border: 1px solid #2a3340; border-radius: 6px; padding: 3px 10px; min-width: 150px; }
+  .tradeoff { font-size: 12px; color: #c4ccd6; margin-top: 10px; }
+  .tradeoff .good::before { content: "✓ "; color: #8ee0aa; }
+  .tradeoff .bad::before { content: "✗ "; color: #f0a878; }
+  .zone { font-size: 11px; margin-top: 8px; color: #9aa7b6; }
+  .zone b { color: #ffc98a; }
+</style>
+</head>
+<body>
+  <h1>The sprint strip — 3 muslins</h1>
+  <p class="sub">Today's verdict: the strip is a <b>wasteland</b> — "I don't know where I am and things
+  I click on are not there." Judged by the <b>Golden Zone</b>: the strip is in-band when most clicks
+  on it land. Three ways to get there.</p>
+
+  <div class="rule"><b>The shared rule:</b> WHERE YOU ARE is always one bright, constant thing —
+  the current cut reads as <code>● now</code> wherever it appears. Nothing renders that can't be
+  clicked. Perished cuts don't pretend to be places.</div>
+
+  <div class="opts">
+    <div class="opt lean">
+      <h2>A — Here + the stars</h2>
+      <div class="strip">
+        <span class="chip now">What the Morning Found</span>
+        <span class="chip star">✦ Connecticut</span>
+        <span class="chip star">✦ New Jersey</span>
+        <span class="pick">other cuts ▾</span>
+      </div>
+      <div class="tradeoff">
+        <div class="good">One glance answers "where am I": the bright chip IS the answer.</div>
+        <div class="good">The receding horizon stays visible (the stars), everything else is summoned, never listed.</div>
+        <div class="good">Every visible thing is clickable — near-1.0 hit rate, deep in the band.</div>
+        <div class="bad">Two clicks to reach a non-current cut (open picker, choose).</div>
+      </div>
+      <div class="zone">Golden Zone read: <b>~e-side of center</b> — almost every click lands; the cost moved to one extra click, which is a price, not a miss.</div>
+    </div>
+
+    <div class="opt">
+      <h2>B — The bounded shelf</h2>
+      <div class="strip">
+        <span class="chip now">What the Morning Found</span>
+        <span class="chip">Stars and Spread</span>
+        <span class="chip">Flesh the Drag</span>
+        <span class="chip star">✦ CT</span>
+        <span class="chip star">✦ NJ</span>
+        <span class="pick">more ▾</span>
+      </div>
+      <div class="tradeoff">
+        <div class="good">The cuts you're actually moving between are one click away.</div>
+        <div class="good">Bounded: never more than ~5 chips; recency earns the shelf, nothing squats on it.</div>
+        <div class="bad">"Why is X on the shelf and not Y" needs the recency rule to be felt, or it reads arbitrary.</div>
+      </div>
+      <div class="zone">Golden Zone read: <b>in-band</b> if the recency guess is good; drifts miss-side when the shelf and your intent diverge.</div>
+    </div>
+
+    <div class="opt">
+      <h2>C — No strip; the lens is the place</h2>
+      <div class="strip">
+        <span class="chip now">lens: What the Morning Found ✕</span>
+        <span class="input">go to a cut… (type to filter)</span>
+      </div>
+      <div class="tradeoff">
+        <div class="good">One mechanism for "where am I" and "take me elsewhere" — the r94 lens chip plus the new type-to-filter picker, nothing else.</div>
+        <div class="good">Zero wasteland: nothing renders speculatively at all.</div>
+        <div class="bad">No ambient awareness of what other cuts exist — out of sight entirely until summoned.</div>
+        <div class="bad">Loses the stars: CT/NJ stop being visible lures, which fights "sublimes are the most important."</div>
+      </div>
+      <div class="zone">Golden Zone read: <b>in-band but blind</b> — clicks land, the horizon vanishes. Cheapest; coldest.</div>
+    </div>
+  </div>
+
+  <p class="sub" style="margin-top:22px">A keeps the metaphysics on screen (you, plus the green
+  lights, plus a door); B optimizes the commute; C optimizes the silence. A and C both satisfy
+  "open quiet"; only A keeps the stars. Tell me A/B/C or a fork.</p>
+</body>
+</html>
