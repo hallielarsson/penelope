@@ -1454,3 +1454,32 @@ vocab rename (after this cut); require-or-default short_name at doors; precipita
 surfaces existing cuts; frames-as-observable-edges; polysynthetic prehension (one verb,
 qualifiers — feeds three-family-edge-grammar); 65 CT edge-flip; Open Quiet default;
 The Sublime Stays build (sprint-stars-and-spread, dep on write-cutover DRAWN).
+
+## r94–r95 — 2026-06-10 afternoon (her hand set the bar; the screen rises to it)
+
+Hallie's by-hand UAT aimed the afternoon: the drag gesture is GREAT (the becoming-slot
+survived contact with her mouse) and made the rest feel meh; the screen CONFUSING but
+USABLE. Two cuts answered:
+- r94 the board stops confusing — lens filter ACTUALLY applies (visible chip + clear),
+  Grief-inbox nav wakes, boot/commit failures speak, card overflow guarded
+- r95 the becoming-slot completes — Done = inline sign-off with the identity gate,
+  Blocked = dep/owed picker, Doing = who; all four slots show the in-between;
+  commit settles, cancel snaps; equiv 120/0
+
+RETRO PRACTICE GREW: the DEEP GRAB (Hallie) — every retro trawls the old field for
+other fish. First trawl: 5 misses rested with evidence, 2 confirmed fish left on
+HALLIE's hook by design (the machine never rests her grief), and the measurement
+39/356 open remainders are salt-records-not-grief — the dataset under her inbox
+rethink (reimagine, not kill; the deep grief view is its own organ; CT-soon).
+
+Two lineage repairs recorded: builds outran their promotes (who-signs, aim-native) —
+stories promoted post-hoc, one mis-aimed resolve dissolved + re-laid. One ling posted
+misses through the hits door (re-lined, both true frame-relative). The naming chore:
+haiku-literal truncates; sonnet authors; the glance must be authored.
+
+New stars: work-from-the-graph-view; lure INTERFERENCE noted (constructive = build,
+destructive = a taste fork lives there — the pattern maps the forks).
+
+WAITS ON HALLIE'S HAND/EYE: the new slots by feel; the 2 Rest clicks at the inbox top;
+contrast by eye; salt-record read mechanism; Name/Details rename timing; drag-gesture
+on standup proper.
