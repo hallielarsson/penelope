@@ -67,8 +67,26 @@ const STATE: AppState = {
 type Lens = { mode: string; sprint: string | null };
 let LENS: Lens = { mode: "all", sprint: null };
 
+// ── error strip: honest failure shown instead of blank UI ────────────────────
+function showLoadError(msg: string): void {
+  let strip = document.getElementById("load-error-strip");
+  if (!strip) {
+    strip = document.createElement("div");
+    strip.id = "load-error-strip";
+    strip.className = "load-error-strip";
+    document.body.prepend(strip);
+  }
+  strip.textContent = `couldn't reach the graph: ${msg}`;
+  strip.style.display = "block";
+}
+function clearLoadError(): void {
+  const strip = document.getElementById("load-error-strip");
+  if (strip) strip.style.display = "none";
+}
+
 // ── the data load: read every projection live, then render every active view. ──
 async function load(): Promise<void> {
+  try {
   const [props, rerack, remainders, prehensions, sprintData, remAll] = await Promise.all([
     api("/propositions"),
     api("/rerack"),
@@ -104,12 +122,16 @@ async function load(): Promise<void> {
     v.stories.forEach((s: any) => { STATE.assignees[s.slug] = s.assignees || []; });
   }
 
+  clearLoadError();
   renderSprintBar();
   renderAimBoard();
   renderLanes();
   if (document.body.classList.contains("field-mode")) renderField();
   if (document.body.classList.contains("sprints-mode")) renderSprintView();
   if (document.body.classList.contains("standup-mode")) renderStandup();
+  } catch (err: any) {
+    showLoadError(err?.message || String(err));
+  }
 }
 
 // ── small pure helpers (ported verbatim) ──────────────────────────────────────
@@ -398,8 +420,36 @@ function remainderCard(rem: any): HTMLElement {
 function renderAimBoard(): void {
   const board = document.getElementById("aimboard");
   if (!board) return;
-  const cols = (STATE.board || { columns: { backlog: [], up_next: [], in_progress: [] } }).columns;
-  sliceRenderAimBoard(board, cols as any, { api, load, aimCard });
+  const rawCols = (STATE.board || { columns: { backlog: [], up_next: [], in_progress: [] } }).columns;
+  // LENS FILTER: when a sprint/current-assigned lens is active, only show matching cards.
+  const lf = STATE.lensFilter;
+  const filteredCols = lf
+    ? Object.fromEntries(
+        Object.entries(rawCols).map(([k, cards]) => [k, (cards as any[]).filter((c: any) => lf.has(c.slug))])
+      )
+    : rawCols;
+  // Lens chip: show what's active so the board's scope is unambiguous.
+  let chip = document.getElementById("lens-active-chip");
+  if (lf) {
+    const label = LENS.mode === "sprint"
+      ? `Sprint: ${STATE.props[LENS.sprint!]?.content || LENS.sprint}`
+      : "My current-sprint work";
+    if (!chip) {
+      chip = document.createElement("div");
+      chip.id = "lens-active-chip";
+      chip.className = "lens-chip";
+      board.parentElement!.insertBefore(chip, board);
+    }
+    chip.innerHTML = `<span class="lens-chip-label">${escapeHtml(label)}</span>`
+      + `<button class="lens-chip-clear" title="clear lens">✕</button>`;
+    chip.querySelector<HTMLButtonElement>(".lens-chip-clear")!.onclick = () => {
+      LENS = { mode: "all", sprint: null };
+      setLensButtons(); load();
+    };
+  } else if (chip) {
+    chip.remove();
+  }
+  sliceRenderAimBoard(board, filteredCols as any, { api, load, aimCard });
 }
 
 // the grief inbox (web/src/grief-inbox.ts) mounts on window.PenelopeGriefInbox.
@@ -827,6 +877,7 @@ async function openDrawer(slug: string, push = true): Promise<void> {
 }
 
 function setView(mode: string): void {
+  // "lanes" = no mode class (the CSS shows #board when no mode class is set)
   document.body.classList.toggle("board-mode", mode === "board");
   document.body.classList.toggle("field-mode", mode === "field");
   document.body.classList.toggle("sprints-mode", mode === "sprints");
@@ -842,6 +893,7 @@ function setView(mode: string): void {
   if (mode === "sprints") renderSprintView();
   if (mode === "spike") renderSpikeView();
   if (mode === "standup") renderStandup();
+  if (mode === "lanes") renderLanes();  // wake the grief inbox on nav click
 }
 
 async function showNewJersey(): Promise<void> {

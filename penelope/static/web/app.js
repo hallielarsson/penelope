@@ -44,50 +44,73 @@ const STATE = {
     depsByStory: {}, assignees: {}, lensFilter: null,
 };
 let LENS = { mode: "all", sprint: null };
+// ── error strip: honest failure shown instead of blank UI ────────────────────
+function showLoadError(msg) {
+    let strip = document.getElementById("load-error-strip");
+    if (!strip) {
+        strip = document.createElement("div");
+        strip.id = "load-error-strip";
+        strip.className = "load-error-strip";
+        document.body.prepend(strip);
+    }
+    strip.textContent = `couldn't reach the graph: ${msg}`;
+    strip.style.display = "block";
+}
+function clearLoadError() {
+    const strip = document.getElementById("load-error-strip");
+    if (strip)
+        strip.style.display = "none";
+}
 // ── the data load: read every projection live, then render every active view. ──
 async function load() {
-    const [props, rerack, remainders, prehensions, sprintData, remAll] = await Promise.all([
-        api("/propositions"),
-        api("/rerack"),
-        api("/remainders").catch(() => []),
-        api("/prehensions").catch(() => []),
-        api("/sprints").catch(() => ({ current: null, sprints: [] })),
-        api("/remainders?include_resolved=true").catch(() => null),
-    ]);
-    STATE.props = Object.fromEntries(props.map((p) => [p.slug, p]));
-    STATE.rerack = rerack;
-    STATE.remainders = remAll || remainders;
-    STATE.remainderStats = remAll
-        ? { resolved: remAll.filter((r) => r.resolved_into).length }
-        : null;
-    STATE.prehensions = prehensions;
-    STATE.sprints = sprintData.sprints || [];
-    STATE.currentSprint = sprintData.current;
-    STATE.board = await api("/board").catch(() => ({ columns: { backlog: [], up_next: [], in_progress: [] } }));
-    STATE.topology = await api("/topology").catch(() => ({ sublimes: [], precipitated: [], dates: [], deps: [] }));
-    STATE.depsByStory = {};
-    (STATE.topology.deps || []).forEach((d) => (STATE.depsByStory[d.dependent] = STATE.depsByStory[d.dependent] || []).push(d.dependency));
-    STATE.assignees = {};
-    STATE.lensFilter = null;
-    if (LENS.mode === "sprint" && LENS.sprint) {
-        const v = await api(`/view/sprint/${LENS.sprint}`).catch(() => ({ stories: [] }));
-        STATE.lensFilter = new Set(v.stories.map((s) => s.slug));
-        v.stories.forEach((s) => { STATE.assignees[s.slug] = s.assignees || []; });
+    try {
+        const [props, rerack, remainders, prehensions, sprintData, remAll] = await Promise.all([
+            api("/propositions"),
+            api("/rerack"),
+            api("/remainders").catch(() => []),
+            api("/prehensions").catch(() => []),
+            api("/sprints").catch(() => ({ current: null, sprints: [] })),
+            api("/remainders?include_resolved=true").catch(() => null),
+        ]);
+        STATE.props = Object.fromEntries(props.map((p) => [p.slug, p]));
+        STATE.rerack = rerack;
+        STATE.remainders = remAll || remainders;
+        STATE.remainderStats = remAll
+            ? { resolved: remAll.filter((r) => r.resolved_into).length }
+            : null;
+        STATE.prehensions = prehensions;
+        STATE.sprints = sprintData.sprints || [];
+        STATE.currentSprint = sprintData.current;
+        STATE.board = await api("/board").catch(() => ({ columns: { backlog: [], up_next: [], in_progress: [] } }));
+        STATE.topology = await api("/topology").catch(() => ({ sublimes: [], precipitated: [], dates: [], deps: [] }));
+        STATE.depsByStory = {};
+        (STATE.topology.deps || []).forEach((d) => (STATE.depsByStory[d.dependent] = STATE.depsByStory[d.dependent] || []).push(d.dependency));
+        STATE.assignees = {};
+        STATE.lensFilter = null;
+        if (LENS.mode === "sprint" && LENS.sprint) {
+            const v = await api(`/view/sprint/${LENS.sprint}`).catch(() => ({ stories: [] }));
+            STATE.lensFilter = new Set(v.stories.map((s) => s.slug));
+            v.stories.forEach((s) => { STATE.assignees[s.slug] = s.assignees || []; });
+        }
+        else if (LENS.mode === "current-assigned") {
+            const v = await api(`/view/current-assigned`).catch(() => ({ stories: [] }));
+            STATE.lensFilter = new Set(v.stories.map((s) => s.slug));
+            v.stories.forEach((s) => { STATE.assignees[s.slug] = s.assignees || []; });
+        }
+        clearLoadError();
+        renderSprintBar();
+        renderAimBoard();
+        renderLanes();
+        if (document.body.classList.contains("field-mode"))
+            renderField();
+        if (document.body.classList.contains("sprints-mode"))
+            renderSprintView();
+        if (document.body.classList.contains("standup-mode"))
+            renderStandup();
     }
-    else if (LENS.mode === "current-assigned") {
-        const v = await api(`/view/current-assigned`).catch(() => ({ stories: [] }));
-        STATE.lensFilter = new Set(v.stories.map((s) => s.slug));
-        v.stories.forEach((s) => { STATE.assignees[s.slug] = s.assignees || []; });
+    catch (err) {
+        showLoadError(err?.message || String(err));
     }
-    renderSprintBar();
-    renderAimBoard();
-    renderLanes();
-    if (document.body.classList.contains("field-mode"))
-        renderField();
-    if (document.body.classList.contains("sprints-mode"))
-        renderSprintView();
-    if (document.body.classList.contains("standup-mode"))
-        renderStandup();
 }
 // ── small pure helpers (ported verbatim) ──────────────────────────────────────
 function escapeHtml(s) {
@@ -383,8 +406,36 @@ function renderAimBoard() {
     const board = document.getElementById("aimboard");
     if (!board)
         return;
-    const cols = (STATE.board || { columns: { backlog: [], up_next: [], in_progress: [] } }).columns;
-    sliceRenderAimBoard(board, cols, { api, load, aimCard });
+    const rawCols = (STATE.board || { columns: { backlog: [], up_next: [], in_progress: [] } }).columns;
+    // LENS FILTER: when a sprint/current-assigned lens is active, only show matching cards.
+    const lf = STATE.lensFilter;
+    const filteredCols = lf
+        ? Object.fromEntries(Object.entries(rawCols).map(([k, cards]) => [k, cards.filter((c) => lf.has(c.slug))]))
+        : rawCols;
+    // Lens chip: show what's active so the board's scope is unambiguous.
+    let chip = document.getElementById("lens-active-chip");
+    if (lf) {
+        const label = LENS.mode === "sprint"
+            ? `Sprint: ${STATE.props[LENS.sprint]?.content || LENS.sprint}`
+            : "My current-sprint work";
+        if (!chip) {
+            chip = document.createElement("div");
+            chip.id = "lens-active-chip";
+            chip.className = "lens-chip";
+            board.parentElement.insertBefore(chip, board);
+        }
+        chip.innerHTML = `<span class="lens-chip-label">${escapeHtml(label)}</span>`
+            + `<button class="lens-chip-clear" title="clear lens">✕</button>`;
+        chip.querySelector(".lens-chip-clear").onclick = () => {
+            LENS = { mode: "all", sprint: null };
+            setLensButtons();
+            load();
+        };
+    }
+    else if (chip) {
+        chip.remove();
+    }
+    sliceRenderAimBoard(board, filteredCols, { api, load, aimCard });
 }
 // the grief inbox (web/src/grief-inbox.ts) mounts on window.PenelopeGriefInbox.
 function renderLanes() {
@@ -800,6 +851,7 @@ async function openDrawer(slug, push = true) {
         : `<div class="empty">—</div>`;
 }
 function setView(mode) {
+    // "lanes" = no mode class (the CSS shows #board when no mode class is set)
     document.body.classList.toggle("board-mode", mode === "board");
     document.body.classList.toggle("field-mode", mode === "field");
     document.body.classList.toggle("sprints-mode", mode === "sprints");
@@ -819,6 +871,8 @@ function setView(mode) {
         renderSpikeView();
     if (mode === "standup")
         renderStandup();
+    if (mode === "lanes")
+        renderLanes(); // wake the grief inbox on nav click
 }
 async function showNewJersey() {
     const list = document.getElementById("nj-list");

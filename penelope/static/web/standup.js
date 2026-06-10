@@ -186,6 +186,16 @@ export function openBecomingSlot(colCardsEl, slug, colKey, deps) {
         }
         catch (err) {
             console.error("commit failed", err);
+            const row = slot.querySelector(".su-slot-acts") ?? slot;
+            if (row) {
+                let errEl = row.querySelector(".slot-error");
+                if (!errEl) {
+                    errEl = document.createElement("div");
+                    errEl.className = "slot-error";
+                    row.appendChild(errEl);
+                }
+                errEl.textContent = `couldn't save: ${err?.message || String(err)}`;
+            }
         }
     };
 }

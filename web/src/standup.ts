@@ -206,6 +206,14 @@ export function openBecomingSlot(colCardsEl: HTMLElement, slug: string, colKey: 
         await post(`/stories/depend`, { dependent: slug, dependency: d });
       }
       deps.load(); // re-read: the committed edge moves the card for real
-    } catch (err) { console.error("commit failed", err); }
+    } catch (err: any) {
+      console.error("commit failed", err);
+      const row = slot.querySelector<HTMLElement>(".su-slot-acts") ?? slot;
+      if (row) {
+        let errEl = row.querySelector<HTMLElement>(".slot-error");
+        if (!errEl) { errEl = document.createElement("div"); errEl.className = "slot-error"; row.appendChild(errEl); }
+        errEl.textContent = `couldn't save: ${err?.message || String(err)}`;
+      }
+    }
   };
 }
