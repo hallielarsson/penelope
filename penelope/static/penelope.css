@@ -820,16 +820,46 @@ body.field-mode.legend-dismissed #legend-reopen {
   background: rgba(74,144,217,.07); display: flex; flex-direction: column; gap: 7px; }
 .su-slot-done   { border-color: #2e7d5b; background: rgba(46,125,91,.08); }
 .su-slot-blocked{ border-color: #b5824a; background: rgba(181,130,74,.08); }
+.su-slot-doing  { border-color: #4a90d9; background: rgba(74,144,217,.09); }
+.su-slot-next   { border-color: #7c5cbf; background: rgba(124,92,191,.08); }
 .su-slot-card { font-size: 12px; font-weight: 600; color: var(--ink); }
 .su-slot-note { font-size: 11px; color: var(--ink-soft); font-style: italic; }
+.su-slot-fields { display: flex; flex-direction: column; gap: 5px; }
 .su-slot-fields input, .su-slot-fields select {
   width: 100%; font-size: 12px; padding: 4px 7px; border: 1px solid #36404e;
   border-radius: 6px; background: #0f1620; color: #e3e9f0; box-sizing: border-box; }
+/* Done: verdict toggle row */
+.su-verdict-row { display: flex; gap: 6px; }
+.su-verdict { border: 1px solid #36404e; background: none; color: var(--ink-soft); border-radius: 7px;
+  font-size: 12px; padding: 3px 11px; cursor: pointer; transition: background .15s, color .15s; }
+.su-verdict[aria-pressed="true"][data-land="hit"] { background: #14331f; border-color: #2e7d5b; color: #8ee0aa; }
+.su-verdict[aria-pressed="true"][data-land="miss"] { background: #2d1414; border-color: #7d3030; color: #e0a0a0; }
+/* Doing: user quick-picks */
+.su-who-picks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.su-who-pick { border: 1px solid #36404e; background: none; color: var(--ink-soft); border-radius: 12px;
+  font-size: 11px; padding: 2px 9px; cursor: pointer; }
+.su-who-pick:hover { background: rgba(74,144,217,.15); color: var(--ink); border-color: #4a90d9; }
+/* Blocked: mode-switch row */
+.su-block-mode-row { display: flex; gap: 6px; }
+.su-block-mode { border: 1px solid #36404e; background: none; color: var(--ink-soft); border-radius: 7px;
+  font-size: 11px; padding: 3px 10px; cursor: pointer; }
+.su-block-mode.active { background: rgba(181,130,74,.18); border-color: #b5824a; color: #e0c080; }
+/* error surface */
+.su-slot-err { font-size: 11px; color: #e0a0a0; background: rgba(181,48,48,.1); border: 1px solid #7d3030;
+  border-radius: 6px; padding: 3px 8px; }
+/* settle (commit success) and cancel animations */
+@keyframes su-settle { from { opacity: 1; transform: none; } to { opacity: 0; transform: scaleY(.85); } }
+@keyframes su-snap   { from { opacity: 1; } to { opacity: 0; } }
+.su-slot-settled  { animation: su-settle .55s ease forwards; pointer-events: none; }
+.su-slot-cancelled{ animation: su-snap .22s ease forwards; pointer-events: none; }
 .su-slot-acts { display: flex; gap: 6px; }
 .su-commit { border: 1px solid #2e7d5b; background: #14331f; color: #8ee0aa; border-radius: 7px;
   font-size: 12px; font-weight: 600; padding: 3px 12px; cursor: pointer; }
 .su-cancel { border: 1px solid #4a3030; background: none; color: #b98; border-radius: 7px;
   font-size: 12px; padding: 3px 10px; cursor: pointer; }
+/* hover feedback: column lights up on dragover */
+.su-col { transition: background .15s; }
+.su-drop-over .su-col-head { color: #4a90d9; }
 
 /* ── ⊹ One-table muslin (spike grammar, read-only) ───────────────────────── */
 .spikeview-head .spikeview-sub { font-weight: 400; color: #6b778c; font-size: 13px; }

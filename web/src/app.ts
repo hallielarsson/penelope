@@ -747,6 +747,8 @@ function standupDeps(): StandupDeps {
     contentOf: (slug: string) => (STATE.props[slug]?.content) || slug,
     assigneesOf: (slug: string) => STATE.assignees[slug] || [],
     otherStories: (exclude: string) => standupOtherStories(exclude),
+    requireSigner,
+    users: () => _whoModalUsers.length ? _whoModalUsers : [],
   } as StandupDeps;
 }
 function standupColumns(colMap: any, compact = false): HTMLDivElement {

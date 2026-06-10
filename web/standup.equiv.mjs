@@ -31,14 +31,38 @@ function oracleBlockTag(colKey, blockedBy) {
   }
   return null;
 }
-function oracleSlotFields(colKey, others) {
-  if (colKey === "doing") return `<input class="su-slot-who" type="text" placeholder="assign to (name)…">`;
+// Oracle updated for story-the-slot-pattern-completes-every-column:
+// done → full sign-off form (verdict toggles + felt + remainder)
+// blocked → mode-switch (depends-on story | owed sign-off)
+// doing → who input + optional user quick-picks
+function oracleSlotFields(colKey, others, users = []) {
+  if (colKey === "doing") {
+    const userBtns = users.map((u) =>
+      `<button type="button" class="su-who-pick" data-who="${escapeHtml(u)}">${escapeHtml(u)}</button>`
+    ).join("");
+    return `<input class="su-slot-who" type="text" placeholder="assign to (name)…">` +
+      (userBtns ? `<div class="su-who-picks">${userBtns}</div>` : "");
+  }
   if (colKey === "next") return `<div class="su-slot-note">unassign — drop this story back to the open pool</div>`;
-  if (colKey === "done") return `<input class="su-slot-felt" type="text" placeholder="what you felt (Done = a sign-off, needs your read)…">`;
+  if (colKey === "done") {
+    return `<div class="su-verdict-row">` +
+      `<button type="button" class="su-verdict" data-land="hit" aria-pressed="false">✓ landed</button>` +
+      `<button type="button" class="su-verdict" data-land="miss" aria-pressed="false">✗ didn't</button>` +
+      `</div>` +
+      `<input class="su-slot-felt" type="text" placeholder="what you felt — your read…">` +
+      `<input class="su-slot-rem" type="text" placeholder="remainder (anything else you noticed)">`;
+  }
   // blocked
-  return `<select class="su-slot-dep"><option value="">— what blocks it? pick a story —</option>` +
-    others.map((o) => `<option value="${o.value}">${escapeHtml(o.label.slice(0, 50))}</option>`).join("") +
-    `</select>`;
+  const storyOpts = `<option value="">— depends on which story? —</option>` +
+    others.map((o) => `<option value="${o.value}">${escapeHtml(o.label.slice(0, 50))}</option>`).join("");
+  const signerOpts = `<option value="">— owed sign-off from whom? —</option>` +
+    users.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
+  return `<div class="su-block-mode-row">` +
+    `<button type="button" class="su-block-mode active" data-mode="dep">⇲ depends on story</button>` +
+    `<button type="button" class="su-block-mode" data-mode="sig">✋ owed sign-off</button>` +
+    `</div>` +
+    `<select class="su-slot-dep" data-block-select="dep">${storyOpts}</select>` +
+    `<select class="su-slot-signer" data-block-select="sig" style="display:none">${signerOpts}</select>`;
 }
 const oracleVerb = { doing: "assign", next: "send to Next", done: "sign off", blocked: "mark blocked" };
 const oracleAct = { doing: "assign", next: "unassign", done: "sign-off", blocked: "depend" };
@@ -76,6 +100,12 @@ for (const c of STANDUP_COLS) for (const others of otherSets) {
   eq(m.fieldsHtml, oracleSlotFields(c.key, others), `slotFields ${c.key} [${others.length}]`);
   eq(m.verb, oracleVerb[c.key], `slotVerb ${c.key}`);
   eq(m.act, oracleAct[c.key], `slotAct ${c.key}`);
+}
+// with users
+const userSets = [[], ["hallie", "claude"]];
+for (const c of STANDUP_COLS) for (const others of otherSets) for (const users of userSets) {
+  const m = slotModel(c.key, others, users);
+  eq(m.fieldsHtml, oracleSlotFields(c.key, others, users), `slotFields+users ${c.key} [${others.length}] [${users.length}]`);
 }
 
 console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);

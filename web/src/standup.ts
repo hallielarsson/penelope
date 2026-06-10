@@ -58,30 +58,49 @@ export interface SlotModel {
   /** the fields block innerHTML (input/select/note), byte-identical to the monolith. */
   readonly fieldsHtml: string;
   /** which act the commit performs (drives the DOM shell's POST). */
-  readonly act: "assign" | "unassign" | "sign-off" | "depend";
+  readonly act: "assign" | "unassign" | "sign-off" | "depend" | "require-signoff";
 }
 
-/** Build the slot model for a column. Mirrors openBecomingSlot's per-column branch
- *  exactly: doing→assign(who), next→unassign(note), done→sign-off(felt), blocked→
- *  depend(pick). The Blocked select is built from `others` verbatim. */
-export function slotModel(colKey: string, others: ReadonlyArray<SlotOption> = []): SlotModel {
+/** Build the slot model for a column. doing→assign(who), next→unassign(note), done→
+ *  sign-off(felt+verdict toggles), blocked→depend(pick story or owed-signoff). */
+export function slotModel(colKey: string, others: ReadonlyArray<SlotOption> = [], users: ReadonlyArray<string> = []): SlotModel {
   if (colKey === "doing") {
+    const userBtns = users.map((u) =>
+      `<button type="button" class="su-who-pick" data-who="${escapeHtml(u)}">${escapeHtml(u)}</button>`
+    ).join("");
     return { verb: "assign", act: "assign",
-      fieldsHtml: `<input class="su-slot-who" type="text" placeholder="assign to (name)…">` };
+      fieldsHtml:
+        `<input class="su-slot-who" type="text" placeholder="assign to (name)…">` +
+        (userBtns ? `<div class="su-who-picks">${userBtns}</div>` : "") };
   }
   if (colKey === "next") {
     return { verb: "send to Next", act: "unassign",
       fieldsHtml: `<div class="su-slot-note">unassign — drop this story back to the open pool</div>` };
   }
   if (colKey === "done") {
+    // Full sign-off form: verdict toggles + felt text (mirrors aimCard's signoff-form)
     return { verb: "sign off", act: "sign-off",
-      fieldsHtml: `<input class="su-slot-felt" type="text" placeholder="what you felt (Done = a sign-off, needs your read)…">` };
+      fieldsHtml:
+        `<div class="su-verdict-row">` +
+          `<button type="button" class="su-verdict" data-land="hit" aria-pressed="false">✓ landed</button>` +
+          `<button type="button" class="su-verdict" data-land="miss" aria-pressed="false">✗ didn't</button>` +
+        `</div>` +
+        `<input class="su-slot-felt" type="text" placeholder="what you felt — your read…">` +
+        `<input class="su-slot-rem" type="text" placeholder="remainder (anything else you noticed)">` };
   }
-  // blocked
-  const opts = `<option value="">— what blocks it? pick a story —</option>` +
+  // blocked — two sub-modes: depends-on a story, or owed a sign-off
+  const storyOpts = `<option value="">— depends on which story? —</option>` +
     others.map((o) => `<option value="${o.value}">${escapeHtml(o.label.slice(0, 50))}</option>`).join("");
+  const signerOpts = `<option value="">— owed sign-off from whom? —</option>` +
+    users.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
   return { verb: "mark blocked", act: "depend",
-    fieldsHtml: `<select class="su-slot-dep">${opts}</select>` };
+    fieldsHtml:
+      `<div class="su-block-mode-row">` +
+        `<button type="button" class="su-block-mode active" data-mode="dep">⇲ depends on story</button>` +
+        `<button type="button" class="su-block-mode" data-mode="sig">✋ owed sign-off</button>` +
+      `</div>` +
+      `<select class="su-slot-dep" data-block-select="dep">${storyOpts}</select>` +
+      `<select class="su-slot-signer" data-block-select="sig" style="display:none">${signerOpts}</select>` };
 }
 
 // ── the impure deps handed in across the seam ────────────────────────────────
@@ -96,6 +115,10 @@ export interface StandupDeps {
   readonly assigneesOf: (slug: string) => string[];
   /** the pickable other-stories for a Blocked slot (already excludes the dragged one). */
   readonly otherStories: (excludeSlug: string) => SlotOption[];
+  /** require identity before sign-off — returns signer name or null if cancelled. */
+  readonly requireSigner: () => Promise<string | null>;
+  /** known users for pickers (doing/blocked-signer). */
+  readonly users: () => string[];
 }
 
 // ── the DOM shell (thin, impure) ─────────────────────────────────────────────
@@ -162,6 +185,23 @@ export function standupColumns(colMap: any, deps: StandupDeps, compact = false):
   return cols;
 }
 
+/** Show an error inside the slot — visible to the user, not swallowed. */
+function slotError(slot: HTMLElement, msg: string): void {
+  let errEl = slot.querySelector<HTMLElement>(".su-slot-err");
+  if (!errEl) {
+    errEl = document.createElement("div");
+    errEl.className = "su-slot-err";
+    slot.appendChild(errEl);
+  }
+  errEl.textContent = msg;
+}
+
+/** Animate the slot settling (commit succeeded): fade-green flash, then remove. */
+function slotSettle(slot: HTMLElement, load: () => void): void {
+  slot.classList.add("su-slot-settled");
+  setTimeout(() => { slot.remove(); load(); }, 600);
+}
+
 /** Open a pending becoming-slot at the top of a column: fill the act → Commit (POSTs the
  *  real edge, then deps.load() re-reads and the card moves for real) or Cancel (slot
  *  perishes, nothing moved). The card never lied — the slot is the becoming made visible. */
@@ -169,7 +209,8 @@ export function openBecomingSlot(colCardsEl: HTMLElement, slug: string, colKey: 
   colCardsEl.querySelectorAll(".su-slot").forEach((s) => s.remove()); // one slot per column
   const name = deps.contentOf(slug) || slug;
   const others = colKey === "blocked" ? deps.otherStories(slug) : [];
-  const m = slotModel(colKey, others);
+  const knownUsers = deps.users();
+  const m = slotModel(colKey, others, knownUsers);
   const slot = document.createElement("div");
   slot.className = `su-slot su-slot-${colKey}`;
   slot.innerHTML =
@@ -178,42 +219,94 @@ export function openBecomingSlot(colCardsEl: HTMLElement, slug: string, colKey: 
     `<div class="su-slot-acts"><button class="su-commit">✓ commit</button>` +
     `<button class="su-cancel">cancel</button></div>`;
   colCardsEl.insertBefore(slot, colCardsEl.firstChild);
+
   const felt = slot.querySelector<HTMLInputElement>(".su-slot-felt");
   const who = slot.querySelector<HTMLInputElement>(".su-slot-who");
   const dep = slot.querySelector<HTMLSelectElement>(".su-slot-dep");
-  (slot.querySelector(".su-cancel") as HTMLElement).onclick = (e) => { e.stopPropagation(); slot.remove(); };
+  const signerSel = slot.querySelector<HTMLSelectElement>(".su-slot-signer");
+
+  // Done: verdict toggle wiring
+  slot.querySelectorAll<HTMLButtonElement>(".su-verdict").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const isPressed = btn.getAttribute("aria-pressed") === "true";
+      // toggle off siblings, then toggle self
+      slot.querySelectorAll<HTMLButtonElement>(".su-verdict").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      btn.setAttribute("aria-pressed", String(!isPressed));
+    };
+  });
+
+  // Blocked: mode-switch wiring (dep story ↔ owed signoff)
+  slot.querySelectorAll<HTMLButtonElement>(".su-block-mode").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      slot.querySelectorAll<HTMLButtonElement>(".su-block-mode").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const mode = btn.dataset["mode"];
+      if (dep) dep.style.display = mode === "dep" ? "" : "none";
+      if (signerSel) signerSel.style.display = mode === "sig" ? "" : "none";
+    };
+  });
+
+  // Doing: user-picker quick-fill buttons
+  slot.querySelectorAll<HTMLButtonElement>(".su-who-pick").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (who) { who.value = btn.dataset["who"] || ""; who.focus(); }
+    };
+  });
+
+  (slot.querySelector(".su-cancel") as HTMLElement).onclick = (e) => {
+    e.stopPropagation();
+    slot.classList.add("su-slot-cancelled");
+    setTimeout(() => slot.remove(), 250);
+  };
   if (felt) felt.focus();
-  if (who) who.focus();
+  else if (who) who.focus();
+
   const post = (path: string, body: unknown) =>
     deps.api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
   (slot.querySelector(".su-commit") as HTMLElement).onclick = async (e) => {
     e.stopPropagation();
+    // clear any previous error
+    const prev = slot.querySelector(".su-slot-err"); if (prev) prev.remove();
     try {
       if (m.act === "assign") {
         const person = (who?.value || "").trim();
-        if (!person) { who?.focus(); return; }
+        if (!person) { who?.focus(); slotError(slot, "assign to someone — name required"); return; }
         await post(`/stories/${slug}/assign`, { person });
       } else if (m.act === "unassign") {
         const holders = deps.assigneesOf(slug).map((a) => a.replace(/^frame-/, ""));
         for (const p of holders) await post(`/stories/${slug}/unassign`, { person: p });
+        if (!holders.length) await post(`/stories/${slug}/unassign`, { person: "" });
       } else if (m.act === "sign-off") {
+        const pressed = slot.querySelector<HTMLButtonElement>('.su-verdict[aria-pressed="true"]');
+        const verdict = pressed ? (pressed.dataset["land"] as "hit" | "miss") : null;
         const f = (felt?.value || "").trim();
-        if (!f) { felt?.focus(); return; } // Done needs your read — no silent done
-        await post(`/stories/${slug}/sign-off`, { by: "hallie", verdict: "hit", felt: f });
+        const rem = (slot.querySelector<HTMLInputElement>(".su-slot-rem")?.value || "").trim() || null;
+        if (verdict && !f) { felt?.focus(); slotError(slot, "a verdict needs your felt — what happened?"); return; }
+        if (!verdict && !f && !rem) { felt?.focus(); slotError(slot, "at least a note or a verdict — this is a sign-off"); return; }
+        // require identity — the human signature cannot be forged
+        const signer = await deps.requireSigner();
+        if (!signer) { slotError(slot, "sign-off needs your identity — set who signs first"); return; }
+        await post(`/stories/${slug}/sign-off`, { by: signer, verdict, felt: f || null, remainder: rem });
       } else if (m.act === "depend") {
-        const d = dep?.value || "";
-        if (!d) { dep?.focus(); return; }
-        await post(`/stories/depend`, { dependent: slug, dependency: d });
+        const activeMode = slot.querySelector<HTMLButtonElement>(".su-block-mode.active")?.dataset["mode"];
+        if (activeMode === "sig") {
+          const signerVal = (signerSel?.value || "").trim();
+          if (!signerVal) { signerSel?.focus(); slotError(slot, "pick who owes the sign-off"); return; }
+          await post(`/stories/${slug}/require-signoff`, { from: signerVal });
+        } else {
+          const d = dep?.value || "";
+          if (!d) { dep?.focus(); slotError(slot, "pick the story this depends on"); return; }
+          await post(`/stories/depend`, { dependent: slug, dependency: d });
+        }
       }
-      deps.load(); // re-read: the committed edge moves the card for real
-    } catch (err: any) {
-      console.error("commit failed", err);
-      const row = slot.querySelector<HTMLElement>(".su-slot-acts") ?? slot;
-      if (row) {
-        let errEl = row.querySelector<HTMLElement>(".slot-error");
-        if (!errEl) { errEl = document.createElement("div"); errEl.className = "slot-error"; row.appendChild(errEl); }
-        errEl.textContent = `couldn't save: ${err?.message || String(err)}`;
-      }
+      slotSettle(slot, deps.load);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      slotError(slot, `commit failed — ${msg}`);
     }
   };
 }

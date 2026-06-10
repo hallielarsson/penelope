@@ -726,6 +726,8 @@ function standupDeps() {
         contentOf: (slug) => (STATE.props[slug]?.content) || slug,
         assigneesOf: (slug) => STATE.assignees[slug] || [],
         otherStories: (exclude) => standupOtherStories(exclude),
+        requireSigner,
+        users: () => _whoModalUsers.length ? _whoModalUsers : [],
     };
 }
 function standupColumns(colMap, compact = false) {
