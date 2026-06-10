@@ -177,7 +177,7 @@
        the drawer, setView, the bootstrap, and every render bridge (importing the typed slices
        directly). A missing symbol is now a tsc error, not a silent blank view. There is no
        hand-editable monofile left to add code into. -->
-  <script type="module" src="/static/web/app.js?v=7"></script>
+  <script type="module" src="/static/web/app.js?v=8"></script>
   <!-- TS strangler seams (compiled ES modules). main.js mounts the cross-script window.Penelope*
        seams app.ts reads (traversal modal); if a container is absent it no-ops. -->
   <script type="module" src="/static/web/main.js?v=11"></script>
@@ -195,6 +195,10 @@
   <!-- Field-filter strangler slice (web/src/field-filter.ts → static/web/field-filter.js).
        Self-mounts window.PenelopeFieldFilter; renderField() prefers its typed predicate
        (showPast + structureOnly axes), falls back to inline isPastSalt if absent. -->
-  <script type="module" src="/static/web/field-filter.js?v=1"></script>
+  <!-- fieldview.ts: per-card fold toggle (story-the-sublime-stays-its-tree-folds, 6/10).
+       Sublimes never fold; per-card fold toggle collapses exclusive lineage trees.
+       Fold state is session view state only (localStorage penelope.folds). -->
+  <script type="module" src="/static/web/fieldview.js?v=1"></script>
+  <script type="module" src="/static/web/field-filter.js?v=2"></script>
 </body>
 </html>

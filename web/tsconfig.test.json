@@ -12,7 +12,10 @@
     "src/field-filter.test.ts",
     "src/grief-inbox.ts",
     "src/fit.ts",
-    "src/grief-inbox.test.ts"
+    "src/grief-inbox.test.ts",
+    "src/fieldview.ts",
+    "src/traversal.ts",
+    "src/fieldview-fold.test.ts"
   ],
   "exclude": []
 }

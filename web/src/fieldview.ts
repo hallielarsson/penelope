@@ -123,7 +123,15 @@ export function isLureKind(p: FieldProp): boolean {
  *  A node that ALSO leads to a VISIBLE sublime is KEPT (it still serves something you see) —
  *  so we only hide nodes whose every upward path is into hidden ground. Edge predicates that
  *  mean "leads toward / is gathered into": lures, plans, prehends, precipitates-from,
- *  depends-on, divides-into. (story-graph-toggle-prehension-filter, per-frame hide.) */
+ *  depends-on, divides-into. (story-graph-toggle-prehension-filter, per-frame hide.)
+ *
+ *  SUPERSEDED (story-the-sublime-stays-its-tree-folds, 6/10): sublimes NEVER drop from the
+ *  field — they are the fixed stars. The UI no longer passes them in `hidden`; the
+ *  /hidden-sublimes doors remain (the field-sublimes panel stays) but the field no longer
+ *  drives hide/show of the sublime NODE ITSELF. Only the TREE UNDER a card folds now, via
+ *  per-card fold toggles (foldedCards session state). This function keeps working for
+ *  possible future per-frame subtree hiding of non-sublime nodes; sublimes are filtered OUT
+ *  of the `hidden` list by the renderField call-site before this function is called. */
 export function hiddenSubtree(
   prehensions: ReadonlyArray<{ subject: string; predicate: string; object: string }>,
   hidden: ReadonlyArray<string>,
@@ -160,6 +168,120 @@ export function hiddenSubtree(
     if (!intoVisible.has(slug)) drop.add(slug);   // serves only hidden ground → drop
   }
   return drop;
+}
+
+// ── PER-CARD FOLD STATE (story-the-sublime-stays-its-tree-folds) ──────────────
+// Fold state is per-session VIEW STATE — NOT a graph fact, NOT persisted to the graph.
+// Persisted only in localStorage (key "penelope.folds") as a JSON array of folded slugs.
+// A fold is a read-frame: the card stays visible, its lineage tree (nodes that prehend
+// TOWARD it) collapses. Sublimes never fold (they're the fixed stars).
+//
+// DEFAULT-FLIP NOTE: the current default is everything unfolded (Open Quiet = start-folded
+// is a separate tentative fork being muslined). To flip the default to "start folded",
+// change the single line in `initFoldState` marked "DEFAULT: unfolded" — swap the
+// Set initialiser to include all foldable slugs. One line, one place.
+
+const FOLD_STORAGE_KEY = "penelope.folds";
+
+/** Load fold state from localStorage (or return empty = everything unfolded). */
+export function loadFoldState(): Set<string> {
+  try {
+    if (typeof localStorage !== "undefined") {
+      const raw = localStorage.getItem(FOLD_STORAGE_KEY);
+      if (raw) return new Set(JSON.parse(raw) as string[]);
+    }
+  } catch {
+    // ignore parse/storage errors — fail open (unfolded)
+  }
+  return new Set<string>(); // DEFAULT: unfolded ← flip default here (see note above)
+}
+
+/** Persist fold state to localStorage. */
+export function saveFoldState(folded: Set<string>): void {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(FOLD_STORAGE_KEY, JSON.stringify([...folded]));
+    }
+  } catch {
+    // ignore — session-only if storage unavailable
+  }
+}
+
+/** The TOWARD predicates: edges that mean "this node prehends TOWARD / is gathered into".
+ *  Walking these backward from a card reaches its lineage tree. */
+export const TOWARD_PREDICATES = new Set([
+  "lures", "plans", "prehends", "precipitates-from", "depends-on", "divides-into",
+]);
+
+/** Compute the set of slugs that form the lineage tree OF a given card: all nodes that
+ *  prehend toward `rootSlug` transitively via TOWARD predicates, excluding nodes that
+ *  ALSO reach a different visible root (so folding one card doesn't hide shared nodes),
+ *  and excluding sublime/event-horizon nodes (fixed stars — they never fold away).
+ *  PURE: same (prehensions, rootSlug, visibleSlugs, kindOf) → same set. Returns an empty
+ *  set if the card has no incoming lineage, or if all its lineage nodes are shared. The
+ *  root itself is NOT included (it stays visible as the fold anchor). */
+export function cardLineageTree(
+  prehensions: ReadonlyArray<{ subject: string; predicate: string; object: string }>,
+  rootSlug: string,
+  visibleSlugs: ReadonlySet<string>,
+  /** optional: kind lookup so sublimes/horizons are never added to the fold-drop set. */
+  kindOf?: (slug: string) => string | null | undefined,
+): Set<string> {
+  // incoming[obj] = subjects that point toward obj via a TOWARD predicate
+  const incoming = new Map<string, string[]>();
+  for (const e of prehensions) {
+    if (!TOWARD_PREDICATES.has(e.predicate)) continue;
+    if (!incoming.has(e.object)) incoming.set(e.object, []);
+    incoming.get(e.object)!.push(e.subject);
+  }
+
+  // BFS backward from rootSlug: collect all nodes that prehend toward it
+  const intoRoot = new Set<string>();
+  const stack = [rootSlug];
+  const visitedR = new Set<string>([rootSlug]);
+  while (stack.length) {
+    const cur = stack.pop()!;
+    for (const sub of incoming.get(cur) ?? []) {
+      if (visitedR.has(sub)) continue;
+      visitedR.add(sub);
+      intoRoot.add(sub);
+      stack.push(sub);
+    }
+  }
+  if (!intoRoot.size) return new Set<string>();
+
+  // For each OTHER visible slug that isn't rootSlug, compute what it reaches (BFS backward).
+  // A node shared with any other visible root stays visible even when rootSlug is folded.
+  const intoOthers = new Set<string>();
+  for (const other of visibleSlugs) {
+    if (other === rootSlug) continue;
+    const stack2 = [other];
+    const visited2 = new Set<string>([other]);
+    while (stack2.length) {
+      const cur = stack2.pop()!;
+      for (const sub of incoming.get(cur) ?? []) {
+        if (visited2.has(sub)) continue;
+        visited2.add(sub);
+        intoOthers.add(sub);
+        stack2.push(sub);
+      }
+    }
+  }
+
+  // lineage tree = nodes into rootSlug that are NOT into any other visible root,
+  // and are NOT sublimes/event-horizons (fixed stars never fold away).
+  const isFixedStar = (slug: string): boolean => {
+    if (!kindOf) return false;
+    const k = kindOf(slug);
+    return k === "sublime" || k === "event-horizon";
+  };
+  const tree = new Set<string>();
+  for (const slug of intoRoot) {
+    if (intoOthers.has(slug)) continue;
+    if (isFixedStar(slug)) continue;
+    tree.add(slug);
+  }
+  return tree;
 }
 
 // FUZZ (r31): a projection renders at a FIDELITY = how actual it is. Crisp = salted +
@@ -442,23 +564,43 @@ export const KIND_LABEL: Readonly<Record<string, string>> = {
   "user-frame": "person",
 };
 
-/** A node's face innerHTML — verbatim from the monolith's `node.html(d => …)`. Three
- *  faces: the event-horizon banner, a sublime green-star, or a bucketed card. PURE. */
-export function fieldNodeHtml(d: FieldNode): string {
+/** A node's face innerHTML — verbatim from the monolith's `node.html(d => …)`, extended with
+ *  per-card fold toggles (story-the-sublime-stays-its-tree-folds). Three faces: the
+ *  event-horizon banner, a sublime green-star (with optional fold count chip), or a bucketed
+ *  card (with optional fold toggle). PURE given the same inputs. */
+export function fieldNodeHtml(
+  d: FieldNode,
+  /** if non-null: the card has a foldable lineage tree with this many nodes. */
+  foldCount: number | null = null,
+  /** is the tree currently folded? */
+  isFolded = false,
+): string {
   if (d.horizon) {
     return `<div class="fld-horizon" title="The Event Horizon — the apophatic bound · ∞ mass · recedes as you near it; not a goal, a limit">
         ✦ The Event Horizon of the Knowable Future ✦</div>`;
   }
   if (d.kind === "sublime") {
+    // Sublimes keep their ✦ star; when a tree is folded under them, show the count chip.
+    const chip = foldCount !== null && isFolded
+      ? `<span class="gs-fold-chip" title="${foldCount} nodes folded under this star">▸ ${foldCount}</span>`
+      : "";
     return `<div class="fld-greenstar" title="${escapeHtml(d.content || d.slug)} — a guiding goal that recedes as you near it">
         <span class="gs-star">✦</span>
-        <span class="gs-title">${escapeHtml(clip(d.content || d.slug, 90))}</span></div>`;
+        <span class="gs-title">${escapeHtml(clip(d.content || d.slug, 90))}</span>${chip}</div>`;
   }
   const cls = d.bucket === "doable" ? "fld-doable" : d.bucket === "invalid" ? "fld-invalid" : "";
+  // Fold toggle: ▸/▾ + count if the card has a lineage tree (story-the-sublime-stays-its-tree-folds).
+  // data-fold-toggle marks the element so the click handler can intercept it without opening the drawer.
+  const foldToggle =
+    foldCount !== null
+      ? `<button class="fld-fold-toggle" data-fold-toggle="1" title="Show What Gets Us Here"
+           aria-label="${isFolded ? "unfold" : "fold"} lineage tree (${foldCount} nodes)"
+           aria-expanded="${!isFolded}">${isFolded ? "▸" : "▾"} ${foldCount}</button>`
+      : "";
   return `<div class="fld-card ${cls}" data-phase="${d.phase}" title="${escapeHtml(d.content || d.slug)}">
         <div class="fld-kind">${KIND_LABEL[d.kind as string] || d.kind || "note"}</div>
         <div class="fld-title">${escapeHtml(clip(d.content || d.slug, 90))}</div>
-        <div class="fld-foot"><span class="chip phase-${d.phase}">${d.phase}</span></div>
+        <div class="fld-foot"><span class="chip phase-${d.phase}">${d.phase}</span>${foldToggle}</div>
       </div>`;
 }
 
@@ -527,12 +669,22 @@ export interface FieldViewDeps {
   };
   /** open the node drawer (the click/Enter handler). */
   readonly openDrawer: (slug: string) => void;
-  /** the sublimes THIS observer-frame hides (frame --hides--> sublime). Each hidden sublime
-   *  + its lured subtree is dropped from the field. Per-frame = per-user (users are frames). */
+  /** the sublimes THIS observer-frame hides (frame --hides--> sublime).
+   *  SUPERSEDED for sublime nodes themselves (story-the-sublime-stays-its-tree-folds, 6/10):
+   *  sublimes ALWAYS render in the field — they are the fixed stars. The /hidden-sublimes
+   *  doors remain open (field-sublimes panel stays) but the field no longer drives sublime-
+   *  node hide/show. Only the TREE UNDER a card folds via per-card fold toggles now.
+   *  hiddenSublimes is still read here for possible non-sublime per-frame subtree hiding,
+   *  but sublime slugs are stripped before reaching hiddenSubtree. */
   readonly hiddenSublimes?: ReadonlyArray<string>;
   /** toggle a sublime's visibility for the observer (POST hide/show, refetch, re-render).
-   *  Wired to the ◎/⦰ control on each sublime node — operable from the graph. */
+   *  Wired to the ◎/⦰ control in the field-sublimes panel. The field-sublimes panel
+   *  (below) is preserved; the UI no longer hides the sublime node itself, only its tree. */
   readonly onToggleSublime?: (sublime: string) => void;
+  /** per-session fold state (mutable — toggled by the fold buttons). Loaded from
+   *  localStorage "penelope.folds" on first render; mutated in-place + re-saved on toggle.
+   *  Pass a Set<string> from loadFoldState(); the view owns it across re-renders. */
+  readonly foldedCards?: Set<string>;
   /** re-render the field (the filter toggles call this — in the monolith it's
    *  renderField itself). */
   readonly rerender: () => void;
@@ -584,13 +736,43 @@ export function renderField(svgEl: SVGSVGElement, deps: FieldViewDeps): void {
           FIELD_FILTER,
         )
       : FIELD_FILTER.showPast || !isPastSaltInline(p); // graceful fallback if seam absent
-  // per-frame hidden sublime-trees: drop each hidden sublime + its lured subtree (the nodes
-  // whose only upward path is into hidden ground). story-graph-toggle-prehension-filter.
+  // per-frame hidden sublime-trees: drop the lured subtrees of hidden non-sublime nodes.
+  // SUPERSEDED for sublime nodes (story-the-sublime-stays-its-tree-folds, 6/10): sublimes
+  // ALWAYS render — they are the fixed stars. Strip them from the hidden list before calling
+  // hiddenSubtree so a frame --hides--> sublime edge no longer removes the sublime itself.
+  // The /hidden-sublimes doors (field-sublimes panel) are preserved; the UI no longer drives
+  // sublime-node hide/show. Per-card fold toggles (below) are the new mechanism.
   const allSublimes = Object.values(STATE.props).filter((p) => p.kind === "sublime").map((p) => p.slug);
-  const dropHidden = hiddenSubtree(STATE.prehensions || [], deps.hiddenSublimes ?? [], allSublimes);
-  const props = Object.values(STATE.props).filter(
+  const sublimeSet = new Set(allSublimes);
+  const hiddenNonSublimes = (deps.hiddenSublimes ?? []).filter((s) => !sublimeSet.has(s));
+  const dropHidden = hiddenSubtree(STATE.prehensions || [], hiddenNonSublimes, allSublimes);
+
+  // per-card FOLD state: load from deps.foldedCards (caller-owned, from loadFoldState()).
+  // Folded cards have their lineage tree (nodes prehending toward them) removed from render.
+  // The card itself stays with a count chip. Sublimes never fold.
+  const foldedCards: Set<string> = deps.foldedCards ?? new Set<string>();
+
+  // First pass: base filter (no fold drops yet) so we know what's visible.
+  const baseProps = Object.values(STATE.props).filter(
     (p) => !dropSprint(p, livePlans) && filtered(p) && !dropHidden.has(p.slug),
   );
+  const baseSlugSet = new Set(baseProps.map((p) => p.slug));
+
+  // Compute fold drops: for each folded non-sublime card, collect its exclusive lineage tree.
+  const dropFolded = new Set<string>();
+  const foldCountOf = new Map<string, number>(); // slug → count of nodes in its lineage tree
+  // We compute lineage for ALL foldable cards (to show count even when unfolded).
+  for (const p of baseProps) {
+    if (p.kind === "sublime" || p.kind === "event-horizon") continue; // stars never fold
+    const tree = cardLineageTree(STATE.prehensions || [], p.slug, baseSlugSet, (s) => STATE.props[s]?.kind ?? null);
+    if (tree.size === 0) continue; // no lineage tree — no toggle
+    foldCountOf.set(p.slug, tree.size);
+    if (foldedCards.has(p.slug)) {
+      for (const s of tree) dropFolded.add(s);
+    }
+  }
+
+  const props = baseProps.filter((p) => !dropFolded.has(p.slug));
 
   // PURE: shape the node model + place it deterministically.
   const nodes = fieldNodes(props, bucketOf);
@@ -654,10 +836,14 @@ export function renderField(svgEl: SVGSVGElement, deps: FieldViewDeps): void {
       : "click to collapse the volatile haze to the live skeleton (sprints/versions/lures/grounded work)";
   }
 
-  // ── the SUBLIMES panel: hide/show each sublime-tree, per frame, FROM the graph view
-  //    (story-graph-toggle-prehension-filter). A hidden sublime is dropped from the field,
-  //    so its toggle can't live on the absent node — this always-visible panel lists every
-  //    sublime with an eye toggle, so you can hide AND re-show. Users are frames → per-user. ─
+  // ── the SUBLIMES panel: always-visible list of sublimes with hide/show toggles.
+  //    (story-graph-toggle-prehension-filter, preserved — doors stay open.)
+  //    SUPERSEDED for node-level hide (story-the-sublime-stays-its-tree-folds, 6/10):
+  //    the field no longer hides the sublime NODE ITSELF. The panel below is kept for the
+  //    /hidden-sublimes record and for possible future per-frame subtree hiding of non-sublime
+  //    nodes. The ◎/⦰ toggles now have no visual effect on the sublime node in the field
+  //    (it stays); they only affect non-sublime subtrees if wired. Hallie can re-enable
+  //    sublime-node hiding by removing the `sublimeSet.has(s)` filter above. ─
   if (deps.onToggleSublime) {
     const hidden = new Set(deps.hiddenSublimes ?? []);
     let sp = doc.getElementById("field-sublimes");
@@ -709,7 +895,18 @@ export function renderField(svgEl: SVGSVGElement, deps: FieldViewDeps): void {
     .attr("data-fuzz", (d) => d.fuzz.toFixed(2)) // PURE-derived
     .style("opacity", (d) => fuzzOpacity(d.fuzz)) // PURE
     .style("filter", (d) => fuzzFilter(d.fuzz)) // PURE
-    .on("click", (_e, d) => deps.openDrawer(d.slug))
+    .on("click", (e, d) => {
+      // If the click target is the fold toggle button, toggle fold state — do NOT open drawer.
+      const target = e.target as Element | null;
+      if (target?.closest?.("[data-fold-toggle]")) {
+        if (foldedCards.has(d.slug)) foldedCards.delete(d.slug);
+        else foldedCards.add(d.slug);
+        saveFoldState(foldedCards);
+        deps.rerender();
+        return;
+      }
+      deps.openDrawer(d.slug);
+    })
     .attr("role", "treeitem")
     .attr("data-slug", (d) => d.slug)
     .attr("data-kind", (d) => d.kind || "note")
@@ -723,7 +920,11 @@ export function renderField(svgEl: SVGSVGElement, deps: FieldViewDeps): void {
         deps.openDrawer(d.slug);
       }
     })
-    .html((d) => fieldNodeHtml(d)); // PURE face
+    .html((d) => {
+      const count = foldCountOf.get(d.slug) ?? null;
+      const folded = foldedCards.has(d.slug);
+      return fieldNodeHtml(d, count, folded);
+    }); // PURE face (with fold state injected)
 
   // ── complete the ARIA tree + keyboard traversal (impure DOM wiring) ──
   {
