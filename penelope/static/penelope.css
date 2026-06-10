@@ -857,6 +857,19 @@ body.field-mode.legend-dismissed #legend-reopen {
   font-size: 12px; font-weight: 600; padding: 3px 12px; cursor: pointer; }
 .su-cancel { border: 1px solid #4a3030; background: none; color: #b98; border-radius: 7px;
   font-size: 12px; padding: 3px 10px; cursor: pointer; }
+/* ── story picker (type-to-filter, Blocked slot) ───────────────────────── */
+.su-pick-wrap { position: relative; }
+.su-pick-input { width: 100%; box-sizing: border-box; }
+.su-pick-list { position: absolute; left: 0; right: 0; z-index: 40;
+  background: #1e2635; border: 1px solid #36404e; border-radius: 7px;
+  max-height: 200px; overflow-y: auto; margin-top: 2px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.45); }
+.su-pick-row { padding: 6px 10px; font-size: 12px; color: var(--ink); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-bottom: 1px solid rgba(255,255,255,.04); }
+.su-pick-row:last-child { border-bottom: none; }
+.su-pick-row:hover, .su-pick-row.su-pick-active { background: rgba(74,144,217,.18); color: var(--ink); }
+.su-pick-empty { padding: 8px 10px; font-size: 11px; color: var(--ink-soft); font-style: italic; }
 /* hover feedback: column lights up on dragover */
 .su-col { transition: background .15s; }
 .su-drop-over .su-col-head { color: #4a90d9; }

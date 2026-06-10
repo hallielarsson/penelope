@@ -89,8 +89,6 @@ export function slotModel(colKey: string, others: ReadonlyArray<SlotOption> = []
         `<input class="su-slot-rem" type="text" placeholder="remainder (anything else you noticed)">` };
   }
   // blocked — two sub-modes: depends-on a story, or owed a sign-off
-  const storyOpts = `<option value="">— depends on which story? —</option>` +
-    others.map((o) => `<option value="${o.value}">${escapeHtml(o.label.slice(0, 50))}</option>`).join("");
   const signerOpts = `<option value="">— owed sign-off from whom? —</option>` +
     users.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
   return { verb: "mark blocked", act: "depend",
@@ -99,7 +97,11 @@ export function slotModel(colKey: string, others: ReadonlyArray<SlotOption> = []
         `<button type="button" class="su-block-mode active" data-mode="dep">⇲ depends on story</button>` +
         `<button type="button" class="su-block-mode" data-mode="sig">✋ owed sign-off</button>` +
       `</div>` +
-      `<select class="su-slot-dep" data-block-select="dep">${storyOpts}</select>` +
+      `<div class="su-pick-wrap" data-block-select="dep">` +
+        `<input class="su-pick-input" type="text" placeholder="type to filter stories…" autocomplete="off">` +
+        `<input class="su-slot-dep" type="hidden" value="">` +
+        `<div class="su-pick-list"></div>` +
+      `</div>` +
       `<select class="su-slot-signer" data-block-select="sig" style="display:none">${signerOpts}</select>` };
 }
 
@@ -222,7 +224,9 @@ export function openBecomingSlot(colCardsEl: HTMLElement, slug: string, colKey: 
 
   const felt = slot.querySelector<HTMLInputElement>(".su-slot-felt");
   const who = slot.querySelector<HTMLInputElement>(".su-slot-who");
-  const dep = slot.querySelector<HTMLSelectElement>(".su-slot-dep");
+  const dep = slot.querySelector<HTMLInputElement>(".su-slot-dep"); // hidden value holder
+  const depInput = slot.querySelector<HTMLInputElement>(".su-pick-input");
+  const depList = slot.querySelector<HTMLElement>(".su-pick-list");
   const signerSel = slot.querySelector<HTMLSelectElement>(".su-slot-signer");
 
   // Done: verdict toggle wiring
@@ -248,6 +252,73 @@ export function openBecomingSlot(colCardsEl: HTMLElement, slug: string, colKey: 
     };
   });
 
+  // Blocked: type-to-filter story picker
+  if (depInput && depList && dep) {
+    const MAX_ROWS = 12;
+    /** A glance label: short_name if the option carries one, else clipped content. */
+    const glanceLabel = (o: SlotOption): string => {
+      // SlotOption.label may be "short_name :: content" if the caller joins them,
+      // otherwise it's just the content. We just clip to ~60 chars for the glance.
+      return o.label.length > 60 ? o.label.slice(0, 57) + "…" : o.label;
+    };
+    let activeIdx = -1;
+    const renderList = (query: string) => {
+      const q = query.trim().toLowerCase();
+      const matched = q
+        ? others.filter((o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q))
+        : others;
+      const rows = matched.slice(0, MAX_ROWS);
+      activeIdx = -1;
+      if (rows.length === 0) {
+        depList.innerHTML = `<div class="su-pick-empty">no story matches — keep typing</div>`;
+      } else {
+        depList.innerHTML = rows.map((o, i) =>
+          `<div class="su-pick-row" data-value="${escapeHtml(o.value)}" data-idx="${i}">${escapeHtml(glanceLabel(o))}</div>`
+        ).join("");
+        depList.querySelectorAll<HTMLElement>(".su-pick-row").forEach((row) => {
+          row.addEventListener("mousedown", (e) => {
+            e.preventDefault(); // don't blur input
+            pickStory(row.dataset["value"] || "", row.textContent || "");
+          });
+        });
+      }
+      depList.style.display = "";
+    };
+    const pickStory = (value: string, label: string) => {
+      if (dep) dep.value = value;
+      depInput.value = label;
+      depList.style.display = "none";
+      depInput.dataset["picked"] = "1";
+    };
+    const moveCursor = (delta: number) => {
+      const rows = depList.querySelectorAll<HTMLElement>(".su-pick-row");
+      if (!rows.length) return;
+      rows[activeIdx]?.classList.remove("su-pick-active");
+      activeIdx = Math.max(0, Math.min(rows.length - 1, activeIdx + delta));
+      rows[activeIdx]?.classList.add("su-pick-active");
+      rows[activeIdx]?.scrollIntoView({ block: "nearest" });
+    };
+    depInput.addEventListener("input", () => {
+      if (dep) dep.value = ""; // clear prior pick when typing again
+      delete depInput.dataset["picked"];
+      renderList(depInput.value);
+    });
+    depInput.addEventListener("focus", () => { if (!depInput.dataset["picked"]) renderList(depInput.value); });
+    depInput.addEventListener("blur", () => { setTimeout(() => { depList.style.display = "none"; }, 150); });
+    depInput.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); moveCursor(1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); moveCursor(-1); }
+      else if (e.key === "Enter") {
+        e.preventDefault();
+        const active = depList.querySelector<HTMLElement>(".su-pick-active");
+        if (active) pickStory(active.dataset["value"] || "", active.textContent || "");
+        else depList.style.display = "none";
+      } else if (e.key === "Escape") { depList.style.display = "none"; }
+    });
+    // show the first batch immediately so it never reads as a void
+    renderList("");
+  }
+
   // Doing: user-picker quick-fill buttons
   slot.querySelectorAll<HTMLButtonElement>(".su-who-pick").forEach((btn) => {
     btn.onclick = (e) => {
@@ -263,6 +334,7 @@ export function openBecomingSlot(colCardsEl: HTMLElement, slug: string, colKey: 
   };
   if (felt) felt.focus();
   else if (who) who.focus();
+  else if (depInput) depInput.focus();
 
   const post = (path: string, body: unknown) =>
     deps.api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -299,7 +371,7 @@ export function openBecomingSlot(colCardsEl: HTMLElement, slug: string, colKey: 
           await post(`/stories/${slug}/require-signoff`, { from: signerVal });
         } else {
           const d = dep?.value || "";
-          if (!d) { dep?.focus(); slotError(slot, "pick the story this depends on"); return; }
+          if (!d) { depInput?.focus(); slotError(slot, "pick the story this depends on"); return; }
           await post(`/stories/depend`, { dependent: slug, dependency: d });
         }
       }

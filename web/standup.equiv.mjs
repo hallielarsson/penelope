@@ -53,15 +53,17 @@ function oracleSlotFields(colKey, others, users = []) {
       `<input class="su-slot-rem" type="text" placeholder="remainder (anything else you noticed)">`;
   }
   // blocked
-  const storyOpts = `<option value="">— depends on which story? —</option>` +
-    others.map((o) => `<option value="${o.value}">${escapeHtml(o.label.slice(0, 50))}</option>`).join("");
   const signerOpts = `<option value="">— owed sign-off from whom? —</option>` +
     users.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
   return `<div class="su-block-mode-row">` +
     `<button type="button" class="su-block-mode active" data-mode="dep">⇲ depends on story</button>` +
     `<button type="button" class="su-block-mode" data-mode="sig">✋ owed sign-off</button>` +
     `</div>` +
-    `<select class="su-slot-dep" data-block-select="dep">${storyOpts}</select>` +
+    `<div class="su-pick-wrap" data-block-select="dep">` +
+      `<input class="su-pick-input" type="text" placeholder="type to filter stories…" autocomplete="off">` +
+      `<input class="su-slot-dep" type="hidden" value="">` +
+      `<div class="su-pick-list"></div>` +
+    `</div>` +
     `<select class="su-slot-signer" data-block-select="sig" style="display:none">${signerOpts}</select>`;
 }
 const oracleVerb = { doing: "assign", next: "send to Next", done: "sign off", blocked: "mark blocked" };
