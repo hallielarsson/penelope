@@ -173,19 +173,22 @@ def topology() -> dict:
 # (never a 500), so the live tool is unaffected. This is SUPERSEDES-not-DELETE made
 # physical — the new grammar grows beside the old, both served, no dark period.
 @app.get("/spike/board")
-def spike_board(observer: str | None = None, plan_only: bool = False) -> list[dict]:
+def spike_board(observer: str | None = None, plan_only: bool = True) -> list[dict]:
     """The read-projection rendered from `observer`'s frame (a line through the
     graph). Same card reads a different phase to a different observer — because
     phase is read at the prehension, not stored. Honest empty if the spike schema
     is absent.
 
-    `plan_only` is a LENS, not a truth: when set, the read excludes occasions that
-    exist only in the spike (the spike_test.sql fixtures — ct-*/nv-*/h*/c* and the
-    rerack demo trio), keeping the view to occasions that are also in the live public
-    plan. The endpoint still SERVES the whole grammar faithfully; the caller chooses
-    the lens (read-at-prehension: the view picks its frame, the data isn't mutated).
+    `plan_only` is a LENS (default True), not a truth: when set, the read excludes
+    occasions that exist only in the spike (the spike_test.sql fixtures — ct-*/nv-*/
+    h*/c* and the rerack demo trio), keeping the view to occasions that are also in
+    the live public plan. Pass ?plan_only=false to see the whole grammar including the
+    test society (the acceptance test's subject).
+
+    The endpoint still SERVES the whole grammar faithfully; the caller chooses the
+    lens (read-at-prehension: the view picks its frame, the data isn't mutated).
     The fixtures stay in spike — they are the acceptance test's society, not the
-    plan's — they're just not the muslin's subject."""
+    plan's — they're just not the board's subject by default."""
     with db.connect() as conn, conn.cursor() as cur:
         # Guard on EXECUTABILITY, not mere existence: the spike schema may be present
         # but ungranted to this role (rem-miss-claude-6-4-strangler-2 — created by a
