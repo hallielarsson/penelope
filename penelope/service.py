@@ -558,6 +558,62 @@ def undepend(conn: psycopg.Connection, dependent: str, dependency: str) -> int:
     return dissolve(conn, dependent, "depends-on", dependency)
 
 
+def hide_sublime(conn: psycopg.Connection, frame: str, sublime: str,
+                 line: str | None = None) -> int:
+    """A FRAME hides a sublime-tree from its own field (story-graph-toggle-prehension-filter).
+    A `frame --hides--> sublime` prehension: the frame stands in a relationship to the sublime
+    ("I don't look at this one right now"). Per-frame falls out — and users ARE frames, so this
+    is per-user for free (no separate prefs store; the hide IS the user's relationship to the
+    graph, read live). An explicit `frame --shows--> sublime` (see show_sublime) is the OVERRIDE
+    primitive for the future cascade: absence-of-hide ≠ an explicit show, and an explicit show
+    BEATS a hide inherited from a parent frame. The field drops the sublime + its lured subtree."""
+    frame = _frame_of(frame)
+    become(conn, frame, f"the frame {frame}", became_by=frame)
+    # a hide supersedes a prior show of the same sublime (the latest relationship wins locally).
+    # check liveness first — a failed dissolve aborts the txn (psycopg), so never try/except it.
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT 1 FROM live_prehension WHERE subject=%s AND predicate='shows' AND object=%s",
+            (frame, sublime),
+        )
+        if cur.fetchone():
+            dissolve(conn, frame, "shows", sublime)
+    return prehend(conn, frame, "hides", sublime, line=line)
+
+
+def show_sublime(conn: psycopg.Connection, frame: str, sublime: str) -> int:
+    """A frame un-hides a sublime: the hides-edge perishes WRT now (the record survives, §5).
+    The sublime-tree returns to that frame's field. (The explicit `shows` override edge — for
+    beating an INHERITED hide once cascade lands — is laid by hide_sublime's counterpart; here
+    we simply dissolve the local hide, the common case.) Idempotent: showing an un-hidden
+    sublime is a no-op (returns 0), never a 500 — a toggle-off must be safe to call twice."""
+    frame = _frame_of(frame)
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT 1 FROM live_prehension WHERE subject=%s AND predicate='hides' AND object=%s",
+            (frame, sublime),
+        )
+        if not cur.fetchone():
+            return 0
+    return dissolve(conn, frame, "hides", sublime)
+
+
+def hidden_sublimes(conn: psycopg.Connection, observer: str | None = None) -> list[str]:
+    """The sublimes the observer-FRAME currently hides — read live from `frame --hides--> sublime`.
+    Flat read today (a single frame's direct hides). CASCADE-READY: when frames nest (a frame
+    prehends its parent frame), this becomes a parent-ward walk collecting hides AND `shows`
+    (un-hide) edges, nearest-wins per sublime — default at the org/parent frame, override at the
+    leaf (rem-seed-cascading-hides-local-override). The walk slots in here without the field
+    caring; the field just asks 'what does this observer hide?'."""
+    frame = _frame_of(observer)
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT object FROM live_prehension WHERE subject=%s AND predicate='hides'",
+            (frame,),
+        )
+        return [r[0] for r in cur.fetchall()]
+
+
 def precipitate_sprint(conn: psycopg.Connection, slug: str, content: str,
                        fromsublime: str = "sublime-ct-near-future",
                        line: str | None = None) -> str:

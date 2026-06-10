@@ -90,11 +90,20 @@ CREATE TABLE prehension (
     -- category error (grasping the ungraspable), the substance move at its deepest. Forbid it
     -- at the schema level so the grammar CAN'T regrow it. (Perished violations are history,
     -- exempt — currency is being-prehended-now, §7.) Caught the day claude inverted a lure.
+    --
+    -- EXCEPTION — a FRAME may relate to a sublime (Hallie 6/9, the hide-sublime story). A
+    -- frame is not work-in-the-graph that could grasp the sublime; it is a PERSPECTIVE ON the
+    -- graph (an IAP / a user — users ARE frames). A frame standing in a relationship to a
+    -- sublime — hiding it from its field, looking away from it, later: pinning/defaulting it —
+    -- is the observer's STANCE, not grasping. The same way the observer READS a sublime without
+    -- grasping it, a frame may hide one. So `frame%` subjects are permitted: per-frame prefs are
+    -- frame-scoped prehensions toward sublimes, and that is exactly right, not the category error.
     CONSTRAINT no_grasping_the_sublime CHECK (
         dissolved_at IS NOT NULL
         OR object NOT LIKE 'sublime%'
         OR subject LIKE 'sublime%'
         OR subject = 'event-horizon'
+        OR subject LIKE 'frame%'        -- a perspective may relate to a sublime (not grasp it)
     ),
     note         TEXT,
     -- the LINE: whose thread this prehension belongs to. Pastness is line-relative

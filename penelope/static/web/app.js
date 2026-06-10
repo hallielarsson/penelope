@@ -541,6 +541,27 @@ function rectCollide(pad = 16) {
     force.initialize = (n) => { nodes = n; };
     return force;
 }
+// ── per-FRAME hidden sublime-trees (story-graph-toggle-prehension-filter). The field
+//    reads which sublimes THIS observer hides and drops each + its lured subtree. Users
+//    ARE frames, so the observer IS the user; the hides are that frame's relationship to
+//    the graph (per-frame for free). Toggled from the graph view, operable. ────────────
+let FIELD_OBSERVER = "hallie"; // whose hides apply (the user reading the field)
+let HIDDEN_SUBLIMES = []; // cache, refreshed from /hidden-sublimes
+async function refreshHidden() {
+    const r = await api(`/hidden-sublimes?observer=${encodeURIComponent(FIELD_OBSERVER)}`).catch(() => ({ hidden: [] }));
+    HIDDEN_SUBLIMES = r.hidden || [];
+}
+/** Toggle a sublime's visibility for the observer-frame: POST hide/show, refetch, re-render.
+ *  The hide is a `frame --hides--> sublime` prehension — perished/laid live, read every render. */
+async function toggleSublime(sublime) {
+    const hidden = HIDDEN_SUBLIMES.includes(sublime);
+    await api(`/sublimes/${hidden ? "show" : "hide"}`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sublime, frame: FIELD_OBSERVER }),
+    }).catch(() => { });
+    await refreshHidden();
+    renderField();
+}
 // the d3 force field (web/src/fieldview.ts). The slice wants the svg + impure deps.
 function renderField() {
     const svg = document.getElementById("field");
@@ -550,6 +571,8 @@ function renderField() {
         state: STATE,
         filter: FIELD_FILTER,
         fieldFilter: window.PenelopeFieldFilter || null,
+        hiddenSublimes: HIDDEN_SUBLIMES,
+        onToggleSublime: (s) => void toggleSublime(s),
         d3: d3g(),
         EDGE,
         openDrawer,
@@ -720,7 +743,7 @@ function setView(mode) {
     document.getElementById("view-spike").classList.toggle("active", mode === "spike");
     document.getElementById("view-standup").classList.toggle("active", mode === "standup");
     if (mode === "field")
-        renderField();
+        void refreshHidden().then(renderField); // fresh hides on open
     if (mode === "sprints")
         renderSprintView();
     if (mode === "spike")

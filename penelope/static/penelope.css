@@ -656,6 +656,24 @@ body.field-mode.legend-dismissed #legend-reopen {
 .field-structure { bottom: 56px; }
 .field-structure.showing-structure { background: #2a2440; border-color: #6b5bd9; color: #b9a8ff; }
 
+/* the SUBLIMES panel — hide/show each sublime-tree per frame, from the graph view
+   (story-graph-toggle-prehension-filter). Pinned top-right, clear of the bottom toggles. */
+#field-sublimes { position: fixed; right: 16px; top: 64px; z-index: 50; width: 232px;
+  background: rgba(20,26,38,.94); border: 1px solid #36404e; border-radius: 12px;
+  padding: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.35); backdrop-filter: blur(3px); }
+#field-sublimes .fs-head { font-size: 12px; font-weight: 600; color: #b9a8ff; padding: 2px 4px 6px;
+  display: flex; flex-direction: column; gap: 2px; }
+#field-sublimes .fs-sub { font-size: 10.5px; font-weight: 400; color: #8893a4; }
+#field-sublimes .fs-row { display: flex; align-items: center; gap: 7px; width: 100%;
+  background: transparent; border: none; border-radius: 6px; padding: 5px 6px; cursor: pointer;
+  color: #c8d2df; font-size: 12px; text-align: left; }
+#field-sublimes .fs-row:hover { background: rgba(255,255,255,.06); }
+#field-sublimes .fs-row .fs-eye { font-size: 13px; color: #7fd6a0; flex: none; width: 14px; }
+#field-sublimes .fs-row.fs-hidden { color: #6b7585; }
+#field-sublimes .fs-row.fs-hidden .fs-eye { color: #5a6475; }
+#field-sublimes .fs-row.fs-hidden .fs-name { text-decoration: line-through; }
+#field-sublimes .fs-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* grief inbox — metabolized count (work done, not just backlog) + per-reporter seams */
 .grief-inbox-head .gi-done { color: var(--phase-salt); font-weight: 600; }
 .gi-group-head {

@@ -46,6 +46,54 @@ export function isHorizon(p) {
 export function isLureKind(p) {
     return p.kind === "event-horizon" || p.kind === "sublime";
 }
+/** The set of slugs to drop when `hidden` sublimes are hidden: each hidden sublime PLUS its
+ *  lured subtree — every node whose lure-path leads UP to it. PURE: walk backward from the
+ *  hidden sublimes along incoming toward-the-sublime edges (subject --pred--> hidden), so a
+ *  sprint precipitated from a hidden sublime, and the stories planned in that sprint, all drop.
+ *  A node that ALSO leads to a VISIBLE sublime is KEPT (it still serves something you see) —
+ *  so we only hide nodes whose every upward path is into hidden ground. Edge predicates that
+ *  mean "leads toward / is gathered into": lures, plans, prehends, precipitates-from,
+ *  depends-on, divides-into. (story-graph-toggle-prehension-filter, per-frame hide.) */
+export function hiddenSubtree(prehensions, hidden, allSublimes) {
+    const hiddenSet = new Set(hidden);
+    if (!hiddenSet.size)
+        return new Set();
+    const TOWARD = new Set(["lures", "plans", "prehends", "precipitates-from", "depends-on", "divides-into"]);
+    // incoming[obj] = subjects that point toward obj via a TOWARD predicate
+    const incoming = new Map();
+    for (const e of prehensions) {
+        if (!TOWARD.has(e.predicate))
+            continue;
+        (incoming.get(e.object) ?? incoming.set(e.object, []).get(e.object)).push(e.subject);
+    }
+    // reachableFrom(sublimeSet): all nodes that lead up into that set (transitive incoming).
+    const reach = (seeds) => {
+        const seen = new Set(seeds);
+        const stack = [...seen];
+        while (stack.length) {
+            const cur = stack.pop();
+            for (const sub of incoming.get(cur) ?? []) {
+                if (!seen.has(sub)) {
+                    seen.add(sub);
+                    stack.push(sub);
+                }
+            }
+        }
+        return seen;
+    };
+    const intoHidden = reach(hiddenSet);
+    const visibleSublimes = allSublimes.filter((s) => !hiddenSet.has(s));
+    const intoVisible = reach(visibleSublimes);
+    // drop = (the hidden sublimes themselves) ∪ (nodes into hidden but NOT into any visible).
+    const drop = new Set(hiddenSet);
+    for (const slug of intoHidden) {
+        if (hiddenSet.has(slug))
+            continue; // the sublime node itself: always drop
+        if (!intoVisible.has(slug))
+            drop.add(slug); // serves only hidden ground → drop
+    }
+    return drop;
+}
 // FUZZ (r31): a projection renders at a FIDELITY = how actual it is. Crisp = salted +
 // grounded (near-actual); fuzzy = volatile + ungrounded (far/speculative). Computed
 // ONLY from phase (inertia) + grounding density + whether its ground dissolved
@@ -372,7 +420,11 @@ export function renderField(svgEl, deps) {
             resolved_into: p.resolved_into ?? null,
         }, FIELD_FILTER)
         : FIELD_FILTER.showPast || !isPastSaltInline(p); // graceful fallback if seam absent
-    const props = Object.values(STATE.props).filter((p) => !dropSprint(p, livePlans) && filtered(p));
+    // per-frame hidden sublime-trees: drop each hidden sublime + its lured subtree (the nodes
+    // whose only upward path is into hidden ground). story-graph-toggle-prehension-filter.
+    const allSublimes = Object.values(STATE.props).filter((p) => p.kind === "sublime").map((p) => p.slug);
+    const dropHidden = hiddenSubtree(STATE.prehensions || [], deps.hiddenSublimes ?? [], allSublimes);
+    const props = Object.values(STATE.props).filter((p) => !dropSprint(p, livePlans) && filtered(p) && !dropHidden.has(p.slug));
     // PURE: shape the node model + place it deterministically.
     const nodes = fieldNodes(props, bucketOf);
     const byslug = {};
@@ -426,6 +478,40 @@ export function renderField(svgEl, deps) {
         sc.title = FIELD_FILTER.structureOnly
             ? "click to reveal the volatile haze (raw remainders + unpromoted stories) — the full field"
             : "click to collapse the volatile haze to the live skeleton (sprints/versions/lures/grounded work)";
+    }
+    // ── the SUBLIMES panel: hide/show each sublime-tree, per frame, FROM the graph view
+    //    (story-graph-toggle-prehension-filter). A hidden sublime is dropped from the field,
+    //    so its toggle can't live on the absent node — this always-visible panel lists every
+    //    sublime with an eye toggle, so you can hide AND re-show. Users are frames → per-user. ─
+    if (deps.onToggleSublime) {
+        const hidden = new Set(deps.hiddenSublimes ?? []);
+        let sp = doc.getElementById("field-sublimes");
+        if (!sp) {
+            sp = doc.createElement("div");
+            sp.id = "field-sublimes";
+            doc.body.appendChild(sp);
+        }
+        const allSub = Object.values(STATE.props)
+            .filter((p) => p.kind === "sublime")
+            .sort((a, b) => (a.content || a.slug).localeCompare(b.content || b.slug));
+        const sublimeName = (p) => {
+            const t = (p.content || p.slug).replace(/^[^A-Za-z0-9]*/, "");
+            const dash = t.search(/\s[—–-]\s/);
+            return (dash > 0 ? t.slice(0, dash) : t).trim().slice(0, 28);
+        };
+        sp.innerHTML = `<div class="fs-head">✦ sublime trees<span class="fs-sub">hide a green light + its whole subtree (just for you)</span></div>`;
+        for (const p of allSub) {
+            const isHidden = hidden.has(p.slug);
+            const row = doc.createElement("button");
+            row.className = "fs-row" + (isHidden ? " fs-hidden" : "");
+            row.setAttribute("data-sublime", p.slug);
+            row.setAttribute("aria-pressed", isHidden ? "true" : "false");
+            row.innerHTML = `<span class="fs-eye">${isHidden ? "⦰" : "◎"}</span>`
+                + `<span class="fs-name">${escapeHtml(sublimeName(p))}</span>`;
+            row.title = isHidden ? "hidden — click to show this tree again" : "click to hide this sublime + its whole tree";
+            row.onclick = () => deps.onToggleSublime(p.slug);
+            sp.appendChild(row);
+        }
     }
     deps.EDGE.defs(svg);
     const g = svg.append("g");

@@ -514,6 +514,38 @@ def drop_dependency(body: DependIn) -> dict:
     return {"dependent": body.dependent, "dropped": body.dependency, "dissolved": n}
 
 
+class HideIn(BaseModel):
+    sublime: str                      # the sublime-tree to hide/show
+    frame: str | None = None          # the frame doing the hiding (a user; defaults to the observer)
+
+
+@app.get("/hidden-sublimes")
+def get_hidden_sublimes(observer: str | None = None) -> dict:
+    """The sublimes this observer-FRAME hides from its field (frame --hides--> sublime), read
+    live. Per-frame = per-user (users are frames). The field asks this to drop hidden trees."""
+    with db.connect() as conn:
+        return {"observer": (observer or "anon"), "hidden": service.hidden_sublimes(conn, observer)}
+
+
+@app.post("/sublimes/hide")
+def hide_sublime_tree(body: HideIn) -> dict:
+    """A frame hides a sublime + its lured subtree from its own graph view (operable from the
+    graph). frame --hides--> sublime; read live per observer; toggled, not destructive."""
+    with db.connect() as conn:
+        service.hide_sublime(conn, body.frame or "anon", body.sublime)
+        conn.commit()
+    return {"frame": body.frame or "anon", "hides": body.sublime}
+
+
+@app.post("/sublimes/show")
+def show_sublime_tree(body: HideIn) -> dict:
+    """A frame un-hides a sublime — the hides-edge perishes WRT now; the tree returns."""
+    with db.connect() as conn:
+        n = service.show_sublime(conn, body.frame or "anon", body.sublime)
+        conn.commit()
+    return {"frame": body.frame or "anon", "shows": body.sublime, "dissolved": n}
+
+
 @app.post("/sprints/predict-date")
 def predict_date(body: PredictDateIn) -> dict:
     """Give a sprint a by-when as a PROJECTED prehension (story-predicted-dates-as-projected-
