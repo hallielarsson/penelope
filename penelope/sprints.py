@@ -25,7 +25,8 @@ from __future__ import annotations
 
 import psycopg
 
-from . import remainders as remainder_engine
+from . import remainders as remainder_engine  # kept for list_all / other non-write reads
+from . import service
 
 #MISS: This has a lot of this is this not this. 
 #MISS: Sprint changes shoudl generate a new sprint which -- then generates a new everything that prehends it.
@@ -37,48 +38,41 @@ def create(conn: psycopg.Connection, slug: str, content: str,
            *, predecessor: str | None = None) -> str:
     """Create a sprint — a society of the PROCESS (kind='sprint', distinct from a
     product 'version'). If `predecessor` is given, the new sprint `prehends` it —
-    joining the process-society, inheriting from the prior sprint."""
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO proposition (slug, content, kind, phase, confidence)
-            VALUES (%s, %s, 'sprint', 'fluid', 0.6)
-            ON CONFLICT (slug) DO NOTHING
-            """,
-            (slug, content),
-        )
-        if predecessor:
-            cur.execute(
-                """
-                INSERT INTO prehension (subject, predicate, object)
-                VALUES (%s, 'prehends', %s) ON CONFLICT DO NOTHING
-                """,
-                (slug, predecessor),
-            )
-        conn.commit()
+    joining the process-society, inheriting from the prior sprint.
+
+    Native: the sprint occasion BECOMES (service.become), then prehends its
+    predecessor if given. Dead code path (app.py uses service.become directly now),
+    but kept for the internal API surface and ported for consistency."""
+    service.become(conn, slug, content, became_by="sprint-create")
+    if predecessor:
+        service.prehend(conn, slug, "prehends", predecessor)
+    conn.commit()
     return slug
 
 
 def plan(conn: psycopg.Connection, sprint_slug: str, story_slug: str) -> None:
-    """The sprint plans (lures-toward) a story. A prehension, not containment."""
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO prehension (subject, predicate, object)
-            VALUES (%s, 'plans', %s) ON CONFLICT DO NOTHING
-            """,
-            (sprint_slug, story_slug),
-        )
-        conn.commit()
+    """The sprint plans (lures-toward) a story. A prehension, not containment.
+    Native: service.prehend upserts-with-revive (ON CONFLICT → revive dissolved edge)."""
+    service.prehend(conn, sprint_slug, "plans", story_slug)
+    conn.commit()
 
 
 def set_current(conn: psycopg.Connection, sprint_slug: str) -> None:
     """Declare which sprint is the active lure we stand under NOW. Human act. At
     most one current at a time (the partial unique index enforces it). A sprint
-    becoming current is a commit-point — snapshot the graph (best-effort, never blocks)."""
+    becoming current is a commit-point — snapshot the graph (best-effort, never blocks).
+
+    Native: `is_current` is a legacy column on the public proposition table. The spike
+    occasion table has no such column — currency IS a prehension (the 'current' sublime
+    lures the current sprint). Until the full is_current→prehension migration lands, this
+    function writes the legacy column directly on proposition (the public base table, not
+    the spike view — writes there are still valid during the cutover). Reads in board_columns
+    and list_sprints still come from the public schema for is_current; this is the one
+    place that writes it. Marked as in-flight strangler debt for the is_current story."""
     with conn.cursor() as cur:
-        cur.execute("UPDATE proposition SET is_current = NULL WHERE is_current = true")
-        cur.execute("UPDATE proposition SET is_current = true WHERE slug = %s", (sprint_slug,))
+        # write to public.proposition directly (the base table, writable by the app role)
+        cur.execute("UPDATE public.proposition SET is_current = NULL WHERE is_current = true")
+        cur.execute("UPDATE public.proposition SET is_current = true WHERE slug = %s", (sprint_slug,))
         conn.commit()
     from . import snapshot
     snapshot.snapshot(f"current-{sprint_slug}")  # sprint-bound backup (rem-feature-...-db-backups)
@@ -235,45 +229,73 @@ def recall(conn: psycopg.Connection, story_slug: str) -> bool:
     return service.dissolve(conn, NJ, "lures", story_slug) > 0
 
 
+def _live_planners(conn: psycopg.Connection, story_slug: str) -> list[str]:
+    """The sprint slugs that currently have a live 'plans' edge to `story_slug`."""
+    with conn.cursor() as cur:
+        cur.execute(
+            f"SELECT subject FROM {service.SCHEMA}.live_prehension"
+            " WHERE predicate = 'plans' AND object = %s",
+            (story_slug,),
+        )
+        return [r[0] for r in cur.fetchall()]
+
+
 def aim(conn: psycopg.Connection, story_slug: str, column: str) -> None:
     """Re-aim a story to a board column by DRAG (a real re-prehension, not a status
     set). 'in_progress' → plan into the current sprint; 'up_next' → plan into the
-    nearest non-current sprint; 'backlog' → unplan (dissolve its plans-edges)."""
+    nearest non-current sprint; 'backlog' → unplan (dissolve its plans-edges).
+
+    Native: dissolves via service.dissolve (one call per live plans-edge), then
+    service.prehend for the new edge. No raw UPDATE on prehension."""
     cur_sprint = current(conn)
-    with conn.cursor() as cur:
-        if column == "backlog":
+    if column == "backlog":
+        # dissolve every live plans-edge pointing at this story
+        for planner in _live_planners(conn, story_slug):
+            try:
+                service.dissolve(conn, planner, "plans", story_slug)
+            except Exception:
+                pass  # already dissolved by a concurrent writer — skip
+        return
+    target = None
+    if column == "in_progress":
+        target = cur_sprint
+    elif column == "up_next":
+        # nearest non-current sprint (latest created that isn't current) — read-only
+        with conn.cursor() as cur:
             cur.execute(
-                "UPDATE prehension SET dissolved_at = now() "
-                "WHERE object = %s AND predicate = 'plans' AND dissolved_at IS NULL",
-                (story_slug,),
-            )
-            conn.commit()
-            return
-        target = None
-        if column == "in_progress":
-            target = cur_sprint
-        elif column == "up_next":
-            # nearest non-current sprint (latest created that isn't current)
-            cur.execute(
-                """
-                SELECT slug FROM proposition
-                 WHERE kind='sprint' AND COALESCE(is_current,false) = false
-                 ORDER BY created_at DESC LIMIT 1
-                """
+                f"""
+                SELECT o.slug FROM {service.SCHEMA}.occasion o
+                  JOIN {service.SCHEMA}.live_prehension lp
+                    ON lp.subject = o.slug AND lp.predicate = 'lures'
+                   AND lp.subject LIKE 'sprint%%'
+                 WHERE o.slug LIKE 'sprint%%'
+                   AND o.slug <> %s
+                 ORDER BY o.created_at DESC LIMIT 1
+                """,
+                (cur_sprint or "",),
             )
             r = cur.fetchone()
+            if r is None:
+                # fall back: any sprint that isn't the current one
+                cur.execute(
+                    f"""
+                    SELECT slug FROM {service.SCHEMA}.occasion
+                     WHERE slug LIKE 'sprint%%' AND slug <> %s
+                     ORDER BY created_at DESC LIMIT 1
+                    """,
+                    (cur_sprint or "",),
+                )
+                r = cur.fetchone()
             target = r[0] if r else None
     if target is None:
         raise ValueError(f"no sprint to aim '{column}' into (create one / set current first)")
     # re-plan: dissolve old plans-edges, add the new one
-    with conn.cursor() as cur:
-        cur.execute(
-            "UPDATE prehension SET dissolved_at = now() "
-            "WHERE object = %s AND predicate = 'plans' AND dissolved_at IS NULL",
-            (story_slug,),
-        )
-        conn.commit()
-    plan(conn, target, story_slug)
+    for planner in _live_planners(conn, story_slug):
+        try:
+            service.dissolve(conn, planner, "plans", story_slug)
+        except Exception:
+            pass
+    service.prehend(conn, target, "plans", story_slug)
 
 
 def _downstream_sprints(conn: psycopg.Connection, sprint_slug: str) -> list[str]:
@@ -303,24 +325,38 @@ def reflow(conn: psycopg.Connection, sprint_slug: str, *, reason: str = "its pla
     """A sprint changed: walk the society downstream and drop a 🕯 grieving·reflow
     Remainder on each affected sprint (so the grief is rendered, not silent). The
     human reconciles each into a new plan. Idempotent: skips sprints that already
-    have an open reflow remainder. Returns the sprints newly marked grieving."""
+    have an open reflow remainder. Returns the sprints newly marked grieving.
+
+    Native: emits reflow misses via service.record_remainder (two moves: become +
+    felt-miss edge) instead of remainder_engine.drop (raw INSERT into remainder).
+    Each miss also carries a short_name for the doors."""
     downstream = _downstream_sprints(conn, sprint_slug)
     newly: list[str] = []
     for ds in downstream:
+        # idempotency check: does a live reflow rem-occasion already prehend this sprint?
         with conn.cursor() as cur:
             cur.execute(
-                """
-                SELECT 1 FROM remainder
-                 WHERE resolved_into IS NULL AND content LIKE %s
-                   AND content LIKE %s
+                f"""
+                SELECT 1 FROM {service.SCHEMA}.live_prehension
+                 WHERE object = %s AND predicate = 'felt-miss'
+                   AND subject LIKE 'rem-reflow%%' LIMIT 1
                 """,
-                ("reflow:%", f"%{ds}%"),
+                (ds,),
             )
             if cur.fetchone() is not None:
-                continue  # already grieving on this sprint — don't pile on
+                continue  # already grieving this sprint — don't pile on
         content = (f"reflow: {ds} requires reconciliation — its ground {sprint_slug} "
                    f"changed ({reason}). Reconcile into a new sprint plan.")
-        remainder_engine.drop(conn, content, reported_by="reflow")
+        short_name = f"Reflow: {ds} ground moved"[:80]
+        slug = service.unique_slug(
+            conn,
+            service.slugify(f"reflow {ds} after {sprint_slug}", prefix="rem-reflow"),
+        )
+        service.record_remainder(conn, slug, content, reported_by="reflow")
+        # name the occasion for the doors
+        service.name_occasion(conn, slug, short_name)
+        # the reflow miss prehends the sprint it concerns (so focus/standup shows it there)
+        service.prehend(conn, slug, "prehends", ds, line="reflow")
         newly.append(ds)
     if newly:  # a reflow re-racked the society — snapshot the commit-point (best-effort)
         from . import snapshot

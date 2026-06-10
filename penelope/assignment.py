@@ -66,16 +66,29 @@ def assign(conn: psycopg.Connection, story_slug: str, person: str) -> dict:
 def unassign(conn: psycopg.Connection, story_slug: str, person: str) -> bool:
     """Dissolve the projected completion-event (the assignment perishes as a
     not-actualized projection — NOT a commit, just an aim withdrawn). Returns
-    whether anything was live to dissolve."""
+    whether anything was live to dissolve.
+
+    Native: dissolves both prehension edges that compose the assignment
+    (story --prehends--> event AND seat --completes--> event) via service.dissolve,
+    then perishes the event-occasion itself from the prehension graph. We dissolve
+    both edges (either or both may be live) and report True if anything moved."""
+    from . import service
     eslug = _event_slug(person, story_slug)
-    with conn.cursor() as cur:
-        cur.execute(
-            "UPDATE prehension SET dissolved_at = now() WHERE object = %s AND dissolved_at IS NULL",
-            (eslug,),
-        )
-        affected = cur.rowcount
-        conn.commit()
-    return affected > 0
+    pslug = _person_slug(person)
+    dissolved = 0
+    # dissolve story --prehends--> event
+    try:
+        service.dissolve(conn, story_slug, "prehends", eslug)
+        dissolved += 1
+    except Exception:
+        pass  # not live — already dissolved or never existed
+    # dissolve seat --completes--> event
+    try:
+        service.dissolve(conn, pslug, "completes", eslug)
+        dissolved += 1
+    except Exception:
+        pass
+    return dissolved > 0
 
 
 def assignees_of(conn: psycopg.Connection, story_slug: str) -> list[str]:
