@@ -1,0 +1,29 @@
+/* muslin-palette.css — the shared night palette + base stage styles.
+   Extracted 2026-06-11; union of the :root vars across muslin-the-horizon,
+   muslin-first-light, muslin-the-reading. Pairs with muslin-stage.js.
+
+   DRIFT RESOLUTIONS:
+   - vars: --sky-low/--ground/--ground-far/--salt existed only in the horizon;
+     --ghost only in the reading. UNION: all of them live here.
+   - body font: the horizon and the reading set 13px/1.5; first light 14px/1.6.
+     CANONICAL: 13px/1.5 (two against one, and the working screens' size).
+   - text.starlabel: the horizon and the reading at opacity .5 / 10px;
+     first light at .65 / 10.5px. CANONICAL: .5 / 10px.
+   - text.marklabel: the horizon at .8 / 11px; first light at .85 / 11.5px.
+     CANONICAL: the horizon's.
+   A muslin that wants its old numbers back overrides them in its own <style>. */
+:root {
+  --sky-deep: #070b12; --sky-low: #0d1420; --ground: #11151c; --ground-far: #0c1018;
+  --ink: #c8cdd6; --dim: #5a6373; --star: #e8ecf4; --amber: #d4a24e;
+  --salt: #8a93a3; --shadow: #03050a; --sight: #b9c6e8; --ghost: #46557a;
+}
+html, body { margin: 0; height: 100%; background: var(--sky-deep); color: var(--ink);
+  font: 13px/1.5 -apple-system, "Helvetica Neue", sans-serif; overflow: hidden; }
+#stage { width: 100vw; height: 100vh; display: block; }
+.muslin-tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
+  letter-spacing: .08em; text-transform: uppercase; }
+text { fill: var(--dim); font-size: 11px; }
+text.starlabel { fill: var(--star); opacity: .5; font-size: 10px;
+  letter-spacing: .12em; text-transform: uppercase; }
+text.marklabel { fill: var(--ink); opacity: .8; font-size: 11px; }
+@keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .55; } }

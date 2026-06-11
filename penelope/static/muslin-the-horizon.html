@@ -3,34 +3,20 @@
 <head>
 <meta charset="utf-8">
 <title>muslin — the horizon</title>
+<link rel="stylesheet" href="muslin-palette.css">
 <style>
-  :root {
-    --sky-deep: #070b12; --sky-low: #0d1420; --ground: #11151c; --ground-far: #0c1018;
-    --ink: #c8cdd6; --dim: #5a6373; --star: #e8ecf4; --amber: #d4a24e;
-    --salt: #8a93a3; --shadow: #03050a; --sight: #b9c6e8;
-  }
-  html, body { margin: 0; height: 100%; background: var(--sky-deep); color: var(--ink);
-    font: 13px/1.5 -apple-system, "Helvetica Neue", sans-serif; overflow: hidden; }
-  #stage { width: 100vw; height: 100vh; display: block; }
   .hud { position: fixed; left: 14px; bottom: 12px; color: var(--dim); font-size: 12px; max-width: 360px; }
   .hud b { color: var(--ink); font-weight: 600; }
-  .muslin-tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
-    letter-spacing: .08em; text-transform: uppercase; }
   .controls { position: fixed; right: 14px; bottom: 12px; display: flex; gap: 8px; }
   .controls button { background: none; border: 1px solid #2a3242; color: var(--dim);
     padding: 4px 10px; border-radius: 3px; font-size: 12px; cursor: pointer; }
   .controls button:hover { color: var(--ink); border-color: #3d4659; }
   .shadowcount { position: fixed; left: 14px; top: 10px; color: var(--dim); font-size: 12px; }
   .shadowcount b { color: var(--amber); }
-  text { fill: var(--dim); font-size: 11px; }
-  text.starlabel { fill: var(--star); opacity: .5; font-size: 10px;
-    letter-spacing: .12em; text-transform: uppercase; }
-  text.marklabel { fill: var(--ink); opacity: .8; font-size: 11px; }
   text.storylabel { fill: var(--ink); opacity: .6; font-size: 9.5px; }
   text.setlabel { fill: var(--dim); opacity: .8; font-size: 10px; font-style: italic; }
   text.hazelabel { letter-spacing: .1em; text-transform: uppercase; font-size: 9.5px; }
   .star, .card { cursor: pointer; }
-  @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
   @keyframes njbreathe { 0%,100% { opacity: .9; } 50% { opacity: .55; } }
 </style>
 </head>
@@ -48,28 +34,16 @@
 <div class="controls">
   <button id="turn">⟲ face the past</button>
 </div>
+<script src="muslin-stage.js"></script>
 <script>
-const svg = document.getElementById('stage');
-const NS = 'http://www.w3.org/2000/svg';
+const M = window.MuslinStage;
+const svg = M.setStage(document.getElementById('stage'));
 let W = innerWidth, H = innerHeight;
 const HORIZON = () => H * 0.34;
 
-const SEATS = {
-  'sublime-the-good':                   [50,  8],
-  'sublime-perfect-penelope':           [37, 19],
-  'sublime-perfect-frankenstein':       [65, 17],
-  'sublime-perfect-agent-tasking-loom': [76, 24],
-  'sublime-least-code':                 [26, 24],
-  'sublime-work-from-the-graph-view':   [85, 15],
-  'sublime-quaker-spices-clear-code':   [16, 15],
-  'sublime-penelope-runs-the-automations': [58, 25],
-  'sublime-learntech-tickets':          [30, 29],
-  'sublime-perfect-sprint-planning':    [44, 29],
-  'sublime-perfect-t':                  [52, 30],
-};
-const HAZE = { 'sublime-ct-near-future': 'ct', 'sublime-nj-all-future': 'nj' };
-// Everything in the graph sets except the pole's direct chain (Hallie's law, 6/11).
-const CIRCUMPOLAR = new Set(['sublime-the-good', 'sublime-perfect-penelope']);
+const { el, nice, hash, depthScale, HAZE, CIRCUMPOLAR } = M;
+// Depth → screen. Horizon pulled nearer: gentler curve, far things stay readable.
+const depthY = (t, hy) => M.depthY(t, hy, H);
 
 const PAST = [
   ['sprint-tuftify-the-graph', 0.18], ['sprint-the-wheel-for-da-boys', 0.30],
@@ -81,17 +55,6 @@ const PAST = [
 const state = { stars: [], edges: [], marks: [], set: new Set(), facing: 'future', pinned: null };
 const starEls = {};   // slug -> {dot, label}
 let sightG = null;
-
-function el(name, attrs, parent) {
-  const e = document.createElementNS(NS, name);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  (parent || svg).appendChild(e); return e;
-}
-function nice(slug) { return slug.replace(/^(sublime|sprint|story|bugfix)-/, '').replace(/-/g, ' '); }
-function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
-// Depth → screen. Horizon pulled nearer: gentler curve, far things stay readable.
-function depthY(t, hy) { return hy + (H - hy) * Math.pow(1 - t, 1.6); }
-function depthScale(t) { return 0.62 + (1 - t) * 0.72; }
 
 async function load() {
   let topo = null, prehensions = [];
@@ -111,13 +74,13 @@ async function load() {
   for (const p of prehensions) if (p.predicate === 'lures' && subSlugs.has(p.subject))
     lureCount[p.subject] = (lureCount[p.subject] || 0) + 1;
 
-  state.stars = topo.sublimes.filter(s => !HAZE[s.slug]).map(s => {
-    const seat = SEATS[s.slug] || [10 + hash(s.slug) % 80, 12 + hash(s.slug) % 18];
+  state.stars = topo.sublimes.filter(s => !HAZE.has(s.slug)).map(s => {
+    const seat = M.seatFor(s.slug);
     return { slug: s.slug, px: seat[0], py: seat[1], mag: lureCount[s.slug] || 0 };
   });
   state.edges = prehensions.filter(p =>
     p.predicate === 'prehends' && subSlugs.has(p.subject) && subSlugs.has(p.object)
-    && !HAZE[p.subject] && !HAZE[p.object]);
+    && !HAZE.has(p.subject) && !HAZE.has(p.object));
 
   // Sprints on the ground.
   const lures = {};
@@ -144,7 +107,7 @@ async function load() {
       (sprintStories[p.subject] = sprintStories[p.subject] || []).push(p.object);
   const storyLures = {};
   for (const p of prehensions)
-    if (p.predicate === 'lures' && subSlugs.has(p.subject) && !HAZE[p.subject]
+    if (p.predicate === 'lures' && subSlugs.has(p.subject) && !HAZE.has(p.subject)
         && (p.object.startsWith('story') || p.object.startsWith('bugfix')))
       (storyLures[p.object] = storyLures[p.object] || []).push(p.subject);
 
@@ -178,27 +141,10 @@ function render() {
   svg.innerHTML = '';
   const hy = HORIZON();
 
-  const defs = el('defs', {});
-  defs.innerHTML = `
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#070b12"/><stop offset="0.8" stop-color="#0d1420"/>
-      <stop offset="1" stop-color="#13203a"/></linearGradient>
-    <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0e1320"/><stop offset="0.25" stop-color="#0c1018"/>
-      <stop offset="1" stop-color="#131720"/></linearGradient>
-    <linearGradient id="cardface" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#202a3d"/><stop offset="1" stop-color="#171e2c"/></linearGradient>
+  M.drawSkyAndGround(svg, W, H, hy, { extraDefs: `
     <radialGradient id="njglow" cx="0.5" cy="1" r="1">
       <stop offset="0" stop-color="#27406b" stop-opacity="0.85"/>
-      <stop offset="1" stop-color="#27406b" stop-opacity="0"/></radialGradient>`;
-  el('rect', { x: 0, y: 0, width: W, height: hy, fill: 'url(#sky)' });
-  el('rect', { x: 0, y: hy, width: W, height: H - hy, fill: 'url(#gnd)' });
-
-  // Sky dust — texture, not data; unlabeled, near-invisible.
-  for (let i = 0; i < 36; i++) {
-    el('circle', { cx: (hash('d' + i) % 1000) / 1000 * W, cy: (hash('y' + i) % 800) / 1000 * hy * 0.9,
-      r: 0.7, fill: 'var(--star)', opacity: 0.14 });
-  }
+      <stop offset="1" stop-color="#27406b" stop-opacity="0"/></radialGradient>` });
 
   if (state.facing === 'past') { renderPast(hy); return; }
 
@@ -210,7 +156,7 @@ function render() {
   el('text', { x: W - 16, y: hy + 15, 'text-anchor': 'end', opacity: .4, class: 'hazelabel' })
     .textContent = 'new jersey · below the line · all future';
 
-  el('line', { x1: 0, y1: hy, x2: W, y2: hy, stroke: '#46557a', 'stroke-width': 1 });
+  M.drawHorizonLine(svg, W, hy);
 
   for (const e of state.edges) {
     const a = state.stars.find(s => s.slug === e.subject), b = state.stars.find(s => s.slug === e.object);
@@ -239,8 +185,8 @@ function render() {
     const x = m.parent ? x0 + (base.lane > 0 ? 1 : -1) * 70 * depthScale(base.t) : (m.loose ? W / 2 + ((hash(m.slug) % 2 ? 1 : -1) * (0.2 + (hash(m.slug) % 25) / 100)) * (W / 4) : x0);
     const y = m.parent ? y0 + 14 * depthScale(base.t) * (m.kidIndex + 1) : (m.loose ? depthY(m.t, hy) : y0);
 
-    const litBy = m.lures.filter(s => !state.set.has(s) && !HAZE[s]);
-    const hazeLit = m.lures.some(s => HAZE[s] && !state.set.has(s));
+    const litBy = m.lures.filter(s => !state.set.has(s) && !HAZE.has(s));
+    const hazeLit = m.lures.some(s => HAZE.has(s) && !state.set.has(s));
     const setBy = m.lures.filter(s => state.set.has(s));
     const inShadow = setBy.length > 0 && litBy.length === 0 && !hazeLit;
     if (inShadow) shadowed++;
@@ -294,18 +240,8 @@ function render() {
       continue;
     }
     const x = s.px * W / 100, y = s.py * H / 100;
-    const pole = s.slug === 'sublime-the-good';
-    const r = pole ? 3.6 : 1.8 + Math.min(1.6, s.mag * 0.12);
     const g = el('g', { class: 'star' });
-    if (pole) el('circle', { cx: x, cy: y, r: 15, fill: '#e8ecf41a' }, g);
-    const dot = el('circle', { cx: x, cy: y, r: r, fill: 'var(--star)' }, g);
-    dot.style.animation = `twinkle ${3 + (hash(s.slug) % 40) / 10}s ease-in-out infinite`;
-    if (pole) {
-      el('line', { x1: x - 9, y1: y, x2: x + 9, y2: y, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
-      el('line', { x1: x, y1: y - 9, x2: x, y2: y + 9, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
-    }
-    const label = el('text', { x: x, y: y - 10, 'text-anchor': 'middle', class: 'starlabel' }, g);
-    label.textContent = pole ? 'the good · agathon' : nice(s.slug);
+    const { dot, label } = M.drawStar(g, { slug: s.slug, x: x, y: y, mag: s.mag });
     starEls[s.slug] = { dot, label };
     // Hover a star: dotted lines fall to every card it lures (her idea, 6/11).
     g.addEventListener('mouseenter', () => {
@@ -315,8 +251,7 @@ function render() {
       label.setAttribute('opacity', 1);
       for (const m of state.marks) {
         if (!m.lures.includes(s.slug) || m._x === undefined || m._shadow) continue;
-        el('line', { x1: x, y1: y + 4, x2: m._x, y2: m._y - 14,
-          stroke: 'var(--sight)', 'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: .6 }, sightG);
+        M.sightLine(sightG, x, y + 4, m._x, m._y - 14, { opacity: .6 });
       }
     });
     g.addEventListener('mouseleave', () => { if (!state.pinned) clearSail(); });
@@ -342,11 +277,10 @@ function render() {
 function sail(m, hy) {
   clearSail();
   for (const slug of m.lures) {
-    if (HAZE[slug]) {
+    if (HAZE.has(slug)) {
       // Sailing by the haze: a sight-line to the nearest point of the band.
       if (!state.set.has(slug)) {
-        el('line', { x1: m._x, y1: m._y - 14, x2: m._x, y2: hy - 8,
-          stroke: 'var(--sight)', 'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: .5 }, sightG);
+        M.sightLine(sightG, m._x, m._y - 14, m._x, hy - 8, { opacity: .5 });
       }
       continue;
     }
@@ -354,9 +288,8 @@ function sail(m, hy) {
     if (!s) continue;
     const sx = state.set.has(slug) ? setStarX(slug) : s.px * W / 100;
     const sy = state.set.has(slug) ? hy : s.py * H / 100;
-    el('line', { x1: m._x, y1: m._y - 14, x2: sx, y2: sy + 4,
-      stroke: state.set.has(slug) ? '#4a5468' : 'var(--sight)',
-      'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: state.set.has(slug) ? .4 : .75 }, sightG);
+    M.sightLine(sightG, m._x, m._y - 14, sx, sy + 4,
+      { stroke: state.set.has(slug) ? '#4a5468' : 'var(--sight)', opacity: state.set.has(slug) ? .4 : .75 });
     const e = starEls[slug];
     if (e) { e.dot.setAttribute('r', +e.dot.getAttribute('r') + 1.4); e.label.setAttribute('opacity', 1); }
   }
@@ -366,8 +299,7 @@ function clearSail() {
   for (const slug in starEls) {
     const s = state.stars.find(x => x.slug === slug);
     if (!s || state.set.has(slug)) continue;
-    const pole = slug === 'sublime-the-good';
-    starEls[slug].dot.setAttribute('r', pole ? 3.6 : 1.8 + Math.min(1.6, s.mag * 0.12));
+    starEls[slug].dot.setAttribute('r', M.starRadius(slug, s.mag));
     starEls[slug].label.setAttribute('opacity', .5);
   }
 }
@@ -378,7 +310,7 @@ function setStarX(slug) {
 }
 
 function renderPast(hy) {
-  el('line', { x1: 0, y1: hy, x2: W, y2: hy, stroke: '#46557a', 'stroke-width': 1 });
+  M.drawHorizonLine(svg, W, hy);
   el('text', { x: 16, y: H - 18, opacity: .6 }).textContent = 'now (you have turned around)';
   el('text', { x: W - 16, y: hy - 10, 'text-anchor': 'end', opacity: .45 }).textContent =
     'the perishing record — what concluded recedes, but never sets';
