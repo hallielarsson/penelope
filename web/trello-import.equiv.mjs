@@ -1,7 +1,7 @@
 import { normalizeBoard, planImport, proposedKindForList } from '/Users/hlarsson/repos/ithaca/penelope/static/web/trello-import.js';
+import { makeHarness } from './harness.mjs';
 
-let pass=0, fail=0;
-const ok=(c,m)=>{ if(c){pass++} else {fail++; console.log('FAIL:',m)} };
+const { ok, done } = makeHarness();
 
 // realistic board (shape from tasking/src/trello.ts: lists{id,name}, cards{id,name,idList,desc,due,url})
 const board = {
@@ -40,5 +40,4 @@ ok(plan.actions[0].sourceCardId==='c1', 'action audits its source card');
 ok(plan.orphanCount===1, 'plan reports orphan count');
 ok(plan.boardName==='Team Roadmap', 'board name carried');
 
-console.log(`\n${pass} pass, ${fail} fail`);
-process.exit(fail?1:0);
+done();

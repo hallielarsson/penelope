@@ -39,12 +39,11 @@ import {
   fuzzFilter,
   fieldAriaLabel,
 } from "../penelope/static/web/fieldview.js";
+import { escapeHtml as esc, makeHarness } from "./harness.mjs";
 
-// ── escapeHtml + the fit helpers transcribed (the monolith's, byte-identical to fit.js,
+// ── the fit helpers transcribed (the monolith's, byte-identical to fit.js,
 //    which fieldview imports). Needed so the html/sizing oracles match without importing
-//    the TS build's helpers. ──
-const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c] ?? c);
+//    the TS build's helpers. (escapeHtml comes from ./harness.mjs — same bytes.) ──
 
 function oCardFitHeight(text) {
   const shown = (text || "").slice(0, 90);
@@ -247,12 +246,7 @@ function oAria(d) {
   return `${d.kind || "note"}${d.is_current ? " (current)" : ""}: ` + `${d.content || d.slug} — phase ${d.phase}`;
 }
 
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 16) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
-const eqObj = (got, want, label) => eq(JSON.stringify(got), JSON.stringify(want), label);
+const { eq, eqObj, done } = makeHarness({ maxDiffs: 16 });
 
 // ── fieldWidth × a battery (0s, small, large, sub-floor that clamps to 640) ──
 for (const cw of [0, 100, 600, 664, 720, 1024, 5000]) {
@@ -416,6 +410,4 @@ for (const W of [640, 720, 1000, 400 /* forces aggressive wrap */]) {
 eq(fieldHeight([]), oHeight([]), "height empty");
 eq(fieldHeight([{ y: 9000, h: 40 }]), oHeight([{ y: 9000, h: 40 }]), "height tall");
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();

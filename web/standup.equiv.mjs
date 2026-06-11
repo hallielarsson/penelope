@@ -11,11 +11,7 @@ import {
   blockTagText,
   slotModel,
 } from "../penelope/static/web/standup.js";
-
-const escapeHtml = (s) =>
-  String(s).replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]),
-  );
+import { escapeHtml, makeHarness } from "./harness.mjs";
 
 // ── ORACLE: the monolith's inline templates, transcribed verbatim (penelope.js) ──
 function oracleColHead(c, count, compact) {
@@ -70,11 +66,7 @@ const oracleVerb = { doing: "assign", next: "send to Next", done: "sign off", bl
 const oracleAct = { doing: "assign", next: "unassign", done: "sign-off", blocked: "depend" };
 
 // ── the battery ──────────────────────────────────────────────────────────────
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 12) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
+const { eq, done } = makeHarness();
 
 const counts = [0, 1, 7, 42, 100];
 const compacts = [false, true];
@@ -110,6 +102,4 @@ for (const c of STANDUP_COLS) for (const others of otherSets) for (const users o
   eq(m.fieldsHtml, oracleSlotFields(c.key, others, users), `slotFields+users ${c.key} [${others.length}] [${users.length}]`);
 }
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();

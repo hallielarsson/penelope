@@ -22,11 +22,9 @@ import {
   focusNodeHtml,
 } from "../penelope/static/web/focusview.js";
 
-// ── escapeHtml ORACLE (the monolith's, transcribed — focusNodeHtml calls fit.escapeHtml,
-//    which is byte-identical to penelope.js's escapeHtml). Needed so the html oracle
-//    below produces the same strings without importing the TS build's helper. ──
-const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c] ?? c);
+// ── escapeHtml ORACLE (the monolith's — focusNodeHtml calls fit.escapeHtml, which is
+//    byte-identical to penelope.js's escapeHtml and to ./harness.mjs's). ──
+import { escapeHtml as esc, makeHarness } from "./harness.mjs";
 
 // ── ORACLE: renderFocus's inline logic, transcribed verbatim from penelope.js ──
 function oracleCanvas(clientW, clientH, groundsLen, eventsLen) {
@@ -69,12 +67,7 @@ function oracleNodeHtml(d) {
       </div>`;
 }
 
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 12) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
-const eqObj = (got, want, label) => eq(JSON.stringify(got), JSON.stringify(want), label);
+const { eq, eqObj, done } = makeHarness();
 
 // ── focusCanvasSize × a battery (0s, small, large client overrides, big counts) ──
 const clientWs = [0, 600, 720, 5000];
@@ -157,6 +150,4 @@ for (const d of htmlCases) {
   eq(focusNodeHtml(d), oracleNodeHtml(d), `html ${d.role} ${d.slug}`);
 }
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();

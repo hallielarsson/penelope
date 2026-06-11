@@ -23,13 +23,9 @@ import {
   wheelRadius,
   RING_FRACTION,
 } from "../penelope/static/web/wheelview.js";
+import { makeHarness } from "./harness.mjs";
 
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 16) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
-const ok = (cond, label) => eq(!!cond, true, label);
+const { eq, ok, done } = makeHarness({ maxDiffs: 16 });
 
 // ── wheelRing: the ring contract, kind by kind ──
 const ringCases = [
@@ -274,6 +270,4 @@ function makeScenario() {
   eq(computeWheelLayout([], [], { cx: 0, cy: 0, maxR: 100 }).size, 0, "degenerate: empty graph → empty map");
 }
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();

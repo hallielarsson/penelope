@@ -16,12 +16,9 @@ import {
   seatModel,
   SHORT_CAP,
 } from "../penelope/static/web/card.js";
+import { escapeHtml, makeHarness } from "./harness.mjs";
 
 // ── the ORACLE: the monolith's logic, transcribed verbatim (penelope.js) ─────
-const escapeHtml = (s) =>
-  String(s).replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]),
-  );
 
 // cardEl, but returning a structural description instead of a DOM node.
 function oracleCard(story, prop, assignees, extra) {
@@ -76,16 +73,9 @@ function oracleRemainder(rem) {
 }
 
 // ── battery ──────────────────────────────────────────────────────────────────
-let cases = 0;
-let diffs = 0;
-const fail = (label, a, b) => {
-  diffs++;
-  console.log(`  DIFF [${label}]\n    old: ${JSON.stringify(a)}\n    new: ${JSON.stringify(b)}`);
-};
-const eq = (label, a, b) => {
-  cases++;
-  if (a !== b) fail(label, a, b);
-};
+const h = makeHarness({ maxDiffs: Infinity });
+// this battery says eq(label, old, new) — route into the shared comparator
+const eq = (label, a, b) => h.eq(b, a, label);
 
 // inputs covering: phases, densities (incl. >6 clamp, fractional, missing), kinds,
 // content (missing→slug fallback, long, html-unsafe), assignees (none/some/frame-prefixed),
@@ -175,18 +165,12 @@ for (const content of remContents)
       eq(`rem#${r}.slug`, rem.slug, remainderModel(rem).slug);
     }
 
-console.log(`\nEQUIVALENCE: ${cases} comparisons, ${diffs} diffs (cards ${i}, remainders ${r})`);
+const eqCases = h.comparisons, eqDiffs = h.diffs;
+console.log(`\nEQUIVALENCE: ${eqCases} comparisons, ${eqDiffs} diffs (cards ${i}, remainders ${r})`);
 
 // ── short/long dichotomy: NEW behavior, tested on its own terms ──────────────
-let sCases = 0;
-let sFail = 0;
-const check = (label, cond, detail) => {
-  sCases++;
-  if (!cond) {
-    sFail++;
-    console.log(`  SHORT-FAIL [${label}] ${detail ?? ""}`);
-  }
-};
+const check = (label, cond, detail) =>
+  h.ok(cond, detail == null ? label : `${label} ${detail}`);
 
 const shortSamples = [
   "",
@@ -229,8 +213,6 @@ const wb = deriveShort("alpha beta gamma delta epsilon zeta eta theta iota kappa
 check("word-boundary-no-split", !/\S…$/.test(wb) || wb.slice(0, -1).split(" ").every((w) => w.length > 0));
 check("word-clip-under-cap", wb.length <= SHORT_CAP, `${wb.length}`);
 
-console.log(`SHORT/LONG: ${sCases} checks, ${sFail} failures`);
+console.log(`SHORT/LONG: ${h.comparisons - eqCases} checks, ${h.diffs - eqDiffs} failures`);
 
-const total = diffs + sFail;
-console.log(`\n${total === 0 ? "PASS" : "FAIL"} — ${cases + sCases} total assertions, ${total} failures`);
-process.exit(total === 0 ? 0 : 1);
+h.done();

@@ -9,6 +9,7 @@ import {
   sprintSlugFromContent,
   precipitatedCount,
 } from "../penelope/static/web/topology.js";
+import { makeHarness } from "./harness.mjs";
 
 // ── ORACLE: the monolith's templates, transcribed verbatim (penelope.js) ──
 function oracleHead() {
@@ -24,11 +25,7 @@ function oracleSlug(content) {
   return "sprint-" + content.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
 }
 
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 12) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
+const { eq, done } = makeHarness();
 
 // head
 eq(topoHeadHtml(), oracleHead(), "head");
@@ -64,6 +61,4 @@ eq(String(precipitatedCount(topo, "sublime-ct-near-future")), "2", "count ct");
 eq(String(precipitatedCount(topo, "sublime-nj-all-future")), "1", "count nj");
 eq(String(precipitatedCount({}, "sublime-ct-near-future")), "0", "count empty");
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();

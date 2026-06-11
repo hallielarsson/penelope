@@ -14,11 +14,7 @@ import {
   AIM_EMPTY_TEXT,
   DEPENDS_EMPTY_TEXT,
 } from "../penelope/static/web/menus.js";
-
-// ── escapeHtml: transcribed verbatim from the monolith (penelope.js) ──
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
+import { escapeHtml, makeHarness } from "./harness.mjs";
 
 // ── ORACLEs: the monolith's templates, transcribed verbatim (penelope.js) ──
 function oracleMoveHead(slug) {
@@ -47,11 +43,7 @@ function oracleEmpty(text) {
 const ORACLE_AIM_EMPTY = "no unaimed stories — the backlog is empty";
 const ORACLE_DEPENDS_EMPTY = "no other stories to depend on";
 
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 12) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
+const { eq, done } = makeHarness();
 
 // ── head builders × a battery (clip boundaries 28/24, escaping, empty/undefined) ──
 const slugs = [
@@ -111,6 +103,4 @@ eq(menuEmptyHtml(DEPENDS_EMPTY_TEXT), oracleEmpty(ORACLE_DEPENDS_EMPTY), "depend
 eq(AIM_EMPTY_TEXT, ORACLE_AIM_EMPTY, "aim-empty-text");
 eq(DEPENDS_EMPTY_TEXT, ORACLE_DEPENDS_EMPTY, "depends-empty-text");
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();
