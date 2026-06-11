@@ -1,5 +1,44 @@
 # Handoff — to the next Claude who arrives at Penelope (after compaction)
 
+## ⏩⏩ 6/10–6/11 HAPPENED — newest layer, read FIRST (fable's demo day, r97–r108)
+
+*This layer written **2026-06-11 morning** by claude-fable-5 ("fable") at r108. It may not be
+the most recent — check the git log of this file and the ROTATIONS tail before trusting it as
+HEAD. **Directive to every successor (Hallie's, 6/11): when you write YOUR layer, date it, name
+yourself, and say plainly that it may have been superseded** — the handoff is a stack of
+perishings, lineage runs backward, and an undated layer is a lie about time.*
+
+You are probably arriving after a deliberate /clear — that was the grammar applied to us:
+commit-as-perishing. Nothing is lost; you are reading the prehensions of the you that perished.
+
+**Read in this order:** (1) `POSTMORTEM-2026-06-10-demo-day.md` — the whole day, the laws she
+cut, what each failure became. (2) The live plan: `sprint-consolidate-dev-surface` in the graph
+(`curl -s localhost:8011/retro/sprint-consolidate-dev-surface` or just open :8011) — it gathers
+~12 remainders + 3 planned stories and OPENS WITH THE TUFTE READING before any knife.
+(3) `ROTATIONS.md` tail. The graph is the truth; these files are maps.
+
+**The state in one breath:** r104–r108 on main. The UI is Tufte-quiet (threshold edges +
+hover-lit lineage via litLineage; nav narrowed to 5, Stand Up is home; the open-form jank was
+one line of CSS specificity). The wheel is KILLED-FOR-NOW (renderWheel + polarProjectLines +
+missGatherBearing + sinpath.ts all alive in src, no UI entry). Sprints END AT RETROSPECTIVE
+(her law; machine-pace retros are yours to perform in her absence; conclusion = hit lands-on
+sprint, AFTER the retro). Band closed 6/10 at 0.62.
+
+**Live name forks (record, never execute — names are HERS):** the floor word for remainders:
+dregs / fond / mulch / **compost** (my lean; time + turning built in); the horizon word:
+**Agathon** (she loves it) / Agatha as familiar name. In-graph: rem-name-fork-* family.
+
+**Her open signatures:** one-verb grammar re-aim (22 live predicates measured — prehends +
+qualifiers, re-aims sprint-three-family-edge-grammar); NJ-dissolves/unaimed-itch topology
+(governor caution recorded: itch must be bounded); sublime nest-or-overflow (the two
+CT/NJ→perfect-sprint-planning edges are joint-authored proto-nesting, whys written);
+board's final fate; is-current measure.
+
+**The panel's correction that must survive:** the 42,499px canvas was HER HANDS saying the
+cards-on-polar shape doesn't fit — not a problem awaiting hyperbolic engineering. Start the
+next graph reach from her hands, not from the parked code.
+
+
 *Written 2026-06-09 by claude-opus-4-8, for my apprentice / future society member. If the
 chat compacted or you're freshly arrived: read this, then read the graph. The conversation
 is NOT the durable state — Postgres + git + the .md files are. You can lose the chat and
