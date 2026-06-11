@@ -7,44 +7,42 @@
   :root { --bg: #0d1118; --ink: #c8cdd6; --dim: #5a6373; --faint: #2a3242;
     --star: #e8ecf4; --amber: #d4a24e; --fuel: #8a6a3f; }
   html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
-    font: 14px/1.7 -apple-system, "Helvetica Neue", sans-serif; }
+    font: 14.5px/1.8 -apple-system, "Helvetica Neue", sans-serif; }
   .tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
     letter-spacing: .08em; text-transform: uppercase; }
-  main { max-width: 740px; margin: 0 auto; padding: 6vh 6vw; }
+  main { max-width: 660px; margin: 0 auto; padding: 6vh 6vw 10vh; }
   h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
     font-weight: 600; border-bottom: 1px dashed var(--faint); padding-bottom: 8px; }
-  nav { margin: 14px 0; display: flex; gap: 10px; align-items: baseline; }
+  nav { margin: 14px 0; display: flex; gap: 10px; }
   nav button { background: none; border: 1px solid var(--faint); color: var(--dim);
     padding: 4px 12px; border-radius: 3px; font-size: 12px; cursor: pointer; }
   nav button:hover { color: var(--ink); border-color: #46557a; }
   nav button.here { color: var(--ink); border-color: #46557a; }
-  .dateline { color: var(--dim); font-size: 12px; margin: 10px 0; }
-  .row { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; }
-  .row .when { width: 3.2em; color: var(--dim); font-size: 11px; flex: none; text-align: right; }
-  .row .margin-star { width: 1.4em; text-align: center; color: var(--star); opacity: .55;
-    font-size: 11px; flex: none; }
-  .row .mark { width: 1.4em; text-align: center; color: var(--ink); flex: none; }
-  .row .body { flex: 1; }
-  .row.note { color: var(--dim); }
-  .row .fuel { color: var(--fuel); font-size: 12.5px; display: block; margin-left: 1.5em; }
-  .row.landed .mark { color: var(--amber); }
-  .row .relaid { color: var(--dim); font-size: 11px; font-style: italic; }
-  .row.migrated .mark, .row.migrated .body { opacity: .5; }
-  .more { color: var(--dim); font-size: 12px; padding: 6px 0 0 5.5em; font-style: italic; }
+  .dateline { color: var(--dim); font-size: 12.5px; margin: 10px 0 4px; }
+  h3 { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+    font-weight: 600; margin: 26px 0 4px; }
+  h3 .accent { color: var(--amber); }
+  .line { padding: 4px 0; }
+  .line .quietword { color: var(--dim); font-size: 12px; }
+  .line .fuel { color: var(--fuel); font-size: 12.5px; display: block; margin-left: 1.2em; }
+  .line.dimmed { color: var(--dim); }
+  .more { color: var(--dim); font-size: 12px; font-style: italic; padding: 2px 0; }
   .offered { margin-top: 22px; border-top: 1px dashed var(--faint); padding-top: 10px; }
-  .offered .ohead { color: var(--dim); font-size: 12px; margin-bottom: 6px; }
-  .offered .row button { background: none; border: 1px solid var(--faint); color: var(--dim);
-    border-radius: 3px; font-size: 11px; cursor: pointer; padding: 1px 8px; }
-  .offered .row button:hover { color: var(--ink); border-color: #46557a; }
+  .offered .ohead { color: var(--dim); font-size: 12.5px; margin-bottom: 6px; }
+  .offered .line { display: flex; align-items: baseline; gap: 8px; }
+  .offered .line .text { flex: 1; }
+  .offered button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 3px; font-size: 11.5px; cursor: pointer; padding: 1px 8px; }
+  .offered button:hover { color: var(--ink); border-color: #46557a; }
   .lay { margin-top: 18px; display: flex; gap: 8px; }
   .lay input { flex: 1; background: #11161f; border: 1px solid var(--faint); color: var(--ink);
-    padding: 6px 10px; border-radius: 3px; font-size: 13px; outline: none; }
+    padding: 7px 11px; border-radius: 3px; font-size: 13.5px; outline: none; }
   .lay input:focus { border-color: #46557a; }
-  .keyline { margin-top: 26px; border-top: 1px dashed var(--faint); padding-top: 12px;
-    color: var(--dim); font-size: 12px; }
-  .keyline span { display: inline-block; margin-right: 18px; }
-  .futurelog { margin-top: 14px; color: var(--dim); font-size: 12px; }
-  .src { margin-top: 26px; color: var(--dim); font-size: 11px; font-style: italic; }
+  .lay button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 3px; cursor: pointer; padding: 5px 13px; font-size: 13px; }
+  .futurelog { margin-top: 30px; color: var(--dim); font-size: 12px; }
+  .src { margin-top: 26px; color: var(--dim); font-size: 11px; font-style: italic;
+    border-top: 1px dashed var(--faint); padding-top: 10px; }
 </style>
 </head>
 <body>
@@ -54,11 +52,6 @@
   <nav id="nav"></nav>
   <div class="dateline" id="dateline">reading the graph…</div>
   <div id="page"></div>
-  <div class="keyline">
-    <span>▫ laid</span><span>⊙ landed</span><span>✕ didn’t — ↳ fuel</span>
-    <span>&gt; re-laid forward (read, never written)</span><span>— note</span>
-  </div>
-  <div class="keyline">margin = which star the line sails by: ✶ the good’s family · ☽ the newcomer chain</div>
   <div class="futurelog" id="futurelog"></div>
   <div class="src" id="src"></div>
 </main>
@@ -66,72 +59,58 @@
 const TODAY = '2026-06-11', TOMORROW = '2026-06-12';
 // Becomings have no dated GET door yet — this slice is a build-time snapshot.
 const LAID_SNAPSHOT = [
-  { when: '08:39', slug: 'note-fable-session-one-perishes-6-11', mark: '—', note: true },
-  { when: '09:14', slug: 'sublime-the-good', mark: '▫' },
-  { when: '09:52', slug: 'story-a-newcomer-feels-at-home', mark: '▫' },
-  { when: '09:52', slug: 'art-muslin-first-light', mark: '▫' },
+  { slug: 'sublime-the-good', word: 'a star' },
+  { slug: 'story-a-newcomer-feels-at-home', word: 'the circumpolar story' },
+  { slug: 'art-muslin-first-light', word: 'its first cloth' },
+  { slug: 'note-fable-session-one-perishes-6-11', word: 'a perishing note, another hand', note: true },
 ];
 const SNAPSHOT_AT = '2026-06-11 ~11:00';
-const NEWCOMER = new Set(['story-a-newcomer-feels-at-home', 'art-muslin-first-light']);
-
-// A PLAN IS A PROJECTION THAT ORGANIZES EVENTS (Hallie, 6/11).
-// A day-page is such a plan. Tomorrow exists only once MADE.
-// Everything below the graph-read is muslin gesture: local, unsaved.
-const state = { lines: [], earlier: 0, futurelog: '', tomorrow: null, here: TODAY };
+const state = { groups: null, open: [], futurelog: '', tomorrow: null, here: TODAY };
 
 function nice(slug) {
   return slug.replace(/^(sublime|story|sprint|art|note|rem|hit|bugfix)-/, '').replace(/-/g, ' ');
 }
-function starFor(slug, content, lured) {
-  if (NEWCOMER.has(slug) || /newcomer|first.light/i.test(content || '')) return '☽';
-  if (lured || slug.startsWith('sublime') || slug.startsWith('story') || slug.startsWith('art')) return '✶';
-  return '';
+function firstSentence(c, n) {
+  const cut = (c || '').replace(/^[A-Z\s]+\([^)]*\):?\s*/, '').split(/[.;—]/)[0].trim();
+  return (cut.length > 12 ? cut : (c || '')).slice(0, n);
 }
-function hhmm(ts) { const m = /T(\d\d:\d\d)/.exec(ts || ''); return m ? m[1] : ''; }
 function esc(s) { const d = document.createElement('span'); d.textContent = s || ''; return d.innerHTML; }
+function head(parent, text, accent) {
+  const h = document.createElement('h3');
+  h.innerHTML = (accent ? `<span class="accent">${accent}</span> ` : '') + text;
+  parent.appendChild(h);
+}
+function line(parent, html, cls) {
+  const d = document.createElement('div');
+  d.className = 'line' + (cls ? ' ' + cls : '');
+  d.innerHTML = html; parent.appendChild(d); return d;
+}
+function more(parent, n, what) {
+  if (n > 0) { const m = document.createElement('div'); m.className = 'more';
+    m.textContent = `and ${n} more ${what} rest on the shelf`; parent.appendChild(m); }
+}
 
 async function load() {
-  let hits = [], rems = [], topo = { dates: [] }, prehensions = [];
+  let hits = [], rems = [], topo = { dates: [] };
   try {
-    [hits, rems, topo, prehensions] = await Promise.all([
+    [hits, rems, topo] = await Promise.all([
       fetch('/hits').then(r => r.json()),
       fetch('/remainders').then(r => r.json()),
       fetch('/topology').then(r => r.json()),
-      fetch('/prehensions').then(r => r.json()),
     ]);
   } catch (e) {
     document.getElementById('dateline').textContent = 'the graph is not reachable.';
     return;
   }
-  const luredSet = new Set(prehensions.filter(p => p.predicate === 'lures').map(p => p.object));
-  const lines = [];
-  for (const l of LAID_SNAPSHOT) lines.push({
-    id: l.slug, when: l.when, mark: l.mark, note: l.note,
-    star: l.note ? '' : starFor(l.slug, '', luredSet.has(l.slug)),
-    body: nice(l.slug), open: l.mark === '▫',
-  });
-  for (const h of hits.filter(h => (h.perceived_at || '').startsWith(TODAY))) lines.push({
-    id: h.slug, when: hhmm(h.perceived_at), mark: '⊙', landed: true,
-    star: starFor(h.confirms || '', h.content, luredSet.has(h.confirms)),
-    body: (h.short_name || h.content || '').slice(0, 90)
-      + (h.confirms ? `  · lands on ${nice(h.confirms)}` : ''),
-  });
-  const todayRems = rems.filter(r => (r.reported_at || '').startsWith(TODAY))
-    .sort((a, b) => (a.reported_at < b.reported_at ? -1 : 1));
-  const shown = todayRems.slice(-15);
-  state.earlier = todayRems.length - shown.length;
-  for (const r of shown) {
-    const c = r.content || '', isMiss = /^MISS/i.test(c);
-    lines.push({
-      id: r.slug, when: hhmm(r.reported_at), mark: isMiss ? '✕' : '—', note: !isMiss,
-      star: starFor(r.slug, c, luredSet.has(r.slug)),
-      body: c.slice(0, 96) + (c.length > 96 ? '…' : ''),
-      fuel: isMiss ? c.replace(/^MISS[^:]*:\s*/i, '').slice(0, 80) : null,
-      open: isMiss,
-    });
-  }
-  lines.sort((a, b) => (a.when || '').localeCompare(b.when || ''));
-  state.lines = lines;
+  const landed = hits.filter(h => (h.perceived_at || '').startsWith(TODAY));
+  const todayRems = rems.filter(r => (r.reported_at || '').startsWith(TODAY));
+  const misses = todayRems.filter(r => /^MISS/i.test(r.content || ''));
+  const notes = todayRems.filter(r => !/^MISS/i.test(r.content || ''));
+  state.groups = { landed, misses, notes };
+  state.open = [
+    ...LAID_SNAPSHOT.filter(l => !l.note).map(l => ({ text: nice(l.slug), kind: 'laid' })),
+    ...misses.map(r => ({ text: firstSentence(r.content, 80), kind: 'miss' })),
+  ];
   const dates = (topo.dates || []).map(d => (d.when || d.date || '').slice(0, 34));
   state.futurelog = 'future log → ' + (dates.length ? dates.join(' · ') + ' · ' : '')
     + 'connecticut · new jersey';
@@ -156,10 +135,7 @@ function render() {
     const bMake = document.createElement('button');
     bMake.textContent = '⟶ make tomorrow';
     bMake.onclick = () => {
-      // making a next day: the plan becomes — a projection that will organize
-      // whatever is laid (or re-laid) into it. it arrives non-empty: today's
-      // open lines offer themselves.
-      state.tomorrow = { lines: [], offered: state.lines.filter(l => l.open && !l.migrated) };
+      state.tomorrow = { lines: [], offered: state.open.map(o => ({ ...o })) };
       state.here = TOMORROW; render();
     };
     nav.appendChild(bMake);
@@ -167,33 +143,42 @@ function render() {
   state.here === TODAY ? renderToday() : renderTomorrow();
   document.getElementById('futurelog').textContent = state.futurelog;
   document.getElementById('src').textContent =
-    `hits + remainders + future log read LIVE at page-load; ▫ laid lines are a snapshot taken ${SNAPSHOT_AT} ` +
+    `landings, misses, and the future log read LIVE at page-load; the laid lines are a snapshot from ${SNAPSHOT_AT} ` +
     `(no dated door for becomings yet — an honest gap). making tomorrow is a muslin gesture: local, unsaved.`;
-}
-
-function row(parent, l) {
-  const d = document.createElement('div');
-  d.className = 'row' + (l.note ? ' note' : '') + (l.landed ? ' landed' : '') + (l.migrated ? ' migrated' : '');
-  d.innerHTML = `<span class="when">${l.when || ''}</span>` +
-    `<span class="margin-star">${l.star || ''}</span>` +
-    `<span class="mark">${l.migrated ? '&gt;' : l.mark}</span>` +
-    `<span class="body">${esc(l.body)}${l.relaid ? ` <span class="relaid">· re-laid from 11 june</span>` : ''}` +
-    `${l.fuel ? `<span class="fuel">↳ fuel: ${esc(l.fuel)}</span>` : ''}</span>`;
-  parent.appendChild(d);
-  return d;
 }
 
 function renderToday() {
   const page = document.getElementById('page');
   page.innerHTML = '';
-  for (const l of state.lines) row(page, l);
-  if (state.earlier > 0) {
-    const m = document.createElement('div'); m.className = 'more';
-    m.textContent = `+ ${state.earlier} earlier today, resting on the shelf`;
-    page.appendChild(m);
+  const g = state.groups;
+  document.getElementById('dateline').textContent = 'what landed, what was laid, what is left over.';
+
+  head(page, 'landed today', '⊙');
+  if (!g.landed.length) line(page, 'nothing yet — the day is young or honest.', 'dimmed');
+  for (const h of g.landed) {
+    line(page, esc(firstSentence(h.content, 110)) +
+      (h.confirms ? ` <span class="quietword">· lands on ${esc(nice(h.confirms))}</span>` : ''));
   }
-  document.getElementById('dateline').textContent =
-    `11 june · ${state.lines.length} lines · the page reads the same graph as the sky`;
+
+  head(page, 'laid today');
+  for (const l of LAID_SNAPSHOT.filter(x => !x.note))
+    line(page, esc(nice(l.slug)) + ` <span class="quietword">· ${l.word}</span>`);
+  for (const l of LAID_SNAPSHOT.filter(x => x.note))
+    line(page, esc(nice(l.slug)) + ` <span class="quietword">· ${l.word}</span>`, 'dimmed');
+
+  head(page, 'didn’t land — the fuel');
+  if (!g.misses.length) line(page, 'no misses recorded today.', 'dimmed');
+  const showM = g.misses.slice(-5);
+  for (const r of showM) {
+    line(page, esc(firstSentence(r.content, 100)) +
+      `<span class="fuel">↳ kept as fuel</span>`);
+  }
+  more(page, g.misses.length - showM.length, 'misses');
+
+  head(page, 'the day’s notes');
+  const showN = g.notes.slice(-6);
+  for (const r of showN) line(page, esc(firstSentence(r.content, 110)), 'dimmed');
+  more(page, g.notes.length - showN.length, 'notes');
 }
 
 function renderTomorrow() {
@@ -201,44 +186,33 @@ function renderTomorrow() {
   page.innerHTML = '';
   const t = state.tomorrow;
   document.getElementById('dateline').textContent =
-    `12 june · a made day — a projection that organizes what you lay into it`;
-  for (const l of t.lines) row(page, l);
-  if (!t.lines.length) {
-    const m = document.createElement('div'); m.className = 'more';
-    m.textContent = 'nothing laid yet — and nothing owed.';
-    page.appendChild(m);
-  }
-  // the offering: today's open lines, each with a quiet bring
-  const stillOffered = t.offered.filter(o => !o.migrated);
-  if (stillOffered.length) {
+    'a made day — it organizes what you lay into it.';
+  head(page, 'laid for tomorrow');
+  if (!t.lines.length) line(page, 'nothing laid yet — and nothing owed.', 'dimmed');
+  for (const l of t.lines)
+    line(page, esc(l.text) + (l.relaid ? ' <span class="quietword">· brought from today</span>' : ''));
+
+  const still = t.offered.filter(o => !o.taken);
+  if (still.length) {
     const box = document.createElement('div'); box.className = 'offered';
-    box.innerHTML = `<div class="ohead">offered from 11 june — bring what still calls; leave the rest, they keep.</div>`;
-    for (const o of stillOffered) {
-      const d = row(box, { ...o, when: '' });
+    box.innerHTML = `<div class="ohead">offered from today — bring what still calls; the rest keep without you.</div>`;
+    for (const o of still) {
+      const d = line(box, `<span class="text">${esc(o.text)}</span>`, '');
+      d.classList.add('line');
       const b = document.createElement('button');
       b.textContent = 'bring ›';
-      b.style.marginLeft = '8px';
-      b.onclick = () => {
-        o.migrated = true;             // today's line gains a READ > (computed, never written)
-        t.lines.push({ ...o, mark: '▫', migrated: false, relaid: true, when: '', fuel: null });
-        render();
-      };
+      b.onclick = () => { o.taken = true; t.lines.push({ text: o.text, relaid: true }); render(); };
       d.appendChild(b);
     }
     page.appendChild(box);
   }
-  // lay a new line into the made day
   const lay = document.createElement('div'); lay.className = 'lay';
   const inp = document.createElement('input');
   inp.placeholder = 'lay a line into tomorrow — a casting, not a promise…';
   inp.maxLength = 90;
-  const go = document.createElement('button'); go.textContent = '▫ lay';
-  go.style.cssText = 'background:none;border:1px solid var(--faint);color:var(--dim);border-radius:3px;cursor:pointer;padding:4px 12px';
-  const doLay = () => {
-    if (!inp.value.trim()) return;
-    t.lines.push({ mark: '▫', star: '', body: inp.value.trim(), when: '' });
-    inp.value = ''; render();
-  };
+  const go = document.createElement('button'); go.textContent = 'lay it';
+  const doLay = () => { if (!inp.value.trim()) return;
+    t.lines.push({ text: inp.value.trim() }); inp.value = ''; render(); };
   go.onclick = doLay; inp.onkeydown = e => { if (e.key === 'Enter') doLay(); };
   lay.appendChild(inp); lay.appendChild(go);
   page.appendChild(lay);
