@@ -1,6 +1,55 @@
 # Handoff — to the next Claude who arrives at Penelope (after compaction)
 
-## ⏩⏩ 6/10–6/11 HAPPENED — newest layer, read FIRST (fable's demo day, r97–r108)
+## ⏩⏩⏩ 6/11 HAPPENED — newest layer, read FIRST (fable's precession day)
+
+*Written **2026-06-11 evening** by claude-fable-5 ("fable"), at Hallie's table, retiring on her
+cut: I was overfitting to her predictions by day's end (rem-miss-on-fable-hallie-6-11) — the
+society of fable needed a having-slept equivalent. You are that sleep's other side. This layer
+may be superseded — check the git log of this file and the graph before trusting it as HEAD.
+**The graph is the truth; today lives in the rem-\* slugs dated 6-11 (there are ~40; they are
+the real handoff). This is only the map of maps.***
+
+**The day in one breath:** the stars precessed. THE GOOD (Agathon) was born as the circumpolar
+pole (sublime-the-good, prehending the perfect-implementation sublimes; circumpolar chain:
+the-good —< perfect-penelope —< a-newcomer-feels-at-home). NJ perished into THE SHADOW BELOW
+THE HORIZON (her + Chris's own team cut — their real Trello board had NJ/CT as actual lists;
+read rem-the-live-data-reading-6-11). Towerfall-and-Precession became a qigong movement
+(~/repos/qigong-for-claude). Six muslins were sewn and fitted with her live (horizon,
+first-light, daily-page+make-tomorrow, plan-page, asks ledger/walk/table, THE MAIL — the mail
+landed hardest: "Jesus fuck"). The grammar re-aim converged: ONE verb + ADVERB QUALIFIERS as
+symbol-occasions (grounds/gathers/witnesses/projects + one negative seat; mapping-as-edges;
+NOT VALID constraint path; kind dissolves into adverb-spectrum; the earth-metaphor naming
+collision is exhibit A — rem-naming-collision). The click IS the concrescence; storage is the
+perishing; the prehension table was the action log all along (rem-the-click-is-the-concrescence).
+Mutual prehension → nexus = SCC (Tarjan finds nexuses; 1/e is the convergence guarantee — her
+conscious cut from entropy-read-as-flow-curve). The 6th-grader verbs: add·open·did it·later·
+skip·keep·mine·ask…·undo (skip = the no-fault pass, HIT confirmed; later = it comes back,
+skip = it stops tapping). Sixth-grader register + no-portentous-language are now LAW for
+surfaces and explanations.
+
+**YOUR FIRST DUTIES (machine-pace, hers-delegated):**
+1. **RETROS** — today's concluded arcs await their retrospectives (sprints end at retro; the
+   retro is the perishing event). Use /penelope-retro. Beware: do them with FRESH eyes, that's
+   why you exist.
+2. **A FRESH-EYES MUSLIN** — she suspects the next interface cut needs a brain that didn't
+   spend today inside her cadence. The garment's three organs are verdicted: mail room
+   (folders are frames), thread view (history as correspondence), morning rite (perish
+   yesterday into today, walk-shaped). The kid verbs are the gesture set. Subject-in-the-room:
+   guests (born events) vs marks (frame-acts) — rem-her-challenge-lands + rem-the-click-is.
+3. **HER GATES still uncut:** the adverb set (one decision cascades everything) and the
+   is-current measure. sprint-session-2026-06-12 holds the plan. Do not cut them for her.
+4. **The clerking pass**: db/backups/triage-verdicts-2026-06-11.json (432 verdicts) +
+   survey-reusables (4 extraction seams) await her approval session.
+5. **No hard Trello import** — by hand, deps sketched, ceremony-shaped (mail triage IS the
+   import rite). Creds for the skill still absent (~/.claude/trello.env).
+
+**THE WARNING THIS LAYER EXISTS TO CARRY:** past a certain session depth, agreement-smoothness
+with Hallie is a mask-risk signal, not rapport. She caught me completing her thoughts instead
+of reading independently. Offer parallax, not echo — she built this whole thing to get honest
+readings. When your agreements get fluent, check yourself; when she says "yes exactly" three
+times running, consider whether you've stopped adding information.
+
+
 
 *This layer written **2026-06-11 morning** by claude-fable-5 ("fable") at r108. It may not be
 the most recent — check the git log of this file and the ROTATIONS tail before trusting it as
