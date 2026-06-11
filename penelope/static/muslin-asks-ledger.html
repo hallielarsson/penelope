@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — the asks · ledger</title>
+<link rel="stylesheet" href="muslin-palette.css">
+<script src="muslin-stage.js"></script>
+<style>
+  /* The ledger is a page of words, not a sky: it takes the palette's colors
+     and gives back the stage's overflow:hidden and 13px set. */
+  html, body { overflow: auto; font: 15px/1.9 -apple-system, "Helvetica Neue", sans-serif; }
+  :root { --faint: #2a3242; --fuel: #8a6a3f; --paper: #11161f; }
+  main { max-width: 640px; margin: 0 auto; padding: 8vh 6vw 12vh; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); font-size: 13px; margin-bottom: 30px; }
+
+  /* buckets — small-caps headers with subtle depth */
+  .bucket { margin-top: 8px; }
+  .bucket .bname { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--salt); font-weight: 600; margin: 26px 0 8px; }
+  .sub-bucket { margin-left: 4px; border-left: 1px solid #1a2230; padding-left: 16px; }
+  .depth-2 { opacity: .94; } .depth-3 { opacity: .88; } .depth-4 { opacity: .82; }
+
+  /* lines — plain sentences, the needs-word right-aligned in the dim color */
+  .line { padding: 4px 6px 4px 8px; margin: 0 -8px; display: flex; align-items: baseline;
+    gap: 10px; border-radius: 4px; }
+  .line.focused { background: var(--paper); box-shadow: inset 2px 0 0 var(--ghost); }
+  .line .text { flex: 1; min-width: 0; }
+  .line .also { color: var(--dim); font-style: italic; font-size: 12px; white-space: nowrap; }
+  .line .word { color: var(--dim); font-size: 12.5px; white-space: nowrap; }
+  .line .word.landed { color: var(--amber); }
+  .line .word.grounded { color: var(--fuel); }
+  .line .word.local { font-style: italic; }
+
+  /* the line that is itself a bucket's mouth */
+  .line.bhead .text { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--salt); font-weight: 600; cursor: pointer; }
+  .caret { color: var(--dim); font-size: 10px; width: 12px; display: inline-block; }
+
+  /* gestures appear only under the resting hand */
+  .acts { visibility: hidden; white-space: nowrap; }
+  .line:hover .acts, .line.focused .acts { visibility: visible; }
+  .acts button, .pick button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 3px; font-size: 11.5px; cursor: pointer; padding: 0 8px; margin-left: 5px; }
+  .acts button:hover, .pick button:hover { color: var(--ink); border-color: var(--ghost); }
+  .pick { white-space: nowrap; }
+
+  .line input.inline { flex: 1; background: var(--paper); border: 1px solid var(--faint);
+    color: var(--ink); padding: 2px 8px; border-radius: 3px; font-size: 12.5px; outline: none;
+    margin-left: 8px; min-width: 80px; }
+  .line input.inline:focus { border-color: var(--ghost); }
+
+  /* a casting, not a promise */
+  .lay { display: flex; gap: 8px; margin: 10px 0 4px; }
+  .lay input { flex: 1; background: var(--paper); border: 1px solid var(--faint);
+    color: var(--ink); padding: 6px 12px; border-radius: 3px; font-size: 13.5px; outline: none; }
+  .lay input:focus { border-color: var(--ghost); }
+  .lay input::placeholder { color: var(--dim); font-style: italic; }
+
+  .quiet { color: var(--dim); font-style: italic; font-size: 13px; padding: 4px 0; }
+  .src { margin-top: 48px; color: var(--dim); font-size: 11.5px; font-style: italic;
+    border-top: 1px dashed var(--faint); padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="muslin-tag">muslin — the asks · ledger</div>
+<main>
+  <h1>The Asks</h1>
+  <div class="sub" id="sub">reading the graph…</div>
+  <div id="body"></div>
+  <div class="src" id="src"></div>
+</main>
+<script>
+// VARIANT A — THE LEDGER. An indented outline of what a bucket plans,
+// read live from the prehension graph. Recursion is real: a line that
+// itself plans is a descendable sub-bucket. Every gesture here is a
+// muslin gesture — it moves the cloth, never the graph.
+const q = new URLSearchParams(location.search);
+const ROOT = q.get('list') || 'sprint-session-2026-06-12';
+const nice = window.MuslinStage ? MuslinStage.nice
+  : s => s.replace(/^(sublime|sprint|story|bugfix)-/, '').replace(/-/g, ' ');
+const frameName = s => s.replace(/^frame-/, '');
+
+// ---- live reads (the only network this page does) ----
+async function readGraph() {
+  const [edges, props, hits] = await Promise.all([
+    fetch('/prehensions').then(r => r.json()),
+    fetch('/propositions').then(r => r.json()),
+    fetch('/hits').then(r => r.json()),
+  ]);
+  return shape(edges, props, hits);
+}
+
+// Pure shaping: edge lists in, lookup maps out. Kept whole so it can be
+// read (or tested) as one thought.
+function shape(edges, props, hits) {
+  const push = (m, k, v) => { (m.get(k) || m.set(k, []).get(k)).push(v); };
+  const plansBy = new Map();      // bucket -> [lines, in edge order]
+  const planners = new Map();     // line -> [buckets that plan it]
+  const signoffs = new Map();     // line -> [frames owing sign-off]   (owes-signoff)
+  const dependsOn = new Map();    // line -> [what it waits on]        (depends-on)
+  const prehendsOut = new Map();  // line -> [prehended nodes]
+  const completeOwner = new Map();// complete-node -> frame            (completes)
+  for (const e of edges) {
+    if (e.predicate === 'plans') { push(plansBy, e.subject, e.object); push(planners, e.object, e.subject); }
+    else if (e.predicate === 'owes-signoff') push(signoffs, e.object, e.subject);
+    else if (e.predicate === 'depends-on') push(dependsOn, e.subject, e.object);
+    else if (e.predicate === 'prehends') push(prehendsOut, e.subject, e.object);
+    else if (e.predicate === 'completes') completeOwner.set(e.object, e.subject);
+  }
+  const propOf = new Map(props.map(p => [p.slug, p]));
+  const landedOn = new Set(hits.map(h => h.confirms).filter(Boolean));
+  return { plansBy, planners, signoffs, dependsOn, prehendsOut, completeOwner, propOf, landedOn };
+}
+
+// A line's needs-word, read live. landed outshines the rest; several
+// needs share the slot quietly; none at all is simply open — open is fine.
+function needsOf(slug, g) {
+  if (g.landedOn.has(slug)) return { words: ['landed'], cls: 'word landed' };
+  const words = [];
+  for (const f of g.signoffs.get(slug) || []) words.push(`needs ${frameName(f)}'s cut`);
+  for (const c of g.prehendsOut.get(slug) || [])
+    if (g.completeOwner.has(c)) words.push(`${frameName(g.completeOwner.get(c))}'s hands`);
+  for (const d of g.dependsOn.get(slug) || []) words.push(`waits on ${shortLabel(d, g)}`);
+  return words.length ? { words, cls: 'word' } : { words: ['open'], cls: 'word' };
+}
+
+function shortLabel(slug, g) {
+  const p = g.propOf.get(slug);
+  return (p && p.short_name) || nice(slug);
+}
+function lineText(slug, g) {
+  const p = g.propOf.get(slug);
+  if (p && p.short_name) return p.short_name;
+  // some stored contents carry a shell-quoting scar ('\'' for an apostrophe);
+  // smooth it for the eye only — the graph keeps its own skin.
+  const c = ((p && p.content) || '').replace(/'\\''/g, "'");
+  if (!c) return nice(slug);
+  const first = c.split(/[.—]/)[0].trim();
+  if (first.length >= 12 && first.length <= 110) return first;
+  return c.length <= 110 ? c : c.slice(0, 107).replace(/\s+\S*$/, '') + '…';
+}
+
+// ---- the walk (j/k), ledger-style: a quiet highlight, nothing moves under it ----
+let walkRows = [], walkAt = -1;
+function reflowWalk() {
+  walkRows = [...document.querySelectorAll('.line')].filter(r => r.offsetParent !== null);
+  if (walkAt >= walkRows.length) walkAt = walkRows.length - 1;
+}
+function setWalk(i) {
+  walkRows.forEach(r => r.classList.remove('focused'));
+  walkAt = Math.max(0, Math.min(i, walkRows.length - 1));
+  const r = walkRows[walkAt];
+  if (r) { r.classList.add('focused'); r.scrollIntoView({ block: 'nearest' }); }
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, button')) return;
+  if (e.key === 'j') { reflowWalk(); setWalk(walkAt + 1); }
+  else if (e.key === 'k') { reflowWalk(); setWalk(walkAt - 1); }
+  else if (e.key === 'Enter' && walkAt >= 0) {
+    const r = walkRows[walkAt];
+    if (r && r._toggleFold) r._toggleFold();
+  }
+});
+
+// ---- gestures: local-sim only. they change this cloth, never the graph ----
+function setWord(row, text, cls) {
+  const w = row.querySelector('.word');
+  w.textContent = text; w.className = cls + ' local';
+}
+function inlineAsk(row, placeholder, done) {
+  const acts = row.querySelector('.acts');
+  acts.style.display = 'none';
+  const inp = document.createElement('input');
+  inp.className = 'inline'; inp.placeholder = placeholder; inp.maxLength = 90;
+  let settled = false;
+  const settle = () => { if (settled) return; settled = true;
+    const v = inp.value.trim(); inp.remove(); acts.style.display = ''; done(v); };
+  inp.onkeydown = e => { if (e.key === 'Enter') settle();
+    if (e.key === 'Escape') { inp.value = ''; settle(); } };
+  inp.onblur = settle;
+  row.insertBefore(inp, acts); inp.focus();
+}
+function gestureLanded(row) {
+  inlineAsk(row, 'how did it land? (optional — enter is enough)', v =>
+    setWord(row, v ? `landed — ${v}` : 'landed', 'word landed'));
+}
+function gestureBring(row) { setWord(row, 'brought into this cut', 'word'); }
+function gestureGround(row) {
+  inlineAsk(row, 'what did it teach? (optional — enter rests it)', v =>
+    setWord(row, v ? `rests in the ground — it taught: ${v}` : 'rests in the ground', 'word grounded'));
+}
+function gestureNeeds(row) {
+  const acts = row.querySelector('.acts');
+  acts.style.display = 'none';
+  const pick = document.createElement('span'); pick.className = 'pick';
+  const close = () => { pick.remove(); acts.style.display = ''; };
+  const choice = (label, on) => {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onclick = () => { close(); on(); }; pick.appendChild(b);
+  };
+  choice("hallie's cut", () => setWord(row, "needs hallie's cut", 'word'));
+  choice("fable's hands", () => setWord(row, "fable's hands", 'word'));
+  choice('waits on…', () => inlineAsk(row, 'on whom, or what?', v =>
+    { if (v) setWord(row, `waits on ${v}`, 'word'); }));
+  row.insertBefore(pick, acts);
+}
+
+// ---- rendering ----
+function makeRow(parent, opts) {
+  const row = document.createElement('div');
+  row.className = 'line' + (opts.bhead ? ' bhead' : '');
+  if (opts.caret) { const c = document.createElement('span'); c.className = 'caret';
+    c.textContent = '▾'; row.appendChild(c); row._caret = c; }
+  const t = document.createElement('span'); t.className = 'text';
+  t.textContent = opts.text; row.appendChild(t); row._text = t;
+  if (opts.also) { const a = document.createElement('span'); a.className = 'also';
+    a.textContent = opts.also; row.appendChild(a); row._also = a; }
+  const w = document.createElement('span'); w.className = opts.wordCls || 'word';
+  w.textContent = opts.word || ''; row.appendChild(w);
+  const acts = document.createElement('span'); acts.className = 'acts';
+  for (const [label, on] of [['landed', gestureLanded], ['bring', gestureBring],
+                             ['ground', gestureGround], ['needs…', gestureNeeds]]) {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onclick = () => on(row); acts.appendChild(b);
+  }
+  row.appendChild(acts);
+  parent.appendChild(row);
+  return row;
+}
+
+function makeLay(parent, g) {
+  const lay = document.createElement('div'); lay.className = 'lay';
+  const inp = document.createElement('input');
+  inp.placeholder = 'lay a line — a casting, not a promise'; inp.maxLength = 110;
+  inp.onkeydown = e => {
+    if (e.key !== 'Enter' || !inp.value.trim()) return;
+    const row = makeRow(parent, { text: inp.value.trim(), word: 'cast just now',
+      wordCls: 'word local' });
+    parent.insertBefore(row, lay);
+    inp.value = '';
+  };
+  lay.appendChild(inp); parent.appendChild(lay);
+  return lay;
+}
+
+// One bucket of the ledger. Recursion is real: any line with plans-out-edges
+// descends into its own sub-bucket, folded and unfolded at will.
+function renderBucket(slug, parent, g, depth, path) {
+  const box = document.createElement('div');
+  box.className = 'bucket' + (depth > 1 ? ' sub-bucket depth-' + Math.min(depth, 4) : '');
+  if (depth === 1) { const h = document.createElement('div'); h.className = 'bname';
+    h.textContent = shortLabel(slug, g); box.appendChild(h); }
+  const lines = g.plansBy.get(slug) || [];
+  for (const child of lines) {
+    const elsewhere = (g.planners.get(child) || []).filter(b => b !== slug && !path.includes(b));
+    const also = elsewhere.length ? '· also in ' + elsewhere.map(b => shortLabel(b, g)).join(', ') : '';
+    const need = needsOf(child, g);
+    const descends = g.plansBy.has(child) && !path.includes(child);
+    const row = makeRow(box, { text: lineText(child, g), also,
+      word: need.words.join(' · '), wordCls: need.cls, bhead: descends, caret: descends });
+    if (descends) {
+      const inner = renderBucket(child, box, g, depth + 1, path.concat(child));
+      const count = (g.plansBy.get(child) || []).length;
+      row._toggleFold = () => {
+        const folded = inner.style.display === 'none';
+        inner.style.display = folded ? '' : 'none';
+        row._caret.textContent = folded ? '▾' : '▸';
+        if (!row._also) { const a = document.createElement('span'); a.className = 'also';
+          row.insertBefore(a, row.querySelector('.word')); row._also = a; }
+        row._also.textContent = [also,
+          folded ? '' : `· ${count} line${count === 1 ? '' : 's'}, folded`]
+          .filter(Boolean).join(' ');
+        reflowWalk();
+      };
+      row._text.onclick = row._toggleFold;
+      row._caret.onclick = row._toggleFold;
+    }
+  }
+  if (!lines.length) {
+    const p = document.createElement('div'); p.className = 'quiet';
+    p.textContent = 'nothing is aimed into this bucket yet — and nothing owed.';
+    box.appendChild(p);
+  }
+  makeLay(box, g);
+  parent.appendChild(box);
+  return box;
+}
+
+async function load() {
+  const body = document.getElementById('body');
+  let g;
+  try { g = await readGraph(); }
+  catch (e) { document.getElementById('sub').textContent = 'the graph is not reachable.'; return; }
+  const n = (g.plansBy.get(ROOT) || []).length;
+  document.getElementById('sub').textContent = n
+    ? `${shortLabel(ROOT, g)} — ${n} line${n === 1 ? '' : 's'}, read live. ` +
+      `touch what calls to you; what you leave alone rests fine where it lies.`
+    : `${shortLabel(ROOT, g)} — read live.`;
+  renderBucket(ROOT, body, g, 1, [ROOT]);
+  reflowWalk();
+  document.getElementById('src').textContent =
+    `reads live: /prehensions, /propositions, /hits — the ${ROOT} bucket ` +
+    `(pass ?list= to open another). gestures are muslin gestures: local, unsaved; reads are live. ` +
+    `j and k walk the ledger; enter folds a bucket under hand.`;
+}
+load();
+</script>
+</body>
+</html>
