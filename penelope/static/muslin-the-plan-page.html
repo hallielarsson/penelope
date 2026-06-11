@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — the plan page</title>
+<style>
+  :root { --bg: #0d1118; --ink: #c8cdd6; --dim: #5a6373; --faint: #2a3242;
+    --amber: #d4a24e; --fuel: #8a6a3f; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+    font: 15px/1.9 -apple-system, "Helvetica Neue", sans-serif; }
+  .tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
+    letter-spacing: .08em; text-transform: uppercase; }
+  main { max-width: 620px; margin: 0 auto; padding: 8vh 6vw 12vh; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); font-size: 13px; margin-bottom: 34px; }
+  h2 { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim);
+    font-weight: 600; margin: 38px 0 10px; }
+  .line { padding: 5px 0; display: flex; align-items: baseline; gap: 10px; }
+  .line .text { flex: 1; }
+  .line .word { color: var(--dim); font-size: 12.5px; white-space: nowrap; }
+  .line .word.landed { color: var(--amber); }
+  .line .word.grounded { color: var(--fuel); font-style: italic; }
+  .line button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 3px; font-size: 12px; cursor: pointer; padding: 1px 10px; margin-left: 6px; }
+  .line button:hover { color: var(--ink); border-color: #46557a; }
+  .quiet { color: var(--dim); font-style: italic; font-size: 13px; padding: 4px 0; }
+  .lay { margin-top: 14px; display: flex; gap: 8px; }
+  .lay input { flex: 1; background: #11161f; border: 1px solid var(--faint); color: var(--ink);
+    padding: 8px 12px; border-radius: 3px; font-size: 14px; outline: none; }
+  .lay input:focus { border-color: #46557a; }
+  .lay button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 3px; cursor: pointer; padding: 6px 14px; font-size: 13px; }
+  .src { margin-top: 48px; color: var(--dim); font-size: 11.5px; font-style: italic;
+    border-top: 1px dashed var(--faint); padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="tag">muslin — the plan page</div>
+<main>
+  <h1>The Plan</h1>
+  <div class="sub" id="sub">reading the graph…</div>
+  <div id="body"></div>
+  <div class="src" id="src"></div>
+</main>
+<script>
+// The plan page prehends two things: a previous plan, and the current sprint.
+// If either is missing, it says so plainly — the prehension made visible.
+const q = new URLSearchParams(location.search);
+const PREV = q.get('prev') || 'sprint-the-wheel-for-da-boys';
+const CURRENT = q.get('current') || 'sprint-consolidate-dev-surface';
+
+function nice(slug) {
+  return slug.replace(/^(sprint|story|bugfix|art)-/, '').replace(/-/g, ' ');
+}
+function firstWords(content, n) {
+  const cut = (content || '').split(/[.—:(]/)[0].trim();
+  return cut.length > 8 ? cut.slice(0, n) : (content || '').slice(0, n);
+}
+function line(parent, text, word, wordClass, buttons) {
+  const d = document.createElement('div'); d.className = 'line';
+  d.innerHTML = `<span class="text">${text}</span>` +
+    (word ? `<span class="word ${wordClass || ''}">${word}</span>` : '');
+  for (const b of buttons || []) {
+    const btn = document.createElement('button');
+    btn.textContent = b.label; btn.onclick = () => b.on(d);
+    d.appendChild(btn);
+  }
+  parent.appendChild(d); return d;
+}
+function head(parent, t) {
+  const h = document.createElement('h2'); h.textContent = t; parent.appendChild(h);
+}
+function quiet(parent, t) {
+  const p = document.createElement('div'); p.className = 'quiet'; p.textContent = t;
+  parent.appendChild(p);
+}
+async function getRetro(slug) {
+  const r = await fetch('/retro/' + slug);
+  if (!r.ok) return null;
+  return r.json();
+}
+
+async function load() {
+  const body = document.getElementById('body');
+  let prev = null, current = null, hits = [];
+  try {
+    [prev, current, hits] = await Promise.all([
+      getRetro(PREV), getRetro(CURRENT), fetch('/hits').then(r => r.json()),
+    ]);
+  } catch (e) {
+    document.getElementById('sub').textContent = 'the graph is not reachable.';
+    return;
+  }
+  const landedOn = new Set(hits.map(h => h.confirms).filter(Boolean));
+  document.getElementById('sub').textContent =
+    `what was cast, what it became, and what you set next.`;
+
+  // ---- the previous plan ----
+  head(body, 'last time — ' + nice(PREV));
+  const offered = [];
+  if (!prev) {
+    quiet(body, 'this page prehends a previous plan, and none was found by that name — the first plan has no last time, and that is fine.');
+  } else if (!prev.stories || !prev.stories.length) {
+    quiet(body, 'the previous plan held no lines of its own.');
+  } else {
+    for (const s of prev.stories) {
+      const landed = landedOn.has(s.slug);
+      if (landed) {
+        line(body, firstWords(s.content, 80) || nice(s.slug), 'landed', 'landed');
+      } else {
+        offered.push(s);
+      }
+    }
+    if (!offered.length && prev.stories.length) {
+      quiet(body, 'everything cast last time landed or rests. nothing carries.');
+    }
+  }
+
+  // ---- the current sprint ----
+  head(body, 'this cut — ' + nice(CURRENT));
+  if (!current) {
+    quiet(body, 'this page prehends a current sprint, and none was found by that name.');
+  } else if (!current.stories || !current.stories.length) {
+    quiet(body, 'the cut is made and nothing is aimed into it yet — and nothing owed.');
+  } else {
+    for (const s of current.stories) {
+      const landed = landedOn.has(s.slug);
+      line(body, firstWords(s.content, 80) || nice(s.slug),
+        landed ? 'landed' : 'in motion', landed ? 'landed' : '');
+    }
+  }
+
+  // ---- yours to set ----
+  head(body, 'yours to set');
+  if (offered.length) {
+    quiet(body, 'left over from last time — bring it forward, or let it rest in the ground. neither is a failure.');
+    for (const s of offered) {
+      const d = line(body, firstWords(s.content, 70) || nice(s.slug), 'still open', '', [
+        { label: 'bring ›', on: (el) => {
+            el.querySelector('.word').textContent = 'brought into this cut';
+            el.querySelector('.word').className = 'word';
+            el.querySelectorAll('button').forEach(b => b.remove());
+          } },
+        { label: 'ground', on: (el) => {
+            el.querySelector('.word').textContent = 'rests in the ground — what it taught, kept';
+            el.querySelector('.word').className = 'word grounded';
+            el.querySelectorAll('button').forEach(b => b.remove());
+          } },
+      ]);
+    }
+  }
+  const lay = document.createElement('div'); lay.className = 'lay';
+  const inp = document.createElement('input');
+  inp.placeholder = 'set a thing of your own — in your words, no format';
+  inp.maxLength = 100;
+  const go = document.createElement('button'); go.textContent = 'set it';
+  const doLay = () => {
+    if (!inp.value.trim()) return;
+    line(lay.parentNode === body ? body : body, inp.value.trim(), 'set just now', '');
+    body.insertBefore(body.lastChild, lay);
+    inp.value = '';
+  };
+  go.onclick = doLay; inp.onkeydown = e => { if (e.key === 'Enter') doLay(); };
+  lay.appendChild(inp); lay.appendChild(go);
+  body.appendChild(lay);
+
+  document.getElementById('src').textContent =
+    `reads live: the previous plan (${PREV}), the current sprint (${CURRENT}), and the landings. ` +
+    `bring / ground / set are muslin gestures — local, unsaved. ` +
+    `pass ?prev= and ?current= to point the page at other plans.`;
+}
+load();
+</script>
+</body>
+</html>
