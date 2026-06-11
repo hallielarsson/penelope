@@ -25,7 +25,8 @@
   .line { padding: 4px 6px 4px 8px; margin: 0 -8px; display: flex; align-items: baseline;
     gap: 10px; border-radius: 4px; flex-wrap: wrap; }
   .line.focused { background: var(--paper); box-shadow: inset 2px 0 0 var(--ghost); }
-  .line .text { flex: 1; min-width: 0; }
+  .line .text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
   .line .text.openable { cursor: pointer; }
   .line .text.openable:hover { text-decoration: underline dotted var(--faint); }
   /* the whisper: enough context that no line demands a memory */
@@ -171,19 +172,27 @@ function lineText(slug, g) {
   if (p && p.short_name) return p.short_name;
   // some stored contents carry a shell-quoting scar ('\'' for an apostrophe);
   // smooth it for the eye only — the graph keeps its own skin.
-  const c = smooth(p && p.content);
+  let c = smooth(p && p.content);
   if (!c) return nice(slug);
-  const first = c.split(/[.—]/)[0].trim();
-  if (first.length >= 12 && first.length <= 110) return first;
-  return c.length <= 110 ? c : c.slice(0, 107).replace(/\s+\S*$/, '') + '…';
+  // quiet the page: drop authored "LABEL (note):" prefixes (the needs-word
+  // already says it) and lower an all-caps shout to sentence case.
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  let first = c.split(/[.—]/)[0].trim() || c;
+  if (first.length > 110 || first.length < 12)
+    first = c.length <= 110 ? c : c.slice(0, 107).replace(/\s+\S*$/, '') + '…';
+  if (first === first.toUpperCase() && /[A-Z]{4}/.test(first))
+    first = first.charAt(0) + first.slice(1).toLowerCase();
+  return first;
 }
 // the whisper: what follows the title in the content — so no line asks
 // you to remember a conversation that is not on the page.
 function whisperText(slug, g, title) {
   const p = g.propOf.get(slug);
-  const c = smooth(p && p.content);
+  let c = smooth(p && p.content);
   if (!c) return '';
-  let rest = c.startsWith(title) ? c.slice(title.length) : c;
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  const probe = title.toLowerCase();
+  let rest = c.toLowerCase().startsWith(probe) ? c.slice(title.length) : c;
   rest = rest.replace(/^[\s.—:–-]+/, '').trim();
   return rest.length > 8 ? rest.slice(0, 160) : '';
 }
