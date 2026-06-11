@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sketch — the daily page</title>
+<style>
+  :root { --bg: #0d1118; --ink: #c8cdd6; --dim: #5a6373; --faint: #2a3242;
+    --star: #e8ecf4; --amber: #d4a24e; --fuel: #8a6a3f; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+    font: 14px/1.7 -apple-system, "Helvetica Neue", sans-serif; }
+  .tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
+    letter-spacing: .08em; text-transform: uppercase; }
+  main { display: flex; gap: 4vw; padding: 7vh 6vw; max-width: 1200px; margin: 0 auto; }
+  section { flex: 1; }
+  h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+    font-weight: 600; border-bottom: 1px dashed var(--faint); padding-bottom: 8px; }
+  .note { color: var(--dim); font-size: 12px; font-style: italic; margin-top: 2em; }
+
+  /* ---- the morning draw (left): three positions, dealt not blank ---- */
+  .spread { display: flex; gap: 18px; margin-top: 26px; }
+  .slot { flex: 1; text-align: center; }
+  .slot .pos { color: var(--dim); font-size: 11px; letter-spacing: .1em;
+    text-transform: uppercase; margin-bottom: 10px; }
+  .tcard { border: 1px dashed #46557a; border-radius: 6px; min-height: 150px; padding: 14px 10px;
+    display: flex; flex-direction: column; justify-content: space-between; background: #11161f; }
+  .tcard.past { border-style: solid; border-color: var(--faint); color: var(--dim); }
+  .tcard .glyph { font-size: 16px; color: var(--star); opacity: .8; }
+  .tcard .name { font-size: 13px; }
+  .tcard .reads { font-size: 10.5px; color: var(--dim); font-style: italic; }
+  .deck { margin-top: 18px; color: var(--dim); font-size: 12px; text-align: center; }
+  .deck .stack { display: inline-block; border: 1px dashed var(--faint); border-radius: 4px;
+    padding: 10px 26px; margin-bottom: 6px; }
+
+  /* ---- the page (right): the list-thinker's glass ---- */
+  .page { margin-top: 26px; }
+  .dateline { color: var(--dim); font-size: 12px; margin-bottom: 14px; }
+  .row { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; }
+  .row .mark { width: 1.4em; text-align: center; color: var(--ink); flex: none; }
+  .row .margin-star { width: 1.4em; text-align: center; color: var(--star); opacity: .55;
+    font-size: 11px; flex: none; }
+  .row .body { flex: 1; }
+  .row.rested { color: var(--dim); }
+  .row .fuel { color: var(--fuel); font-size: 12.5px; }
+  .row.landed .mark { color: var(--amber); }
+  .keyline { margin-top: 26px; border-top: 1px dashed var(--faint); padding-top: 12px;
+    color: var(--dim); font-size: 12px; }
+  .keyline span { display: inline-block; margin-right: 18px; }
+  .futurelog { margin-top: 18px; color: var(--dim); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="tag">sketch — pinned loosely · third fitting candidate</div>
+<main>
+  <section>
+    <h2>The Morning Draw — never a blank table</h2>
+    <div class="spread">
+      <div class="slot">
+        <div class="pos">behind you</div>
+        <div class="tcard past">
+          <div class="glyph">⊙</div>
+          <div class="name">the picker remembers for you</div>
+          <div class="reads">landed last week. it reads: you finish things.</div>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="pos">at your feet</div>
+        <div class="tcard">
+          <div class="glyph">✶</div>
+          <div class="name">consolidate the dev surface</div>
+          <div class="reads">in motion. sails by the good.</div>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="pos">toward the star</div>
+        <div class="tcard">
+          <div class="glyph">☽</div>
+          <div class="name">a newcomer feels at home</div>
+          <div class="reads">a pre-dict. not a promise — a casting.</div>
+        </div>
+      </div>
+    </div>
+    <div class="deck">
+      <div class="stack">the deck · 23 cards from your own graph</div><br>
+      draw again · re-lay the spread · no spread is wrong
+    </div>
+    <p class="note">the first gesture is a draw, not a blank. the deck is their own
+      past and their own pre-dicts — seeded from the import, or from three things
+      they already finished this year. exploration, not examination: cards can be
+      drawn, turned, re-laid in any order, and nothing asks how it will land.</p>
+  </section>
+
+  <section>
+    <h2>The Day's Page — the list-thinker's glass</h2>
+    <div class="page">
+      <div class="dateline">11 june · the page reads the same graph as the sky</div>
+      <div class="row landed"><span class="margin-star">✶</span><span class="mark">⊙</span>
+        <span class="body">tufte pass two — the form answers when asked</span></div>
+      <div class="row"><span class="margin-star">✶</span><span class="mark">✕</span>
+        <span class="body">the wheel for da boys <span class="fuel">↳ fuel: the whole wheel was the miss; cards kept</span></span></div>
+      <div class="row"><span class="margin-star">☽</span><span class="mark">▫</span>
+        <span class="body">first-light muslin — second cut, explorable, less narration</span></div>
+      <div class="row"><span class="margin-star">☽</span><span class="mark">&gt;</span>
+        <span class="body">trello door — re-laid toward next week</span></div>
+      <div class="row rested"><span class="margin-star"></span><span class="mark">—</span>
+        <span class="body">note: the salt question waits on the phase dig</span></div>
+      <div class="row"><span class="margin-star">✶</span><span class="mark">◌</span>
+        <span class="body">drawn this morning: which views does stand up still need?</span></div>
+
+      <div class="keyline">
+        <span>▫ laid (a pre-dict)</span><span>◌ drawn (the deck dealt it)</span>
+        <span>⊙ landed</span><span>✕ didn’t — ↳ fuel</span>
+        <span>&gt; re-laid forward</span><span>— note</span>
+      </div>
+      <div class="keyline">
+        margin column = which star the line sails by: ✶ the good’s family · ☽ the newcomer chain
+      </div>
+      <div class="futurelog">future log → next week · this month · connecticut · new jersey</div>
+    </div>
+    <p class="note">migration — the bullet journalist’s own ritual of rewriting a line
+      forward — is already re-projection. the page never erases; it re-lays. the
+      margin stars are the lure made into a marginalia mark, glanceable, optional.</p>
+  </section>
+</main>
+</body>
+</html>
