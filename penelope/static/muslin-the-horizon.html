@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — the horizon</title>
+<style>
+  :root {
+    --sky-deep: #070b12; --sky-low: #0d1420; --ground: #11151c; --ground-far: #0c1018;
+    --ink: #c8cdd6; --dim: #5a6373; --star: #e8ecf4; --amber: #d4a24e;
+    --salt: #8a93a3; --shadow: #03050a;
+  }
+  html, body { margin: 0; height: 100%; background: var(--sky-deep); color: var(--ink);
+    font: 13px/1.5 -apple-system, "Helvetica Neue", sans-serif; overflow: hidden; }
+  #stage { width: 100vw; height: 100vh; display: block; }
+  .hud { position: fixed; left: 14px; bottom: 12px; color: var(--dim); font-size: 12px; max-width: 340px; }
+  .hud b { color: var(--ink); font-weight: 600; }
+  .muslin-tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
+    letter-spacing: .08em; text-transform: uppercase; }
+  .controls { position: fixed; right: 14px; bottom: 12px; display: flex; gap: 8px; }
+  .controls button { background: none; border: 1px solid #2a3242; color: var(--dim);
+    padding: 4px 10px; border-radius: 3px; font-size: 12px; cursor: pointer; }
+  .controls button:hover { color: var(--ink); border-color: #3d4659; }
+  .shadowcount { position: fixed; left: 14px; top: 10px; color: var(--dim); font-size: 12px; }
+  .shadowcount b { color: var(--amber); }
+  text { fill: var(--dim); font-size: 11px; }
+  text.starlabel { fill: var(--star); opacity: .55; font-size: 10.5px; }
+  text.marklabel { fill: var(--ink); opacity: .75; font-size: 11px; }
+  text.setlabel { fill: var(--dim); opacity: .8; font-size: 10px; font-style: italic; }
+  .star { cursor: pointer; }
+</style>
+</head>
+<body>
+<svg id="stage" preserveAspectRatio="none"></svg>
+<div class="shadowcount" id="count"></div>
+<div class="muslin-tag">muslin — the horizon · cloth, not garment</div>
+<div class="hud" id="hud">
+  <b>The Horizon.</b> The sublimes are stars — the projection of our perished
+  conceptions of them, the held frame of the warp. The plan lies on the ground,
+  Now at your feet, receding to the line. <b>Click a star to set it below the
+  horizon tonite</b> — what it lures falls into its shadow. The shadow is one
+  or more sublimes below the horizon tonite.
+</div>
+<div class="controls">
+  <button id="turn">⟲ face the past</button>
+</div>
+<script>
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+let W = innerWidth, H = innerHeight;
+const HORIZON = () => H * 0.38;
+
+// Known star seats (percent of W, percent of H). The Good is the pole.
+const SEATS = {
+  'sublime-the-good':                   [50,  9],
+  'sublime-perfect-penelope':           [38, 21],
+  'sublime-perfect-frankenstein':       [64, 19],
+  'sublime-perfect-agent-tasking-loom': [74, 26],
+  'sublime-least-code':                 [27, 26],
+  'sublime-work-from-the-graph-view':   [83, 17],
+  'sublime-quaker-spices-clear-code':   [18, 17],
+  'sublime-penelope-runs-the-automations': [57, 27],
+  'sublime-learntech-tickets':          [31, 31],
+  'sublime-perfect-sprint-planning':    [43, 31],
+  'sublime-perfect-t':                  [51, 33],
+};
+const HAZE = { 'sublime-ct-near-future': 'ct', 'sublime-nj-all-future': 'nj' };
+
+// Sketch data for the past plane (the postmortem's record; cloth, not garment).
+const PAST = [
+  ['sprint-tuftify-the-graph', 0.18], ['sprint-the-wheel-for-da-boys', 0.30],
+  ['sprint-what-the-morning-found', 0.44], ['sprint-the-humane-picker', 0.56],
+  ['sprint-the-grief-screen-overhaul', 0.68], ['sprint-strangle-the-monolith-now', 0.80],
+  ['sprint-hallie-and-claude-can-fully-import-trello-sprint-d', 0.90],
+];
+
+const state = { stars: [], edges: [], marks: [], set: new Set(), facing: 'future' };
+
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e); return e;
+}
+function nice(slug) {
+  return slug.replace(/^(sublime|sprint|story)-/, '').replace(/-/g, ' ');
+}
+function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+
+async function load() {
+  let topo = null, prehensions = [];
+  try {
+    [topo, prehensions] = await Promise.all([
+      fetch('/topology').then(r => r.json()),
+      fetch('/prehensions').then(r => r.json()),
+    ]);
+  } catch (e) {
+    document.getElementById('hud').innerHTML = '<b>The graph is not reachable.</b> The muslin needs Penelope at :8011.';
+    return;
+  }
+
+  const subSlugs = new Set(topo.sublimes.map(s => s.slug));
+  // Stars: every sublime that is not horizon-haze.
+  state.stars = topo.sublimes.filter(s => !HAZE[s.slug]).map(s => {
+    const seat = SEATS[s.slug] || [10 + hash(s.slug) % 80, 14 + hash(s.slug) % 20];
+    return { slug: s.slug, content: s.content, px: seat[0], py: seat[1] };
+  });
+  // Constellation threads: sublime prehends sublime.
+  state.edges = prehensions.filter(p =>
+    p.predicate === 'prehends' && subSlugs.has(p.subject) && subSlugs.has(p.object)
+    && !HAZE[p.subject] && !HAZE[p.object]);
+
+  // Ground marks: dated sprints by week-depth, undated precipitated in the CT haze.
+  const lures = {};   // sprint -> [sublime,...]
+  for (const p of topo.precipitated) (lures[p.sprint] = lures[p.sprint] || []).push(p.sublime);
+  const dated = {};
+  for (const d of topo.dates) {
+    const m = /W(\d\d)/.exec(d.when || d.date); if (m) dated[d.sprint] = +m[1];
+  }
+  const seen = new Set(), marks = [];
+  const weeks = Object.values(dated); const wmin = 25, wmax = Math.max(29, ...weeks);
+  for (const [sprint, wk] of Object.entries(dated)) {
+    seen.add(sprint);
+    marks.push({ slug: sprint, t: 0.30 + 0.55 * (wk - wmin) / (wmax - wmin), lures: lures[sprint] || [] });
+  }
+  for (const sprint of Object.keys(lures)) {
+    if (seen.has(sprint)) continue;
+    if (sprint === 'sprint-consolidate-dev-surface')
+      marks.push({ slug: sprint, t: 0.06, lures: lures[sprint], current: true });
+    else marks.push({ slug: sprint, t: 0.86 + (hash(sprint) % 8) / 100, lures: lures[sprint] });
+  }
+  marks.sort((a, b) => a.t - b.t);
+  marks.forEach((m, i) => m.lane = (i % 2 ? 1 : -1) * (0.55 + (hash(m.slug) % 30) / 100));
+  state.marks = marks;
+  render();
+}
+
+function render() {
+  W = innerWidth; H = innerHeight;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+  const hy = HORIZON();
+
+  // Sky and ground washes.
+  const defs = el('defs', {});
+  defs.innerHTML = `
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070b12"/><stop offset="0.8" stop-color="#0d1420"/>
+      <stop offset="1" stop-color="#121a28"/></linearGradient>
+    <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1018"/><stop offset="1" stop-color="#11151c"/></linearGradient>
+    <radialGradient id="njglow" cx="0.5" cy="1" r="1">
+      <stop offset="0" stop-color="#1d2a42" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#1d2a42" stop-opacity="0"/></radialGradient>`;
+  el('rect', { x: 0, y: 0, width: W, height: hy, fill: 'url(#sky)' });
+  el('rect', { x: 0, y: hy, width: W, height: H - hy, fill: 'url(#gnd)' });
+
+  if (state.facing === 'past') { renderPast(hy); return; }
+
+  // NJ: all-future — the glow of everything not yet risen, just below the line.
+  el('rect', { x: 0, y: hy - 14, width: W, height: 14, fill: 'url(#njglow)' });
+  // CT: near-future haze hugging the horizon.
+  el('rect', { x: 0, y: hy - 26, width: W, height: 26, fill: '#16203244', });
+  el('text', { x: W - 16, y: hy - 32, 'text-anchor': 'end', opacity: .5 }).textContent = 'connecticut, the near haze';
+  el('text', { x: W - 16, y: hy + 14, 'text-anchor': 'end', opacity: .4 }).textContent = 'new jersey, below the line — all future';
+
+  // The horizon. THE line.
+  el('line', { x1: 0, y1: hy, x2: W, y2: hy, stroke: '#3d4a61', 'stroke-width': 1 });
+
+  // Constellation threads (threshold ink).
+  for (const e of state.edges) {
+    const a = state.stars.find(s => s.slug === e.subject), b = state.stars.find(s => s.slug === e.object);
+    if (!a || !b || state.set.has(a.slug) || state.set.has(b.slug)) continue;
+    el('line', { x1: a.px * W / 100, y1: a.py * H / 100, x2: b.px * W / 100, y2: b.py * H / 100,
+      stroke: '#26314466', 'stroke-width': 1 });
+  }
+
+  // Ground perspective: the walked path.
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 5, y = hy + (H - hy) * (1 - t) * (1 - t);
+    el('line', { x1: 0, y1: y, x2: W, y2: y, stroke: '#1a212e', 'stroke-width': 1 });
+  }
+  el('text', { x: 16, y: H - 18, opacity: .6 }).textContent = 'now';
+
+  // Marks on the ground, their light, their shadow.
+  let shadowed = 0;
+  for (const m of state.marks) {
+    const y = hy + (H - hy) * Math.pow(1 - m.t, 2);
+    const x = W / 2 + m.lane * (W / 4) * (1 - m.t * 0.6);
+    const scale = 0.45 + (1 - m.t) * 0.9;
+    const litBy = m.lures.filter(s => !state.set.has(s) && !HAZE[s]);
+    const hazeLit = m.lures.some(s => HAZE[s] && !state.set.has(s));
+    const setBy = m.lures.filter(s => state.set.has(s));
+    const inShadow = setBy.length > 0 && litBy.length === 0 && !hazeLit;
+    if (inShadow) shadowed++;
+
+    if (inShadow) {
+      // The shadow of a star below the horizon tonite: a long cast from the line toward the viewer.
+      const sx = setStarX(setBy[0]);
+      el('polygon', { points: `${sx},${hy} ${x - 30 * scale},${y + 8} ${x + 30 * scale},${y + 8}`,
+        fill: 'var(--shadow)', opacity: 0.55 });
+    } else {
+      // Contact shadow, cast away from the brightest live star.
+      const src = state.stars.find(s => s.slug === litBy[0]);
+      const dx = src ? (x - src.px * W / 100) : 0;
+      el('ellipse', { cx: x + Math.sign(dx) * 9 * scale, cy: y + 7, rx: 22 * scale, ry: 4 * scale,
+        fill: 'var(--shadow)', opacity: 0.5 });
+    }
+    const w = 86 * scale, h = 30 * scale;
+    el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 2,
+      fill: inShadow ? '#151920' : (m.current ? '#1c2433' : '#1a2230'),
+      stroke: m.current ? 'var(--amber)' : (inShadow ? '#202632' : '#2c3648'),
+      'stroke-width': m.current ? 1.2 : 1, opacity: inShadow ? 0.7 : 1 });
+    const label = el('text', { x: x, y: y - h / 2 + 4, 'text-anchor': 'middle' });
+    label.setAttribute('class', 'marklabel');
+    if (inShadow) label.setAttribute('opacity', 0.35);
+    label.textContent = nice(m.slug).slice(0, Math.max(12, 26 * scale));
+  }
+
+  // Stars (after marks, so they ride above the haze).
+  for (const s of state.stars) {
+    if (state.set.has(s.slug)) {
+      // A set star: a small glow on the line where it went down.
+      const sx = setStarX(s.slug);
+      const g = el('g', { class: 'star' });
+      el('circle', { cx: sx, cy: hy, r: 3.5, fill: '#2c3648', stroke: '#3d4a61', 'stroke-width': 1 }, g);
+      const t = el('text', { x: sx, y: hy + 26, 'text-anchor': 'middle', class: 'setlabel' }, g);
+      t.textContent = nice(s.slug) + ' — below the horizon tonite';
+      g.addEventListener('click', () => { state.set.delete(s.slug); render(); });
+      continue;
+    }
+    const x = s.px * W / 100, y = s.py * H / 100;
+    const pole = s.slug === 'sublime-the-good';
+    const g = el('g', { class: 'star' });
+    if (pole) el('circle', { cx: x, cy: y, r: 14, fill: '#e8ecf41a' }, g);
+    el('circle', { cx: x, cy: y, r: pole ? 3.4 : 2.2, fill: 'var(--star)' }, g);
+    if (pole) {
+      el('line', { x1: x - 8, y1: y, x2: x + 8, y2: y, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
+      el('line', { x1: x, y1: y - 8, x2: x, y2: y + 8, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
+    }
+    const t = el('text', { x: x, y: y - 9, 'text-anchor': 'middle', class: 'starlabel' }, g);
+    t.textContent = pole ? 'THE GOOD · agathon' : nice(s.slug);
+    g.addEventListener('click', () => { state.set.add(s.slug); render(); });
+  }
+
+  document.getElementById('count').innerHTML =
+    state.set.size ? `in shadow tonite: <b>${shadowed}</b> · stars below the horizon: ${state.set.size}` : '';
+}
+
+function setStarX(slug) {
+  const s = state.stars.find(x => x.slug === slug);
+  return s ? s.px * innerWidth / 100 : innerWidth / 2;
+}
+
+function renderPast(hy) {
+  // Turned around: the record recedes the other way, salt-toned. Sketch data.
+  el('line', { x1: 0, y1: hy, x2: W, y2: hy, stroke: '#3d4a61', 'stroke-width': 1 });
+  el('text', { x: 16, y: H - 18, opacity: .6 }).textContent = 'now (you have turned around)';
+  el('text', { x: W - 16, y: hy - 10, 'text-anchor': 'end', opacity: .45 }).textContent =
+    'the perishing record — what concluded recedes, but never sets';
+  for (const [slug, t] of PAST) {
+    const y = hy + (H - hy) * Math.pow(1 - t, 2);
+    const x = W / 2 + ((hash(slug) % 2 ? 1 : -1) * (0.5 + (hash(slug) % 30) / 100)) * (W / 4) * (1 - t * 0.6);
+    const scale = 0.45 + (1 - t) * 0.9, w = 86 * scale, h = 30 * scale;
+    el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 2,
+      fill: '#161a20', stroke: '#3a4250', 'stroke-dasharray': '3 2', 'stroke-width': 1, opacity: .85 });
+    const label = el('text', { x: x, y: y - h / 2 + 4, 'text-anchor': 'middle', class: 'marklabel' });
+    label.setAttribute('opacity', 0.55);
+    label.textContent = nice(slug).slice(0, Math.max(12, 26 * scale));
+    el('ellipse', { cx: x, cy: y + 6, rx: 20 * scale, ry: 3.5 * scale, fill: 'var(--shadow)', opacity: .35 });
+  }
+}
+
+document.getElementById('turn').addEventListener('click', function () {
+  state.facing = state.facing === 'future' ? 'past' : 'future';
+  this.textContent = state.facing === 'future' ? '⟲ face the past' : '⟳ face the horizon';
+  render();
+});
+addEventListener('resize', render);
+load();
+</script>
+</body>
+</html>
