@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — the reading</title>
+<style>
+  :root {
+    --sky-deep: #070b12; --ink: #c8cdd6; --dim: #5a6373; --star: #e8ecf4;
+    --amber: #d4a24e; --shadow: #03050a; --sight: #b9c6e8; --ghost: #46557a;
+  }
+  html, body { margin: 0; height: 100%; background: var(--sky-deep); color: var(--ink);
+    font: 13px/1.5 -apple-system, "Helvetica Neue", sans-serif; overflow: hidden; }
+  #stage { width: 100vw; height: 100vh; display: block; }
+  .muslin-tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
+    letter-spacing: .08em; text-transform: uppercase; }
+  .hud { position: fixed; left: 14px; bottom: 12px; color: var(--dim); font-size: 12px; max-width: 330px; }
+  .hud b { color: var(--ink); }
+  text { fill: var(--dim); font-size: 11px; }
+  text.starlabel { fill: var(--star); opacity: .5; font-size: 10px;
+    letter-spacing: .12em; text-transform: uppercase; }
+  text.cardname { fill: var(--ink); font-size: 10.5px; }
+  text.ghostname { fill: var(--ghost); font-size: 10px; font-style: italic; }
+  text.datechip { fill: var(--amber); font-size: 9px; letter-spacing: .08em; }
+  text.handname { fill: var(--ink); font-size: 9.5px; }
+  .card, .handcard, .star { cursor: pointer; }
+  .handcard { transition: transform .25s ease; }
+  @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+</style>
+</head>
+<body>
+<svg id="stage" preserveAspectRatio="none"></svg>
+<div class="muslin-tag">muslin — the reading · cards are cards</div>
+<div class="hud">
+  <b>The Reading.</b> Laid cards stand where you put them; each card carries a
+  picture of the event it <b>pre-dicts</b>, and its ghost stands on the ground
+  at the distance it predicts itself. <b>Hover a card</b> for its stars.
+  The hand at the bottom is what you are holding now.
+</div>
+<script>
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+let W = innerWidth, H = innerHeight;
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const HY = H * 0.30;
+
+const SEATS = {
+  'sublime-the-good':                   [50,  8],
+  'sublime-perfect-penelope':           [37, 18],
+  'sublime-perfect-frankenstein':       [65, 16],
+  'sublime-perfect-agent-tasking-loom': [76, 22],
+  'sublime-least-code':                 [26, 22],
+  'sublime-work-from-the-graph-view':   [85, 14],
+  'sublime-quaker-spices-clear-code':   [16, 14],
+  'sublime-penelope-runs-the-automations': [58, 23],
+  'sublime-learntech-tickets':          [30, 27],
+  'sublime-perfect-sprint-planning':    [44, 27],
+  'sublime-perfect-t':                  [52, 28],
+};
+const HAZE = new Set(['sublime-ct-near-future', 'sublime-nj-all-future']);
+const CIRCUMPOLAR = new Set(['sublime-the-good', 'sublime-perfect-penelope']);
+const GLYPH = {
+  'sublime-the-good': '✶', 'sublime-perfect-penelope': '✷',
+  'sublime-perfect-sprint-planning': '✦', 'sublime-ct-near-future': '≈',
+  'sublime-nj-all-future': '≈',
+};
+function glyphFor(slugs) {
+  for (const s of slugs || []) if (GLYPH[s]) return GLYPH[s];
+  return (slugs && slugs.length) ? '✧' : '·';
+}
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e); return e;
+}
+function nice(slug) { return slug.replace(/^(sublime|sprint|story|bugfix)-/, '').replace(/-/g, ' '); }
+function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+function depthY(t) { return HY + (H * 0.62 - HY) * Math.pow(1 - t, 1.6); }
+
+const state = { stars: [], laid: [], hand: [], edges: [] };
+const starEls = {};
+let sightG = null;
+
+async function load() {
+  let topo, prehensions;
+  try {
+    [topo, prehensions] = await Promise.all([
+      fetch('/topology').then(r => r.json()),
+      fetch('/prehensions').then(r => r.json()),
+    ]);
+  } catch (e) {
+    document.querySelector('.hud').innerHTML = '<b>The graph is not reachable.</b>';
+    return;
+  }
+  const subSlugs = new Set(topo.sublimes.map(s => s.slug));
+  state.stars = topo.sublimes.filter(s => !HAZE.has(s.slug)).map(s => {
+    const seat = SEATS[s.slug] || [10 + hash(s.slug) % 80, 11 + hash(s.slug) % 16];
+    return { slug: s.slug, px: seat[0], py: seat[1] };
+  });
+  state.edges = prehensions.filter(p =>
+    p.predicate === 'prehends' && subSlugs.has(p.subject) && subSlugs.has(p.object)
+    && !HAZE.has(p.subject) && !HAZE.has(p.object));
+
+  const lures = {};
+  for (const p of topo.precipitated) (lures[p.sprint] = lures[p.sprint] || []).push(p.sublime);
+  const dated = {};
+  for (const d of topo.dates) {
+    const m = /W(\d\d)/.exec(d.when || d.date);
+    if (m) dated[d.sprint] = { wk: +m[1], says: (d.when || '').replace(/^\d{4}-W\d\d\s*/, '').replace(/[()]/g, '') };
+  }
+  // The laid cards: the current sprint + every date-predicted sprint.
+  const laid = [];
+  laid.push({ slug: 'sprint-consolidate-dev-surface', current: true,
+    lures: lures['sprint-consolidate-dev-surface'] || [], proj: null });
+  for (const [sprint, d] of Object.entries(dated)) {
+    if (sprint === 'sprint-consolidate-dev-surface') continue;
+    laid.push({ slug: sprint, lures: lures[sprint] || [],
+      proj: { t: 0.34 + 0.40 * Math.min(1, (d.wk - 25) / 4), label: 'W' + d.wk, says: d.says } });
+  }
+  state.laid = laid.slice(0, 5);
+
+  // The hand: stories the current sprint holds.
+  const handStories = prehensions.filter(p =>
+    p.predicate === 'prehends' && p.subject === 'sprint-consolidate-dev-surface'
+    && (p.object.startsWith('story') || p.object.startsWith('bugfix'))).map(p => p.object);
+  const storyLures = {};
+  for (const p of prehensions)
+    if (p.predicate === 'lures' && subSlugs.has(p.subject))
+      (storyLures[p.object] = storyLures[p.object] || []).push(p.subject);
+  state.hand = handStories.slice(0, 8).map(s => ({
+    slug: s, lures: storyLures[s] || lures['sprint-consolidate-dev-surface'] || [] }));
+  render();
+}
+
+// A card IS a card: tarot proportions, double border, star glyph crown,
+// name, and a picture-pane of the event it pre-dicts.
+function drawCard(g, x, y, w, h, m, opts) {
+  opts = opts || {};
+  const stroke = opts.current ? 'var(--amber)' : (opts.ghost ? 'var(--ghost)' : '#3a4a6a');
+  el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 4,
+    fill: opts.ghost ? 'none' : '#141a26', stroke, 'stroke-width': opts.current ? 1.3 : 1,
+    'stroke-dasharray': opts.ghost ? '4 3' : 'none', opacity: opts.ghost ? .8 : 1 }, g);
+  if (!opts.ghost) {
+    el('rect', { x: x - w / 2 + 3.5, y: y - h + 3.5, width: w - 7, height: h - 7, rx: 2.5,
+      fill: 'none', stroke: '#26314466', 'stroke-width': 1 }, g);
+    // crown: the star(s) this card sails by
+    const crown = el('text', { x: x, y: y - h + 17, 'text-anchor': 'middle',
+      'font-size': 13, fill: 'var(--star)', opacity: .85 }, g);
+    crown.textContent = glyphFor(m.lures);
+  }
+  const name = el('text', { x: x, y: y - h + (opts.ghost ? h / 2 : 32), 'text-anchor': 'middle',
+    class: opts.ghost ? 'ghostname' : 'cardname' }, g);
+  const words = nice(m.slug).split(' ');
+  // two-line name, crude wrap
+  const lineLen = Math.ceil(words.length / 2);
+  if (!opts.ghost && words.length > 2) {
+    name.textContent = words.slice(0, lineLen).join(' ').slice(0, 16);
+    const l2 = el('text', { x: x, y: y - h + 44, 'text-anchor': 'middle', class: 'cardname' }, g);
+    l2.textContent = words.slice(lineLen).join(' ').slice(0, 16);
+  } else {
+    name.textContent = nice(m.slug).slice(0, opts.ghost ? 20 : 16);
+  }
+  // the picture-pane: a miniature of the projected event (a tiny horizon
+  // with the event's glow standing at its predicted distance)
+  if (!opts.ghost && opts.pane) {
+    const py = y - 26, pw = w - 16, px = x - pw / 2;
+    el('rect', { x: px, y: py - 22, width: pw, height: 26, rx: 2, fill: '#0b0f17',
+      stroke: '#26314466', 'stroke-width': .8 }, g);
+    el('line', { x1: px + 3, y1: py - 12, x2: px + pw - 3, y2: py - 12,
+      stroke: '#3a4a6a', 'stroke-width': .7 }, g);                       // tiny horizon
+    const gx = px + 4 + (pw - 8) * (opts.pane.t || .5);
+    el('circle', { cx: gx, cy: py - 12, r: 2.2, fill: 'var(--amber)', opacity: .9 }, g);  // the event's glow
+    el('circle', { cx: gx, cy: py - 12, r: 5, fill: 'var(--amber)', opacity: .18 }, g);
+    const chip = el('text', { x: x, y: py + 1, 'text-anchor': 'middle', class: 'datechip' }, g);
+    chip.textContent = opts.pane.label + (opts.pane.says ? ' · ' + opts.pane.says.slice(0, 18) : '');
+  } else if (!opts.ghost) {
+    const chip = el('text', { x: x, y: y - 12, 'text-anchor': 'middle', class: 'datechip',
+      fill: 'var(--dim)' }, g);
+    chip.textContent = opts.current ? 'in motion now' : 'no date cast';
+  }
+}
+
+function render() {
+  svg.innerHTML = '';
+  const defs = el('defs', {});
+  defs.innerHTML = `
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070b12"/><stop offset="0.8" stop-color="#0d1420"/>
+      <stop offset="1" stop-color="#13203a"/></linearGradient>
+    <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1320"/><stop offset="0.3" stop-color="#0c1018"/>
+      <stop offset="1" stop-color="#10141c"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#b9c6e8" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#b9c6e8" stop-opacity="0.015"/></linearGradient>`;
+  el('rect', { x: 0, y: 0, width: W, height: HY, fill: 'url(#sky)' });
+  el('rect', { x: 0, y: HY, width: W, height: H - HY, fill: 'url(#gnd)' });
+  for (let i = 0; i < 30; i++)
+    el('circle', { cx: (hash('d' + i) % 1000) / 1000 * W, cy: (hash('y' + i) % 800) / 1000 * HY * .9,
+      r: .7, fill: 'var(--star)', opacity: .13 });
+  el('line', { x1: 0, y1: HY, x2: W, y2: HY, stroke: '#46557a', 'stroke-width': 1 });
+  el('text', { x: W - 16, y: HY - 8, 'text-anchor': 'end', opacity: .4 }).textContent =
+    'the reading · 11 june · her own graph, live';
+
+  for (const e of state.edges) {
+    const a = state.stars.find(s => s.slug === e.subject), b = state.stars.find(s => s.slug === e.object);
+    if (a && b) el('line', { x1: a.px * W / 100, y1: a.py * H / 100, x2: b.px * W / 100, y2: b.py * H / 100,
+      stroke: '#26314466', 'stroke-width': 1 });
+  }
+  sightG = el('g', {});
+
+  // Laid cards on the table row, each with beam + ghost at its predicted distance.
+  const n = state.laid.length;
+  state.laid.forEach((m, i) => {
+    const x = W * (0.5 + (i - (n - 1) / 2) * 0.17);
+    const y = H * 0.74;                       // the table: where her hands put them
+    const w = 92, h = 132;
+    if (m.proj) {
+      const gy = depthY(m.proj.t), gx = x + (x < W / 2 ? -1 : 1) * 30 * (1 - m.proj.t);
+      const gw = 52 * (0.62 + (1 - m.proj.t) * 0.5), gh = gw * 1.45;
+      // the beam: the card projecting its event onto the ground ahead
+      el('polygon', { points: `${x - w / 2 + 8},${y - h} ${x + w / 2 - 8},${y - h} ${gx + gw / 2},${gy} ${gx - gw / 2},${gy}`,
+        fill: 'url(#beam)' });
+      el('line', { x1: x, y1: y - h, x2: gx, y2: gy, stroke: 'var(--ghost)',
+        'stroke-width': .7, 'stroke-dasharray': '2 5', opacity: .6 });
+      const ghostG = el('g', {});
+      drawCard(ghostG, gx, gy + gh, gw, gh, m, { ghost: true });
+      el('text', { x: gx, y: gy + gh + 14, 'text-anchor': 'middle', class: 'datechip' })
+        .textContent = m.proj.label;
+    }
+    const g = el('g', { class: 'card' });
+    drawCard(g, x, y, w, h, m, { current: m.current, pane: m.proj });
+    g.addEventListener('mouseenter', () => sail({ _x: x, _y: y - h, lures: m.lures }));
+    g.addEventListener('mouseleave', clearSail);
+  });
+  el('text', { x: 16, y: H * 0.74 + 22, opacity: .55 }).textContent = 'laid — placement is yours';
+  el('text', { x: 16, y: H - 14, opacity: .55 }).textContent = 'the hand — what you are holding';
+
+  // The hand: a fan at the bottom edge.
+  const hn = state.hand.length;
+  state.hand.forEach((m, i) => {
+    const spread = Math.min(26, 150 / Math.max(1, hn));
+    const ang = (i - (hn - 1) / 2) * (spread / hn * 1.6 + 4);
+    const x = W / 2 + (i - (hn - 1) / 2) * Math.min(86, W * 0.075);
+    const y = H + 38;
+    const g = el('g', { class: 'handcard' });
+    g.setAttribute('transform', `rotate(${ang} ${x} ${y})`);
+    const w = 74, h = 106;
+    el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 4, fill: '#161d2b',
+      stroke: '#3a4a6a', 'stroke-width': 1 }, g);
+    el('rect', { x: x - w / 2 + 3, y: y - h + 3, width: w - 6, height: h - 6, rx: 2.5,
+      fill: 'none', stroke: '#26314455', 'stroke-width': 1 }, g);
+    const crown = el('text', { x: x, y: y - h + 15, 'text-anchor': 'middle',
+      'font-size': 11, fill: 'var(--star)', opacity: .8 }, g);
+    crown.textContent = glyphFor(m.lures);
+    const t1 = el('text', { x: x, y: y - h + 30, 'text-anchor': 'middle', class: 'handname' }, g);
+    const words = nice(m.slug).split(' ');
+    t1.textContent = words.slice(0, 3).join(' ').slice(0, 13);
+    const t2 = el('text', { x: x, y: y - h + 41, 'text-anchor': 'middle', class: 'handname' }, g);
+    t2.textContent = words.slice(3).join(' ').slice(0, 13);
+    g.addEventListener('mouseenter', () => {
+      g.setAttribute('transform', `rotate(${ang} ${x} ${y}) translate(0 -46)`);
+      sail({ _x: x, _y: y - h - 46, lures: m.lures });
+    });
+    g.addEventListener('mouseleave', () => {
+      g.setAttribute('transform', `rotate(${ang} ${x} ${y})`);
+      clearSail();
+    });
+  });
+
+  // Stars last.
+  for (const s of state.stars) {
+    const x = s.px * W / 100, y = s.py * H / 100;
+    const pole = s.slug === 'sublime-the-good';
+    const g = el('g', { class: 'star' });
+    if (pole) el('circle', { cx: x, cy: y, r: 13, fill: '#e8ecf41a' }, g);
+    const dot = el('circle', { cx: x, cy: y, r: pole ? 3.4 : 2.1, fill: 'var(--star)' }, g);
+    dot.style.animation = `twinkle ${3 + (hash(s.slug) % 40) / 10}s ease-in-out infinite`;
+    if (pole) {
+      el('line', { x1: x - 8, y1: y, x2: x + 8, y2: y, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
+      el('line', { x1: x, y1: y - 8, x2: x, y2: y + 8, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
+    }
+    const lab = el('text', { x: x, y: y - 9, 'text-anchor': 'middle', class: 'starlabel' }, g);
+    lab.textContent = pole ? 'the good' : nice(s.slug);
+    starEls[s.slug] = { dot, label: lab, pole };
+  }
+}
+
+function sail(m) {
+  clearSail();
+  for (const slug of m.lures || []) {
+    if (HAZE.has(slug)) {
+      el('line', { x1: m._x, y1: m._y, x2: m._x, y2: HY - 6,
+        stroke: 'var(--sight)', 'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: .45 }, sightG);
+      continue;
+    }
+    const s = state.stars.find(x => x.slug === slug);
+    if (!s) continue;
+    el('line', { x1: m._x, y1: m._y, x2: s.px * W / 100, y2: s.py * H / 100 + 4,
+      stroke: 'var(--sight)', 'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: .75 }, sightG);
+    const e = starEls[slug];
+    if (e) { e.dot.setAttribute('r', +e.dot.getAttribute('r') + 1.3); e.label.setAttribute('opacity', 1); }
+  }
+}
+function clearSail() {
+  if (sightG) sightG.innerHTML = '';
+  for (const slug in starEls) {
+    const e = starEls[slug];
+    e.dot.setAttribute('r', e.pole ? 3.4 : 2.1);
+    e.label.setAttribute('opacity', .5);
+  }
+}
+addEventListener('resize', () => { W = innerWidth; H = innerHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); render(); });
+load();
+</script>
+</body>
+</html>
