@@ -307,6 +307,19 @@ function render() {
     const label = el('text', { x: x, y: y - 10, 'text-anchor': 'middle', class: 'starlabel' }, g);
     label.textContent = pole ? 'the good · agathon' : nice(s.slug);
     starEls[s.slug] = { dot, label };
+    // Hover a star: dotted lines fall to every card it lures (her idea, 6/11).
+    g.addEventListener('mouseenter', () => {
+      if (state.pinned) return;
+      clearSail();
+      dot.setAttribute('r', +dot.getAttribute('r') + 1.4);
+      label.setAttribute('opacity', 1);
+      for (const m of state.marks) {
+        if (!m.lures.includes(s.slug) || m._x === undefined || m._shadow) continue;
+        el('line', { x1: x, y1: y + 4, x2: m._x, y2: m._y - 14,
+          stroke: 'var(--sight)', 'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: .6 }, sightG);
+      }
+    });
+    g.addEventListener('mouseleave', () => { if (!state.pinned) clearSail(); });
     g.addEventListener('click', () => {
       if (CIRCUMPOLAR.has(s.slug)) {
         const note = el('text', { x: x, y: y + 22, 'text-anchor': 'middle', class: 'setlabel', opacity: .9 }, g);
