@@ -142,9 +142,22 @@ async function load() {
             el.querySelectorAll('button').forEach(b => b.remove());
           } },
         { label: 'ground', on: (el) => {
-            el.querySelector('.word').textContent = 'rests in the ground — what it taught, kept';
-            el.querySelector('.word').className = 'word grounded';
+            // grounding invites the fuel, never demands it
             el.querySelectorAll('button').forEach(b => b.remove());
+            const w = el.querySelector('.word');
+            const inp = document.createElement('input');
+            inp.placeholder = 'what did it teach? (optional — enter to rest it)';
+            inp.maxLength = 90;
+            inp.style.cssText = 'flex:1;background:#11161f;border:1px solid var(--faint);color:var(--ink);padding:3px 8px;border-radius:3px;font-size:12.5px;outline:none;margin-left:8px';
+            const rest = () => {
+              const fuel = inp.value.trim();
+              inp.remove();
+              w.textContent = fuel ? `rests in the ground — it taught: ${fuel}` : 'rests in the ground';
+              w.className = 'word grounded';
+            };
+            inp.onkeydown = e => { if (e.key === 'Enter') rest(); if (e.key === 'Escape') { inp.value = ''; rest(); } };
+            inp.onblur = rest;
+            el.appendChild(inp); inp.focus();
           } },
       ]);
     }
@@ -156,8 +169,8 @@ async function load() {
   const go = document.createElement('button'); go.textContent = 'set it';
   const doLay = () => {
     if (!inp.value.trim()) return;
-    line(lay.parentNode === body ? body : body, inp.value.trim(), 'set just now', '');
-    body.insertBefore(body.lastChild, lay);
+    const d = line(body, inp.value.trim(), 'set just now', '');
+    body.insertBefore(d, lay);
     inp.value = '';
   };
   go.onclick = doLay; inp.onkeydown = e => { if (e.key === 'Enter') doLay(); };
