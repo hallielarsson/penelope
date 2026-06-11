@@ -68,6 +68,8 @@ const SEATS = {
   'sublime-perfect-t':                  [52, 30],
 };
 const HAZE = { 'sublime-ct-near-future': 'ct', 'sublime-nj-all-future': 'nj' };
+// Everything in the graph sets except the pole's direct chain (Hallie's law, 6/11).
+const CIRCUMPOLAR = new Set(['sublime-the-good', 'sublime-perfect-penelope']);
 
 const PAST = [
   ['sprint-tuftify-the-graph', 0.18], ['sprint-the-wheel-for-da-boys', 0.30],
@@ -305,7 +307,15 @@ function render() {
     const label = el('text', { x: x, y: y - 10, 'text-anchor': 'middle', class: 'starlabel' }, g);
     label.textContent = pole ? 'the good · agathon' : nice(s.slug);
     starEls[s.slug] = { dot, label };
-    g.addEventListener('click', () => { state.set.add(s.slug); render(); });
+    g.addEventListener('click', () => {
+      if (CIRCUMPOLAR.has(s.slug)) {
+        const note = el('text', { x: x, y: y + 22, 'text-anchor': 'middle', class: 'setlabel', opacity: .9 }, g);
+        note.textContent = 'circumpolar — it does not set';
+        setTimeout(() => note.remove(), 1800);
+        return;
+      }
+      state.set.add(s.slug); render();
+    });
   }
 
   svg.addEventListener('click', () => { if (state.pinned) { state.pinned = null; clearSail(); } });

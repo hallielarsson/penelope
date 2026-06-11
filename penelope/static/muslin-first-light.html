@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — first light</title>
+<style>
+  :root {
+    --sky-deep: #070b12; --ink: #c8cdd6; --dim: #5a6373; --star: #e8ecf4;
+    --amber: #d4a24e; --shadow: #03050a; --sight: #b9c6e8;
+  }
+  html, body { margin: 0; height: 100%; background: var(--sky-deep); color: var(--ink);
+    font: 14px/1.6 -apple-system, "Helvetica Neue", sans-serif; overflow: hidden; }
+  #stage { width: 100vw; height: 100vh; display: block; }
+  .muslin-tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
+    letter-spacing: .08em; text-transform: uppercase; }
+  #script { position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%);
+    width: min(560px, 86vw); text-align: center; }
+  #line { color: var(--ink); font-size: 15px; min-height: 3.2em; opacity: 0;
+    transition: opacity .9s ease; text-wrap: balance; }
+  #line .quiet { color: var(--dim); }
+  #ui { margin-top: 14px; display: flex; gap: 10px; justify-content: center; align-items: center;
+    opacity: 0; transition: opacity .6s ease; }
+  #ui input { background: #11161f; border: 1px solid #2a3242; color: var(--ink);
+    padding: 8px 12px; border-radius: 3px; font-size: 14px; width: 320px; outline: none; }
+  #ui input:focus { border-color: #46557a; }
+  #ui button { background: none; border: 1px solid #2a3242; color: var(--ink);
+    padding: 7px 16px; border-radius: 3px; font-size: 13px; cursor: pointer; }
+  #ui button:hover { border-color: #46557a; }
+  #ui button.quiet { color: var(--dim); border-color: #1f2632; }
+  text { fill: var(--dim); font-size: 11px; }
+  text.starlabel { fill: var(--star); opacity: .65; font-size: 10.5px;
+    letter-spacing: .12em; text-transform: uppercase; }
+  text.marklabel { fill: var(--ink); opacity: .85; font-size: 11.5px; }
+  @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+  .grabbable { cursor: grab; }
+</style>
+</head>
+<body>
+<svg id="stage"></svg>
+<div class="muslin-tag">muslin — first light · nothing here is saved</div>
+<div id="script"><div id="line"></div><div id="ui"></div></div>
+<script>
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+let W = innerWidth, H = innerHeight;
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const HY = H * 0.34;
+const FEET = H * 0.80;
+
+const lineEl = document.getElementById('line');
+const uiEl = document.getElementById('ui');
+
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e); return e;
+}
+function tween(node, attr, from, to, ms) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    (function step(t) {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      node.setAttribute(attr, from + (to - from) * e);
+      if (k < 1) requestAnimationFrame(step); else res();
+    })(t0);
+  });
+}
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function say(html) {
+  lineEl.style.opacity = 0; await pause(450);
+  lineEl.innerHTML = html; lineEl.style.opacity = 1; await pause(600);
+}
+function clearUI() { uiEl.style.opacity = 0; uiEl.innerHTML = ''; }
+function button(label, quiet) {
+  const b = document.createElement('button');
+  if (quiet) b.className = 'quiet';
+  b.textContent = label; uiEl.appendChild(b); uiEl.style.opacity = 1; return b;
+}
+function next(label) { return new Promise(r => { button(label || 'go on').onclick = () => { clearUI(); r(); }; }); }
+function ask(placeholder) {
+  return new Promise(r => {
+    const i = document.createElement('input');
+    i.placeholder = placeholder; i.maxLength = 60; uiEl.appendChild(i);
+    const b = button('so be it');
+    const go = () => { if (i.value.trim()) { const v = i.value.trim(); clearUI(); r(v); } };
+    b.onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); };
+    uiEl.style.opacity = 1; i.focus();
+  });
+}
+function choose(labels) {
+  return new Promise(r => {
+    labels.forEach(l => button(l).onclick = () => { clearUI(); r(l); });
+  });
+}
+
+// ---- stage pieces ----
+let horizonLine, star, starLabel, sightLine, cardG, cardT = 0.08, trubGlint = null;
+let cardName = '', starName = '', landed = null;
+
+function skyAndGround(withDust) {
+  const defs = el('defs', {});
+  defs.innerHTML = `
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070b12"/><stop offset="0.8" stop-color="#0d1420"/>
+      <stop offset="1" stop-color="#13203a"/></linearGradient>
+    <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1320"/><stop offset="0.25" stop-color="#0c1018"/>
+      <stop offset="1" stop-color="#131720"/></linearGradient>
+    <linearGradient id="cardface" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#202a3d"/><stop offset="1" stop-color="#171e2c"/></linearGradient>`;
+  el('rect', { x: 0, y: 0, width: W, height: HY, fill: 'url(#sky)' });
+  el('rect', { x: 0, y: HY, width: W, height: H - HY, fill: 'url(#gnd)', opacity: 0, id: 'gndwash' });
+  if (withDust) for (let i = 0; i < 30; i++) {
+    el('circle', { cx: ((i * 1973) % 1000) / 1000 * W, cy: ((i * 769) % 800) / 1000 * HY * .9,
+      r: .7, fill: 'var(--star)', opacity: .12 });
+  }
+}
+function depthY(t) { return HY + (FEET - HY) * Math.pow(1 - t, 1.6); }
+function depthScale(t) { return 0.62 + (1 - t) * 0.72; }
+
+function drawCard(t, name, opts) {
+  opts = opts || {};
+  const y = depthY(t), x = opts.x || W * 0.5, s = depthScale(t);
+  const w = 130 * s, h = 32 * s;
+  const g = el('g', { class: opts.grab ? 'grabbable' : '' });
+  el('ellipse', { cx: x + 8 * s, cy: y + 7, rx: 26 * s, ry: 4 * s, fill: 'var(--shadow)', opacity: .5 }, g);
+  el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 2.5, fill: 'url(#cardface)',
+    stroke: opts.stroke || '#33405a', 'stroke-width': opts.sw || 1 }, g);
+  el('rect', { x: x - w / 2 + 3, y: y - h + 3, width: 2.5, height: h - 6, rx: 1, fill: '#5a6f9e', opacity: .9 }, g);
+  const label = el('text', { x: x + 2, y: y - h / 2 + 4, 'text-anchor': 'middle', class: 'marklabel' }, g);
+  label.textContent = name.slice(0, 24);
+  g._x = x; g._t = t;
+  return g;
+}
+function drawSight(fromX, fromT, toX, toY) {
+  const y = depthY(fromT) - 34 * depthScale(fromT);
+  return el('line', { x1: fromX, y1: y, x2: toX, y2: toY + 5,
+    stroke: 'var(--sight)', 'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: .75 });
+}
+
+// ---- the experience ----
+(async function run() {
+  skyAndGround(false);
+
+  await say(`This is a muslin — cloth pinned into the shape of a door that is still being sewn.
+    <span class="quiet">Nothing you type here is kept.</span>`);
+  await next('begin');
+
+  // The horizon draws itself.
+  horizonLine = el('line', { x1: W / 2, y1: HY, x2: W / 2, y2: HY, stroke: '#46557a', 'stroke-width': 1 });
+  await Promise.all([tween(horizonLine, 'x1', W / 2, 0, 1600), tween(horizonLine, 'x2', W / 2, W, 1600)]);
+  const gnd = document.getElementById('gndwash');
+  await tween(gnd, 'opacity', 0, 1, 900);
+  el('text', { x: 16, y: H - 18, opacity: .6 }).textContent = 'now';
+  await say(`Here is the horizon. Everything you might do lies on the ground in front of it.
+    Everything you have done lies behind you. You are standing at <b>Now</b>.`);
+  await next();
+
+  // First gesture: raise a star. (The word "sublime" never appears.)
+  await say(`Name something you are working toward that you will <b>never finish</b>.
+    <span class="quiet">Not a failure — the kind of thing that stays ahead of you. "a garden that feeds the block." "music every day."</span>`);
+  starName = await ask('something you will never finish…');
+  const sx = W * 0.62, sy = H * 0.13;
+  const starG = el('g', {});
+  star = el('circle', { cx: sx, cy: HY + 20, r: 2.8, fill: 'var(--star)' }, starG);
+  starLabel = el('text', { x: sx, y: sy - 12, 'text-anchor': 'middle', class: 'starlabel', opacity: 0 }, starG);
+  starLabel.textContent = starName;
+  await tween(star, 'cy', HY + 20, sy, 2200);
+  star.style.animation = 'twinkle 4.5s ease-in-out infinite';
+  await tween(starLabel, 'opacity', 0, .65, 800);
+  await say(`It rose, and it will not come down — that is its job.
+    You do not sail <i>to</i> a star. You sail <b>by</b> it.`);
+  await next();
+
+  // Second gesture: a card at your feet, pulled.
+  await say(`Now name one real thing you could do toward it this week.`);
+  cardName = await ask('one real thing…');
+  cardG = drawCard(cardT, cardName, { grab: true });
+  sightLine = drawSight(cardG._x, cardT, sx, sy);
+  await say(`There it is, at your feet. The dotted line is the <b>pull</b> —
+    the star is doing the pulling, not you. <span class="quiet">That pull has a name in this place. You do not need it yet.</span>`);
+  await next();
+
+  // Third gesture: later is a place.
+  await say(`Now or later? <b>Drag the card away from you</b> to put it later.
+    <span class="quiet">Later is a place here, not an alarm. Nothing will ever nag you.</span>`);
+  await new Promise(res => {
+    let dragging = false;
+    cardG.addEventListener('pointerdown', e => { dragging = true; cardG.setPointerCapture(e.pointerId); });
+    cardG.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const yy = Math.max(HY + 40, Math.min(FEET, e.clientY));
+      cardT = 1 - Math.pow((yy - HY) / (FEET - HY), 1 / 1.6);
+      const old = cardG; const oldLine = sightLine;
+      cardG = drawCard(cardT, cardName, { grab: true });
+      sightLine = drawSight(cardG._x, cardT, sx, sy);
+      old.remove(); oldLine.remove();
+      cardG.addEventListener('pointerup', up);
+      cardG.addEventListener('pointerdown', e2 => { dragging = true; cardG.setPointerCapture(e2.pointerId); });
+      cardG.addEventListener('pointermove', e2 => { const ev = new e.constructor(e.type, e2); });
+    });
+    function up() { if (dragging) { dragging = false; res(); } }
+    cardG.addEventListener('pointerup', up);
+    // fallback: allow continuing without drag
+    button('leave it where it is', true).onclick = () => { clearUI(); res(); };
+  });
+  clearUI();
+  await say(`Wherever you set it, the place remembers the <i>distance</i>, not a deadline.
+    Things further away are smaller. That is the whole trick of planning.`);
+  await next();
+
+  // Fourth gesture: the landing. The anti-punishment moment.
+  await say(`Say the week passes, and you give it a try. <b>How did it land?</b>`);
+  landed = await choose(['it landed', "it didn't land"]);
+  if (landed === 'it landed') {
+    const r = cardG.querySelector('rect');
+    r.setAttribute('stroke', 'var(--amber)');
+    await say(`Recorded — beside the star that pulled it. A landing and the pull that caused it,
+      kept together.`);
+  } else {
+    await say(`Good. <span class="quiet">Not good that it missed — good that you said so.</span>
+      What is left over — the part that did not land?`);
+    const residue = await ask('the part that did not land…');
+    const gy = depthY(cardT) + 14;
+    trubGlint = el('circle', { cx: cardG._x + 40 * depthScale(cardT), cy: gy, r: 0, fill: '#1a1410', stroke: '#3a2f1f', 'stroke-width': 1 });
+    await tween(trubGlint, 'r', 0, 5, 700);
+    el('text', { x: cardG._x + 52 * depthScale(cardT), y: gy + 4, opacity: .5, 'font-size': 10 })
+      .textContent = residue.slice(0, 22);
+    await say(`That residue is not a debt. It is <b>fuel</b> — it feeds the next try,
+      the way the leftovers of one brew feed the next batch.
+      Nothing in this place punishes a miss. The place <i>runs</i> on them.`);
+  }
+  await next();
+
+  // Fifth: turn around.
+  await say(`One more thing to know about the ground you are standing on.`);
+  await next('⟲ turn around');
+  // wipe to the past
+  const wipe = el('rect', { x: 0, y: 0, width: W, height: H, fill: '#070b12', opacity: 0 });
+  await tween(wipe, 'opacity', 0, 1, 700);
+  svg.innerHTML = ''; W = innerWidth; H = innerHeight;
+  skyAndGround(true);
+  el('line', { x1: 0, y1: HY, x2: W, y2: HY, stroke: '#46557a', 'stroke-width': 1 });
+  document.getElementById('gndwash').setAttribute('opacity', 1);
+  el('text', { x: 16, y: H - 18, opacity: .6 }).textContent = 'now (you have turned around)';
+  const pastCard = drawCard(0.45, cardName, { stroke: '#3a4250' });
+  pastCard.querySelector('rect').setAttribute('stroke-dasharray', '3 2');
+  pastCard.setAttribute('opacity', .7);
+  if (landed !== 'it landed' && trubGlint) {
+    el('circle', { cx: pastCard._x + 50, cy: depthY(0.45) + 10, r: 4, fill: '#1a1410', stroke: '#3a2f1f' });
+  }
+  await say(`Behind you: everything that has happened — including what you just did.
+    <b>Nothing is ever deleted here.</b> When something stops being true,
+    you lay the truer thing on top. The old one stays underneath, holding it up.`);
+  await next('⟳ face the horizon');
+
+  // Sixth: the starless plain (the Trello door).
+  svg.innerHTML = ''; skyAndGround(true);
+  el('line', { x1: 0, y1: HY, x2: W, y2: HY, stroke: '#46557a', 'stroke-width': 1 });
+  document.getElementById('gndwash').setAttribute('opacity', 1);
+  el('text', { x: 16, y: H - 18, opacity: .6 }).textContent = 'now';
+  const plain = [];
+  for (let i = 0; i < 14; i++) {
+    const t = 0.15 + ((i * 467) % 60) / 100;
+    const x = W * (0.18 + ((i * 731) % 64) / 100);
+    const g = drawCard(t, 'a card from your board', { x, stroke: '#262e3d' });
+    g.setAttribute('opacity', .55);
+    g.querySelector('ellipse').remove();   // a starless card casts nothing
+    plain.push(g);
+  }
+  await say(`This is what a Trello board looks like the moment it arrives here:
+    <b>a starless plain.</b> Every card real. None of them pulled by anything.
+    <span class="quiet">Trello never asked the question.</span>`);
+  await next('ask it');
+  await say(`<b>What was all of it for?</b>`);
+  const cause = await ask('what was the board for…');
+  const dx = W * 0.4, dy = H * 0.12;
+  const dStar = el('circle', { cx: dx, cy: HY + 20, r: 2.8, fill: 'var(--star)' });
+  const dLab = el('text', { x: dx, y: dy - 12, 'text-anchor': 'middle', class: 'starlabel', opacity: 0 });
+  dLab.textContent = cause;
+  await tween(dStar, 'cy', HY + 20, dy, 1800);
+  dStar.style.animation = 'twinkle 4s ease-in-out infinite';
+  await tween(dLab, 'opacity', 0, .65, 600);
+  // half the plain lights up
+  plain.forEach((g, i) => {
+    if (i % 2 === 0) {
+      g.setAttribute('opacity', 1);
+      drawSight(g._x, g._t, dx, dy);
+      el('ellipse', { cx: g._x + 8, cy: depthY(g._t) + 7, rx: 24 * depthScale(g._t), ry: 4 * depthScale(g._t),
+        fill: 'var(--shadow)', opacity: .5 });
+    }
+  });
+  await say(`Watch which cards light up — and which were never sailing anywhere.
+    <b>Both answers are gifts.</b> The lit ones now have a reason; the flat ones
+    are an honest question you get to ask out loud.`);
+  await next();
+  await say(`End of the muslin. Nothing was saved.
+    <span class="quiet">The real door — including the one your Trello board walks through — is being sewn.</span>
+    <br><br>⊹`);
+})();
+</script>
+</body>
+</html>
