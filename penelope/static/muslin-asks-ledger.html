@@ -23,14 +23,32 @@
 
   /* lines — plain sentences, the needs-word right-aligned in the dim color */
   .line { padding: 4px 6px 4px 8px; margin: 0 -8px; display: flex; align-items: baseline;
-    gap: 10px; border-radius: 4px; }
+    gap: 10px; border-radius: 4px; flex-wrap: wrap; }
   .line.focused { background: var(--paper); box-shadow: inset 2px 0 0 var(--ghost); }
   .line .text { flex: 1; min-width: 0; }
+  .line .text.openable { cursor: pointer; }
+  .line .text.openable:hover { text-decoration: underline dotted var(--faint); }
+  /* the whisper: enough context that no line demands a memory */
+  .line .whisper { flex-basis: 100%; color: var(--dim); font-size: 12px; line-height: 1.5;
+    padding-left: 2px; margin-top: -2px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; }
   .line .also { color: var(--dim); font-style: italic; font-size: 12px; white-space: nowrap; }
   .line .word { color: var(--dim); font-size: 12.5px; white-space: nowrap; }
+  /* THE TIME-CODE (ambient, so orientation never asks for memory):
+     blue words look AHEAD (projected — needs, waits, open),
+     amber words look BACK (become — landed),
+     soil words REST (grounded). consistent everywhere. */
+  .line .word { color: var(--sight); opacity: .7; }
+  .colhead { position: sticky; top: 0; background: var(--sky-deep, #0d1118);
+    display: flex; justify-content: space-between; padding: 6px 0 4px;
+    font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--dim); border-bottom: 1px dashed var(--faint); z-index: 2; }
+  .colhead .ahead { color: var(--sight); opacity: .8; }
+  .colhead .back { color: var(--amber); opacity: .8; }
+
   /* landed stays bright and crowned; grounded recedes into the soil.
      they must never read as the same thing (her miss, 6/11). */
-  .line .word.landed { color: var(--amber); }
+  .line .word.landed { color: var(--amber); opacity: 1; }
   .line.is-landed { box-shadow: inset 2px 0 0 var(--amber); }
   .line.is-landed .text::after { content: ' ⊙'; color: var(--amber); }
   .line .word.grounded { color: var(--fuel); }
@@ -136,9 +154,9 @@ function shape(edges, props, hits) {
 function needsOf(slug, g) {
   if (g.landedOn.has(slug)) return { words: ['landed'], cls: 'word landed' };
   const words = [];
-  for (const f of g.signoffs.get(slug) || []) words.push(`needs ${frameName(f)}'s cut`);
+  for (const f of g.signoffs.get(slug) || []) words.push(`needs ${frameName(f)}`);
   for (const c of g.prehendsOut.get(slug) || [])
-    if (g.completeOwner.has(c)) words.push(`${frameName(g.completeOwner.get(c))}'s hands`);
+    if (g.completeOwner.has(c)) words.push(`with ${frameName(g.completeOwner.get(c))}`);
   for (const d of g.dependsOn.get(slug) || []) words.push(`waits on ${shortLabel(d, g)}`);
   return words.length ? { words, cls: 'word' } : { words: ['open'], cls: 'word' };
 }
@@ -147,16 +165,27 @@ function shortLabel(slug, g) {
   const p = g.propOf.get(slug);
   return (p && p.short_name) || nice(slug);
 }
+function smooth(c) { return (c || '').replace(/'\\''/g, "'"); }
 function lineText(slug, g) {
   const p = g.propOf.get(slug);
   if (p && p.short_name) return p.short_name;
   // some stored contents carry a shell-quoting scar ('\'' for an apostrophe);
   // smooth it for the eye only — the graph keeps its own skin.
-  const c = ((p && p.content) || '').replace(/'\\''/g, "'");
+  const c = smooth(p && p.content);
   if (!c) return nice(slug);
   const first = c.split(/[.—]/)[0].trim();
   if (first.length >= 12 && first.length <= 110) return first;
   return c.length <= 110 ? c : c.slice(0, 107).replace(/\s+\S*$/, '') + '…';
+}
+// the whisper: what follows the title in the content — so no line asks
+// you to remember a conversation that is not on the page.
+function whisperText(slug, g, title) {
+  const p = g.propOf.get(slug);
+  const c = smooth(p && p.content);
+  if (!c) return '';
+  let rest = c.startsWith(title) ? c.slice(title.length) : c;
+  rest = rest.replace(/^[\s.—:–-]+/, '').trim();
+  return rest.length > 8 ? rest.slice(0, 160) : '';
 }
 
 // ---- the walk (j/k), ledger-style: a quiet highlight, nothing moves under it ----
@@ -191,7 +220,7 @@ function setWord(row, text, cls) {
   w.textContent = text; w.className = cls + ' local';
   if (!row._undo) {
     const u = document.createElement('button');
-    u.textContent = '↩'; u.title = 'take it back';
+    u.textContent = '↩'; u.title = 'undo';
     u.style.cssText = 'background:none;border:1px solid var(--faint);color:var(--dim);' +
       'border-radius:3px;font-size:11px;cursor:pointer;padding:0 6px;margin-left:5px';
     u.onclick = () => {
@@ -217,15 +246,21 @@ function inlineAsk(row, placeholder, done) {
   row.insertBefore(inp, acts); inp.focus();
 }
 function gestureLanded(row) {
-  inlineAsk(row, 'how did it land? (optional — enter is enough)', v => {
+  inlineAsk(row, 'note, if you want one · enter', v => {
     setWord(row, v ? `landed — ${v}` : 'landed', 'word landed');
     row.classList.remove('is-grounded'); row.classList.add('is-landed');
   });
 }
-function gestureBring(row) { setWord(row, 'brought into this cut', 'word'); }
+function gestureBring(row) { setWord(row, 'brought forward', 'word'); }
+function gestureSnooze(row) {
+  setWord(row, 'snoozed to the next plan', 'word');
+  row.style.opacity = '.65';
+  if (row._undo) { const u = row._undo; const prev = u.onclick;
+    u.onclick = () => { row.style.opacity = ''; prev(); }; }
+}
 function gestureGround(row) {
-  inlineAsk(row, 'what did it teach? (optional — enter rests it)', v => {
-    setWord(row, v ? `rests — taught: ${v}` : 'rests', 'word grounded');
+  inlineAsk(row, 'note, if you want one · enter', v => {
+    setWord(row, v ? `set aside — ${v}` : 'set aside', 'word grounded');
     row.classList.remove('is-landed'); row.classList.add('is-grounded');
   });
 }
@@ -238,9 +273,9 @@ function gestureNeeds(row) {
     const b = document.createElement('button'); b.textContent = label;
     b.onclick = () => { close(); on(); }; pick.appendChild(b);
   };
-  choice("hallie's cut", () => setWord(row, "needs hallie's cut", 'word'));
-  choice("fable's hands", () => setWord(row, "fable's hands", 'word'));
-  choice('waits on…', () => inlineAsk(row, 'on whom, or what?', v =>
+  choice('needs hallie', () => setWord(row, 'needs hallie', 'word'));
+  choice('with fable', () => setWord(row, 'with fable', 'word'));
+  choice('waits on…', () => inlineAsk(row, 'on what?', v =>
     { if (v) setWord(row, `waits on ${v}`, 'word'); }));
   row.insertBefore(pick, acts);
 }
@@ -261,19 +296,19 @@ function toggleDetail(row) {
   d.appendChild(sl);
   const edges = [];
   const heldBy = (g.planners.get(slug) || []).map(b => shortLabel(b, g));
-  if (heldBy.length) edges.push(`held by <b>${heldBy.join('</b>, <b>')}</b>`);
-  for (const f of g.signoffs.get(slug) || []) edges.push(`owes <b>${frameName(f)}</b> a sign-off`);
+  if (heldBy.length) edges.push(`in <b>${heldBy.join('</b>, <b>')}</b>`);
+  for (const f of g.signoffs.get(slug) || []) edges.push(`needs <b>${frameName(f)}</b>`);
   for (const c of g.prehendsOut.get(slug) || []) {
-    if (g.completeOwner.has(c)) edges.push(`projects a completion by <b>${frameName(g.completeOwner.get(c))}</b>`);
-    else edges.push(`prehends <b>${shortLabel(c, g)}</b>`);
+    if (g.completeOwner.has(c)) edges.push(`with <b>${frameName(g.completeOwner.get(c))}</b>`);
+    else edges.push(`linked to <b>${shortLabel(c, g)}</b>`);
   }
   for (const w of g.dependsOn.get(slug) || []) edges.push(`waits on <b>${shortLabel(w, g)}</b>`);
-  if (g.landedOn.has(slug)) edges.push(`<b>landed</b> — a hit holds it`);
+  if (g.landedOn.has(slug)) edges.push(`<b>landed</b>`);
   const ed = document.createElement('div'); ed.className = 'edges';
-  ed.innerHTML = edges.length ? edges.join('<br>') : 'no live edges hold this line yet — it rests easy.';
+  ed.innerHTML = edges.length ? edges.join('<br>') : 'no connections yet.';
   d.appendChild(ed);
   const h = document.createElement('div'); h.className = 'hint';
-  h.textContent = 'enter or o closes it; your place in the walk is kept.';
+  h.textContent = 'enter closes.';
   d.appendChild(h);
   row.after(d); row._detail = d; reflowWalk();
 }
@@ -292,28 +327,48 @@ function makeRow(parent, opts) {
   const w = document.createElement('span'); w.className = opts.wordCls || 'word';
   w.textContent = opts.word || ''; row.appendChild(w);
   const acts = document.createElement('span'); acts.className = 'acts';
-  for (const [label, on] of [['landed', gestureLanded], ['bring', gestureBring],
+  for (const [label, on] of [['landed', gestureLanded], ['snooze ›', gestureSnooze],
                              ['ground', gestureGround], ['needs…', gestureNeeds]]) {
     const b = document.createElement('button'); b.textContent = label;
     b.onclick = () => on(row); acts.appendChild(b);
   }
   row.appendChild(acts);
+  if (opts.whisper) { const wh = document.createElement('span'); wh.className = 'whisper';
+    wh.textContent = opts.whisper; row.appendChild(wh); }
   parent.appendChild(row);
   return row;
 }
 
+// one quiet "+ lay a line" per bucket — the input exists only while wanted.
 function makeLay(parent, g) {
   const lay = document.createElement('div'); lay.className = 'lay';
-  const inp = document.createElement('input');
-  inp.placeholder = 'lay a line — a casting, not a promise'; inp.maxLength = 110;
-  inp.onkeydown = e => {
-    if (e.key !== 'Enter' || !inp.value.trim()) return;
-    const row = makeRow(parent, { text: inp.value.trim(), word: 'cast just now',
-      wordCls: 'word local' });
-    parent.insertBefore(row, lay);
-    inp.value = '';
+  const opener = document.createElement('button');
+  opener.textContent = '+ add a line';
+  opener.style.cssText = 'background:none;border:none;color:var(--dim);cursor:pointer;' +
+    'font-size:12.5px;font-style:italic;padding:2px 0';
+  opener.onmouseenter = () => opener.style.color = 'var(--ink)';
+  opener.onmouseleave = () => opener.style.color = 'var(--dim)';
+  opener.onclick = () => {
+    opener.style.display = 'none';
+    const inp = document.createElement('input');
+    inp.placeholder = 'enter adds · esc closes';
+    inp.maxLength = 110;
+    const closeUp = () => { inp.remove(); opener.style.display = ''; };
+    inp.onkeydown = e => {
+      if (e.key === 'Escape') return closeUp();
+      if (e.key !== 'Enter') return;
+      if (inp.value.trim()) {
+        const row = makeRow(parent, { text: inp.value.trim(), word: 'just added',
+          wordCls: 'word local' });
+        parent.insertBefore(row, lay);
+        inp.value = '';
+        reflowWalk();
+      } else closeUp();
+    };
+    inp.onblur = () => { if (!inp.value.trim()) closeUp(); };
+    lay.insertBefore(inp, opener); inp.focus();
   };
-  lay.appendChild(inp); parent.appendChild(lay);
+  lay.appendChild(opener); parent.appendChild(lay);
   return lay;
 }
 
@@ -330,9 +385,12 @@ function renderBucket(slug, parent, g, depth, path) {
     const also = elsewhere.length ? '· also in ' + elsewhere.map(b => shortLabel(b, g)).join(', ') : '';
     const need = needsOf(child, g);
     const descends = g.plansBy.has(child) && !path.includes(child);
-    const row = makeRow(box, { text: lineText(child, g), also, slug: child,
+    const title = lineText(child, g);
+    const row = makeRow(box, { text: title, also, slug: child,
+      whisper: descends ? '' : whisperText(child, g, title),
       word: need.words.join(' · '), wordCls: need.cls, bhead: descends, caret: descends });
-    if (!descends) row._text.onclick = () => toggleDetail(row);
+    if (!descends) { row._text.classList.add('openable');
+      row._text.onclick = () => toggleDetail(row); }
     if (descends) {
       const inner = renderBucket(child, box, g, depth + 1, path.concat(child));
       const count = (g.plansBy.get(child) || []).length;
@@ -353,7 +411,7 @@ function renderBucket(slug, parent, g, depth, path) {
   }
   if (!lines.length) {
     const p = document.createElement('div'); p.className = 'quiet';
-    p.textContent = 'nothing is aimed into this bucket yet — and nothing owed.';
+    p.textContent = 'nothing here yet.';
     box.appendChild(p);
   }
   makeLay(box, g);
@@ -367,17 +425,20 @@ async function load() {
   try { g = await readGraph(); }
   catch (e) { document.getElementById('sub').textContent = 'the graph is not reachable.'; return; }
   G = g;
+  const ch = document.createElement('div'); ch.className = 'colhead';
+  ch.innerHTML = '<span>lines</span>' +
+    '<span><span class="ahead">blue = still ahead</span> · <span class="back">amber = happened</span> · grey = set aside</span>';
+  body.appendChild(ch);
   const n = (g.plansBy.get(ROOT) || []).length;
   document.getElementById('sub').textContent = n
-    ? `${shortLabel(ROOT, g)} — ${n} line${n === 1 ? '' : 's'}, read live. ` +
-      `touch what calls to you; what you leave alone rests fine where it lies.`
+    ? `${shortLabel(ROOT, g)} — ${n} line${n === 1 ? '' : 's'}, read live.`
     : `${shortLabel(ROOT, g)} — read live.`;
   renderBucket(ROOT, body, g, 1, [ROOT]);
   reflowWalk();
   document.getElementById('src').textContent =
-    `reads live: /prehensions, /propositions, /hits — the ${ROOT} bucket ` +
-    `(pass ?list= to open another). gestures are muslin gestures: local, unsaved; reads are live. ` +
-    `j and k walk the ledger; enter folds a bucket, or opens a line's detail (o works too); click a line's words for the same.`;
+    `reads live from the graph (${ROOT} — pass ?list= for another). ` +
+    `buttons are display-only for now: nothing saves. ` +
+    `j/k move · enter opens a line or folds a group · ↩ undoes.`;
 }
 load();
 </script>
