@@ -13,6 +13,15 @@
   .crumbs span { cursor: pointer; }
   .crumbs span:hover { color: var(--ink); }
   .crumbs .here { color: var(--dim); cursor: default; }
+  /* THE TIME-CODE key (ambient, so orientation never asks for memory):
+     blue words look AHEAD, amber words look BACK, grey rests. */
+  .timekey { position: fixed; left: 16px; top: 48px; color: var(--dim); font-size: 10.5px;
+    letter-spacing: .04em; }
+  .timekey .ahead { color: var(--sight); opacity: .8; }
+  .timekey .back { color: var(--amber); opacity: .8; }
+  .undobtn { background: none; border: 1px solid #2a3242; color: var(--dim);
+    border-radius: 3px; font-size: 11px; cursor: pointer; padding: 0 6px; margin-left: 8px; }
+  .undobtn:hover { color: var(--ink); border-color: #46557a; }
 
   .walk { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     gap: 26px; pointer-events: none; }
@@ -47,10 +56,14 @@
   .withins { text-align: center; color: var(--dim); font-size: 12.5px; margin-bottom: 10px; }
   .alsoheld { text-align: center; color: var(--ghost); font-style: italic; font-size: 11.5px;
     margin-bottom: 8px; }
-  .needword { text-align: center; color: var(--dim); font-size: 12.5px; margin-bottom: 4px; }
-  .needword.landed { color: var(--amber); }
-  .needword.grounded { color: #8a6a3f; font-style: italic; }
-  .needword.brought { color: var(--ink); }
+  /* the time-code on the card: blue = still ahead, amber = happened, grey = set aside.
+     landed stays bright and crowned; set-aside recedes — never the same thing. */
+  .needword { text-align: center; color: var(--sight); opacity: .7; font-size: 12.5px;
+    margin-bottom: 4px; }
+  .needword.landed { color: var(--amber); opacity: 1; }
+  .needword.landed::after { content: ' ⊙'; }
+  .needword.grounded { color: var(--dim); opacity: .8; font-style: italic; }
+  .needword.brought { color: var(--ink); opacity: 1; }
   .marknote { text-align: center; color: var(--dim); font-style: italic; font-size: 11.5px;
     margin-bottom: 2px; }
 
@@ -90,10 +103,11 @@
 <div class="muslin-tag">muslin — the asks · the walk</div>
 <div class="progress" id="progress"></div>
 <div class="crumbs" id="crumbs"></div>
+<div class="timekey"><span class="ahead">blue = still ahead</span> · <span class="back">amber = happened</span> · grey = set aside</div>
 <div class="walk">
   <button class="step" id="prev" title="back">‹</button>
   <div id="deck"></div>
-  <button class="step" id="next" title="onward">›</button>
+  <button class="step" id="next" title="next">›</button>
 </div>
 <div class="broughtpile" id="broughtpile"></div>
 <div class="foot" id="foot"></div>
@@ -186,8 +200,8 @@ function needsFor(slug) {
   if (m) return { word: m.word, cls: m.kind, note: m.note };
   if (state.landed.has(slug)) return { word: 'landed', cls: 'landed' };
   const owed = state.owes[slug];
-  if (owed) return { word: `needs ${frameName(owed[0])}'s cut`, cls: 'need' };
-  if (state.hands[slug]) return { word: `${frameName(state.hands[slug])}'s hands`, cls: 'need' };
+  if (owed) return { word: `needs ${frameName(owed[0])}`, cls: 'need' };
+  if (state.hands[slug]) return { word: `with ${frameName(state.hands[slug])}`, cls: 'need' };
   if (state.waits[slug]) return { word: `waits on ${nice(state.waits[slug][0])}`, cls: 'need' };
   return { word: 'open', cls: 'open' };
 }
@@ -236,9 +250,21 @@ function btn(label, on, parent) {
 }
 
 // ---- gestures (all local — the DOM remembers, the graph is never written)
+// every gesture can be taken back: a misclick must never cost anything.
+let lastGesture = null;
 function setMark(slug, kind, word, note) {
+  lastGesture = { slug, prev: marks.get(slug) || null,
+    depth: trail.length, i: trail[trail.length - 1].i };
   marks.set(slug, { kind, word, note: note || '' });
   advance();
+}
+function undoGesture() {
+  if (!lastGesture) return;
+  if (lastGesture.prev) marks.set(lastGesture.slug, lastGesture.prev);
+  else marks.delete(lastGesture.slug);
+  if (trail.length === lastGesture.depth) trail[trail.length - 1].i = lastGesture.i;
+  lastGesture = null;
+  render();
 }
 function advance() { const c = trail[trail.length - 1]; if (c.i < c.lines.length) c.i++; render(); }
 function retreat() { const c = trail[trail.length - 1]; if (c.i > 0) c.i--; render(); }
@@ -284,18 +310,18 @@ function gestureRow(ges, slug) {
     return;
   }
   btn('landed', () => {
-    askRow(ges, 'how did it land?', v => setMark(slug, 'landed', 'landed', v));
+    askRow(ges, 'note, if you want one', v => setMark(slug, 'landed', 'landed', v));
   }, ges);
   btn('bring', () => setMark(slug, 'brought', 'brought'), ges);
-  btn('ground', () => {
-    askRow(ges, 'what did it teach?', v => setMark(slug, 'grounded', 'grounded', v));
+  btn('set aside', () => {
+    askRow(ges, 'note, if you want one', v => setMark(slug, 'grounded', 'set aside', v));
   }, ges);
   btn('needs…', () => {
     ges.innerHTML = '';
-    btn("hallie's cut", () => setMark(slug, 'need', "needs hallie's cut"), ges);
-    btn("fable's hands", () => setMark(slug, 'need', "fable's hands"), ges);
+    btn('needs hallie', () => setMark(slug, 'need', 'needs hallie'), ges);
+    btn('with fable', () => setMark(slug, 'need', 'with fable'), ges);
     btn('waits on…', () => {
-      askRow(ges, 'waits on', v => setMark(slug, 'need', 'waits on ' + v), true);
+      askRow(ges, 'on what?', v => setMark(slug, 'need', 'waits on ' + v), true);
     }, ges);
     btn('never mind', () => render(), ges);
   }, ges);
@@ -319,6 +345,11 @@ function render() {
     el('span', '', `${cur.i + 1} of ${cur.lines.length} · `, prog);
     el('b', '', deckName(cur.slug), prog);
   }
+  if (lastGesture) {
+    const u = el('button', 'undobtn', '↩', prog);
+    u.title = 'undo';
+    u.onclick = undoGesture;
+  }
 
   // the trail back up, when there is one
   const crumbs = document.getElementById('crumbs');
@@ -338,8 +369,8 @@ function render() {
   if (!cur.lines.length) {
     const card = el('div', 'card read', null, box);
     el('div', 'crown', deckGlyph(cur.slug), card);
-    el('div', 'words', 'this bucket holds no lines of its own — nothing owed.', card);
-    if (trail.length > 1) btn('ascend', () => ascendOnward(), ges);
+    el('div', 'words', 'this bucket has no lines of its own.', card);
+    if (trail.length > 1) btn('back up', () => ascendOnward(), ges);
   } else if (atRead) {
     // the closing read — what the walk held, in plain count
     const card = el('div', 'card read', null, box);
@@ -350,13 +381,13 @@ function render() {
     const left = cur.lines.length - tally.landed - tally.grounded - tally.brought - tally.need;
     const parts = [];
     if (tally.landed) parts.push(`${tally.landed} landed`);
-    if (tally.grounded) parts.push(`${tally.grounded} grounded`);
+    if (tally.grounded) parts.push(`${tally.grounded} set aside`);
     if (tally.brought) parts.push(`${tally.brought} brought`);
     if (tally.need) parts.push(`${tally.need} given a need`);
-    parts.push(left === cur.lines.length ? `all ${left} left to keep` : `${left} left to keep`);
+    parts.push(left === cur.lines.length ? `all ${left} left as they were` : `${left} left as they were`);
     el('div', 'words', `you walked ${cur.lines.length}: ${parts.join(', ')}.`, card);
     btn('walk again', () => { cur.i = 0; render(); }, ges);
-    if (trail.length > 1) btn('ascend', () => ascendOnward(), ges);
+    if (trail.length > 1) btn('back up', () => ascendOnward(), ges);
   } else {
     // the card under your feet
     const slug = cur.lines[cur.i];
@@ -367,11 +398,10 @@ function render() {
     if (isBucket(slug))
       el('div', 'withins', `a bucket — ${state.plansOut[slug].length} lines within`, card);
     const others = alsoHeldBy(slug);
-    if (others.length) el('div', 'alsoheld', 'also held by ' + deckName(others[0]), card);
+    if (others.length) el('div', 'alsoheld', 'also in ' + deckName(others[0]), card);
     const need = needsFor(slug);
     el('div', 'needword ' + need.cls, need.word, card);
-    if (need.note) el('div', 'marknote',
-      (marks.get(slug) && marks.get(slug).kind === 'grounded' ? 'it taught: ' : '') + need.note, card);
+    if (need.note) el('div', 'marknote', need.note, card);
     gestureRow(ges, slug);
   }
   deck.appendChild(ges);
@@ -389,8 +419,8 @@ function render() {
   }
 
   document.getElementById('foot').textContent =
-    `gestures are muslin gestures — local, unsaved; reads are live ` +
-    `(prehensions · propositions · hits). this walk reads ${ROOT}; pass ?list= to walk another bucket.`;
+    `reads live from the graph (${ROOT} — pass ?list= for another) · ` +
+    `buttons are display-only for now: nothing saves · ↩ undoes.`;
 }
 
 document.getElementById('prev').onclick = retreat;

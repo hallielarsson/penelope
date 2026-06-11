@@ -14,7 +14,17 @@
   .crumb .up:hover { color: var(--ink); }
   .crumb .sep { opacity: .5; padding: 0 6px; }
   .counts { position: fixed; left: 16px; top: 30px; font-size: 11px; color: var(--dim); }
-  .counts b { color: var(--amber); font-weight: 600; }
+  .counts b { color: var(--sight); font-weight: 600; }
+  /* THE TIME-CODE key (ambient, so orientation never asks for memory):
+     blue = still ahead, amber = happened, grey = set aside. */
+  .timekey { position: fixed; right: 14px; top: 30px; font-size: 10.5px; color: var(--dim);
+    letter-spacing: .04em; text-align: right; }
+  .timekey .ahead { color: var(--sight); opacity: .8; }
+  .timekey .back { color: var(--amber); opacity: .8; }
+  #undo { position: fixed; left: 16px; top: 50px; display: none; background: none;
+    border: 1px solid #2a3242; color: var(--dim); border-radius: 3px; cursor: pointer;
+    padding: 2px 10px; font-size: 11.5px; }
+  #undo:hover { color: var(--ink); border-color: #46557a; }
   .footer { position: fixed; left: 16px; bottom: 12px; right: 16px; color: var(--dim);
     font-size: 11.5px; font-style: italic; max-width: 720px; }
   .lay { position: fixed; display: flex; gap: 8px; }
@@ -42,7 +52,8 @@
   text.shelflabel { fill: var(--amber); opacity: .4; font-size: 10px;
     letter-spacing: .18em; text-transform: uppercase; }
   text.cardtitle { fill: var(--ink); opacity: .85; font-size: 11px; }
-  text.cardword { fill: var(--dim); font-size: 10px; font-style: italic; }
+  /* the time-code on the cards: needs/waits/open words look ahead in blue */
+  text.cardword { fill: var(--sight); opacity: .7; font-size: 10px; font-style: italic; }
   text.quietnote { fill: var(--dim); font-size: 11px; font-style: italic; }
   .seatglow { transition: opacity .4s; }
 </style>
@@ -52,9 +63,11 @@
 <div class="muslin-tag">muslin — the asks · variant c · the table</div>
 <div class="crumb" id="crumb"></div>
 <div class="counts" id="counts"></div>
+<div class="timekey"><span class="ahead">blue = still ahead</span> · <span class="back">amber = happened</span> · grey = set aside</div>
+<button id="undo" title="undo">↩ undo</button>
 <div class="lay" id="lay" style="display:none">
-  <input id="layinp" maxlength="100" placeholder="lay a line on the table — your words, no format">
-  <button id="laygo">lay it</button>
+  <input id="layinp" maxlength="100" placeholder="add a line — enter adds">
+  <button id="laygo">add</button>
 </div>
 <div class="footer" id="footer"></div>
 <script src="muslin-stage.js"></script>
@@ -143,11 +156,11 @@ function needOf(slug) {
 }
 function wordOf(slug, need) {
   if (need.kind === 'landed') return need.phrase ? 'landed — ' + need.phrase : 'landed';
-  if (need.kind === 'ground') return localGround[slug] ? 'rests in the ground — it taught: ' + localGround[slug] : 'rests in the ground';
-  if (need.kind === 'hallie') return need.hands ? "in hallie's hands" : "asks hallie's cut";
-  if (need.kind === 'fable') return need.hands ? "in fable's hands" : "asks fable's hands";
+  if (need.kind === 'ground') return localGround[slug] ? 'set aside — ' + localGround[slug] : 'set aside';
+  if (need.kind === 'hallie') return need.hands ? 'with hallie' : 'needs hallie';
+  if (need.kind === 'fable') return need.hands ? 'with fable' : 'needs fable';
   if (need.kind === 'waits') return 'waits on ' + trunc(title(need.on), 22);
-  return 'open — asks no one yet';
+  return 'open';
 }
 
 // ---- geometry ----
@@ -197,7 +210,7 @@ function render() {
   el('rect', { x: T.shelfX, y: T.ty + 16, width: T.shelfW, height: T.th - 32, rx: 8,
     fill: '#0e1118', stroke: '#3a2f1c', 'stroke-width': 1, 'stroke-dasharray': '2 4', opacity: .9 });
   el('text', { x: T.shelfX + T.shelfW / 2, y: T.ty + 34, 'text-anchor': 'middle', class: 'shelflabel' })
-    .textContent = 'rested';
+    .textContent = 'landed';
 
   // the seats — a small warm glow each, not an avatar
   for (const kind of ['hallie', 'fable']) {
@@ -249,9 +262,8 @@ function render() {
   lay.style.left = T.tx + 'px';
   lay.style.top = (T.ty + T.th + 14) + 'px';
   document.getElementById('footer').textContent =
-    'reads are live — /prehensions, /propositions, /hits. every gesture on this cloth ' +
-    '(landed · ground · needs… · leave · lay) is muslin-local: nothing posts, the graph is untouched. ' +
-    'leaving is allowed. ?list= seats another bucket at this table.';
+    `reads live from the graph (${ROOT} — pass ?list= for another) · ` +
+    'buttons are display-only for now: nothing saves · ↩ undoes.';
 }
 
 function updateCounts() {
@@ -265,11 +277,11 @@ function updateCounts() {
   }
   document.getElementById('counts').innerHTML = all.length
     ? `${all.length} line${all.length === 1 ? '' : 's'} on the table` +
-      (c.hallie ? ` · <b>${c.hallie}</b> toward hallie` : '') +
-      (c.fable ? ` · <b>${c.fable}</b> toward fable` : '') +
-      (c.center ? ` · ${c.center} loose in the middle` : '') +
-      (c.shelf ? ` · ${c.shelf} rested` : '')
-    : 'nothing is laid at this table yet — and nothing owed';
+      (c.hallie ? ` · <b>${c.hallie}</b> for hallie` : '') +
+      (c.fable ? ` · <b>${c.fable}</b> for fable` : '') +
+      (c.center ? ` · ${c.center} in the middle` : '') +
+      (c.shelf ? ` · ${c.shelf} landed` : '')
+    : 'nothing here yet.';
 }
 
 function drawCrumb() {
@@ -301,10 +313,12 @@ function drawCard(ln) {
   if (landed || grounded) t.setAttribute('opacity', .45);
   const word = el('text', { x: 0, y: ln.cluster ? 8 : 12, 'text-anchor': 'middle', class: 'cardword' }, g);
   word.textContent = ln.cluster
-    ? `a gathered cloth — ${plansOut[ln.slug].length} line${plansOut[ln.slug].length === 1 ? '' : 's'} within · enter`
+    ? `a bucket — ${plansOut[ln.slug].length} line${plansOut[ln.slug].length === 1 ? '' : 's'} within · click to enter`
     : trunc(wordOf(ln.slug, ln.need), 34);
-  if (landed) word.setAttribute('fill', 'var(--amber)'), word.setAttribute('opacity', .6);
-  if (grounded) word.setAttribute('opacity', .6);
+  if (ln.cluster) word.setAttribute('fill', 'var(--dim)');
+  // the time-code: landed bright amber; set-aside grey and receding — never the same
+  if (landed) word.setAttribute('fill', 'var(--amber)'), word.setAttribute('opacity', 1);
+  if (grounded) word.setAttribute('fill', 'var(--dim)'), word.setAttribute('opacity', .6);
   if (ln.cluster) el('text', { x: 0, y: 22, 'text-anchor': 'middle', class: 'cardword', opacity: .5 }, g)
     .textContent = trunc(wordOf(ln.slug, ln.need), 34);
 
@@ -338,12 +352,37 @@ function hoverCard(slug, on) {
     else {
       M.sightLine(sightG, c.x, c.y, T.tx + 10, c.y, { stroke: '#4a5468', opacity: .5 });
       el('text', { x: T.tx + 14, y: c.y - 6, class: 'quietnote', opacity: .7 }, sightG)
-        .textContent = trunc(title(need.on), 28) + ' — at another table';
+        .textContent = trunc(title(need.on), 28) + ' — not on this table';
     }
   }
 }
 
 // ---- gestures (all local; the cloth remembers, the graph does not) ----
+// every gesture can be taken back: a misclick must never cost anything.
+let lastUndo = null;
+function noteGesture(undoFn) {
+  lastUndo = undoFn;
+  document.getElementById('undo').style.display = 'block';
+}
+function undoGesture(ev) {
+  ev.stopPropagation();
+  if (!lastUndo) return;
+  const fn = lastUndo; lastUndo = null;
+  document.getElementById('undo').style.display = 'none';
+  fn(); render();
+}
+document.getElementById('undo').onclick = undoGesture;
+// snapshot a line's local marks so the gesture about to happen can be unmade
+function snap(slug) {
+  const had = { needs: localNeeds[slug], landed: localLanded[slug],
+    ground: localGround[slug], left: localLeft.has(slug) };
+  noteGesture(() => {
+    if (had.needs === undefined) delete localNeeds[slug]; else localNeeds[slug] = had.needs;
+    if (had.landed === undefined) delete localLanded[slug]; else localLanded[slug] = had.landed;
+    if (had.ground === undefined) delete localGround[slug]; else localGround[slug] = had.ground;
+    if (had.left) localLeft.add(slug); else localLeft.delete(slug);
+  });
+}
 let menuEl = null, askEl = null;
 function closeMenu() {
   if (menuEl) menuEl.remove(), menuEl = null;
@@ -361,16 +400,16 @@ function openMenu(slug) {
   const add = (label, fn) => {
     const b = document.createElement('button'); b.innerHTML = label; b.onclick = fn; m.appendChild(b);
   };
-  add('landed', () => askPhrase(slug, 'how did it land? (optional — enter to rest it)', phrase => {
-    localLanded[slug] = phrase; reseat(slug);
+  add('landed', () => askPhrase(slug, 'note, if you want one · enter', phrase => {
+    snap(slug); localLanded[slug] = phrase; reseat(slug);
   }));
-  add('ground', () => askPhrase(slug, 'what did it teach? (optional — enter to rest it)', phrase => {
-    localGround[slug] = phrase; reseat(slug);
+  add('set aside', () => askPhrase(slug, 'note, if you want one · enter', phrase => {
+    snap(slug); localGround[slug] = phrase; reseat(slug);
   }));
-  add("needs hallie's cut", () => { localNeeds[slug] = 'hallie'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
-  add("needs fable's hands", () => { localNeeds[slug] = 'fable'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
-  add('needs no one — open', () => { localNeeds[slug] = 'open'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
-  add('leave <span class="hint">— first-class</span>', () => { leaveTable(slug); closeMenu(); });
+  add('needs hallie', () => { snap(slug); localNeeds[slug] = 'hallie'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
+  add('needs fable', () => { snap(slug); localNeeds[slug] = 'fable'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
+  add('open', () => { snap(slug); localNeeds[slug] = 'open'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
+  add('leave', () => { leaveTable(slug); closeMenu(); });
   document.body.appendChild(m); menuEl = m;
 }
 
@@ -383,7 +422,9 @@ function askPhrase(slug, placeholder, done) {
   d.addEventListener('click', ev => ev.stopPropagation());
   const inp = document.createElement('input');
   inp.placeholder = placeholder; inp.maxLength = 90;
-  const rest = () => { const v = inp.value.trim(); closeMenu(); done(v); };
+  let settled = false;
+  const rest = () => { if (settled) return; settled = true;
+    const v = inp.value.trim(); closeMenu(); done(v); };
   inp.onkeydown = e => { if (e.key === 'Enter') rest(); if (e.key === 'Escape') { inp.value = ''; rest(); } };
   inp.onblur = rest;
   d.appendChild(inp); document.body.appendChild(d); askEl = d;
@@ -403,7 +444,7 @@ function reseat(slug) {
     c.g.querySelector('rect').setAttribute('fill', '#14161c');
     c.g.querySelector('rect').setAttribute('opacity', .8);
     c.titleEl.setAttribute('opacity', .45);
-    c.wordEl.setAttribute('fill', 'var(--amber)'); c.wordEl.setAttribute('opacity', .6);
+    c.wordEl.setAttribute('fill', 'var(--amber)'); c.wordEl.setAttribute('opacity', 1);
   } else if (need.kind === 'ground') {
     x = c.x; y = c.y;   // it rests where it lies, sinking into the cloth
     c.g.querySelector('rect').setAttribute('stroke', '#1d2330');
@@ -419,7 +460,7 @@ function reseat(slug) {
     c.g.querySelector('rect').setAttribute('fill', 'url(#cardface)');
     c.g.querySelector('rect').setAttribute('opacity', 1);
     c.titleEl.setAttribute('opacity', .85);
-    c.wordEl.setAttribute('fill', 'var(--dim)'); c.wordEl.setAttribute('opacity', 1);
+    c.wordEl.setAttribute('fill', 'var(--sight)'); c.wordEl.setAttribute('opacity', .7);
   }
   c.wordEl.textContent = trunc(wordOf(slug, need), 34);
   c.x = x; c.y = y;
@@ -430,11 +471,12 @@ function reseat(slug) {
 
 function leaveTable(slug) {
   const c = cards[slug]; if (!c) return;
+  snap(slug);
   localLeft.add(slug);
   c.g.style.opacity = 0;
   const note = el('text', { x: c.x, y: c.y, 'text-anchor': 'middle', class: 'quietnote', opacity: .8 });
-  note.textContent = 'it left the table — that is allowed';
-  setTimeout(() => { c.g.remove(); delete cards[slug]; updateCounts(); }, 950);
+  note.textContent = 'left the table';
+  setTimeout(() => { c.g.remove(); if (cards[slug] === c) delete cards[slug]; updateCounts(); }, 950);
   setTimeout(() => note.remove(), 2600);
 }
 
@@ -446,6 +488,7 @@ function layLine() {
   inp.value = '';
   const slug = 'laid-' + hash(text + Date.now());
   laid.push({ slug, title: text });
+  noteGesture(() => { laid = laid.filter(l => l.slug !== slug); });
   const ln = { slug, laid: text, need: { kind: 'open' }, cluster: false,
     x: T.tx + 90, y: T.ty + T.th + 14 };
   drawCard(ln);
