@@ -7,12 +7,12 @@
   :root {
     --sky-deep: #070b12; --sky-low: #0d1420; --ground: #11151c; --ground-far: #0c1018;
     --ink: #c8cdd6; --dim: #5a6373; --star: #e8ecf4; --amber: #d4a24e;
-    --salt: #8a93a3; --shadow: #03050a;
+    --salt: #8a93a3; --shadow: #03050a; --sight: #b9c6e8;
   }
   html, body { margin: 0; height: 100%; background: var(--sky-deep); color: var(--ink);
     font: 13px/1.5 -apple-system, "Helvetica Neue", sans-serif; overflow: hidden; }
   #stage { width: 100vw; height: 100vh; display: block; }
-  .hud { position: fixed; left: 14px; bottom: 12px; color: var(--dim); font-size: 12px; max-width: 340px; }
+  .hud { position: fixed; left: 14px; bottom: 12px; color: var(--dim); font-size: 12px; max-width: 360px; }
   .hud b { color: var(--ink); font-weight: 600; }
   .muslin-tag { position: fixed; right: 14px; top: 10px; color: var(--dim); font-size: 11px;
     letter-spacing: .08em; text-transform: uppercase; }
@@ -23,22 +23,27 @@
   .shadowcount { position: fixed; left: 14px; top: 10px; color: var(--dim); font-size: 12px; }
   .shadowcount b { color: var(--amber); }
   text { fill: var(--dim); font-size: 11px; }
-  text.starlabel { fill: var(--star); opacity: .55; font-size: 10.5px; }
-  text.marklabel { fill: var(--ink); opacity: .75; font-size: 11px; }
+  text.starlabel { fill: var(--star); opacity: .5; font-size: 10px;
+    letter-spacing: .12em; text-transform: uppercase; }
+  text.marklabel { fill: var(--ink); opacity: .8; font-size: 11px; }
+  text.storylabel { fill: var(--ink); opacity: .6; font-size: 9.5px; }
   text.setlabel { fill: var(--dim); opacity: .8; font-size: 10px; font-style: italic; }
-  .star { cursor: pointer; }
+  text.hazelabel { letter-spacing: .1em; text-transform: uppercase; font-size: 9.5px; }
+  .star, .card { cursor: pointer; }
+  @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+  @keyframes njbreathe { 0%,100% { opacity: .9; } 50% { opacity: .55; } }
 </style>
 </head>
 <body>
 <svg id="stage" preserveAspectRatio="none"></svg>
 <div class="shadowcount" id="count"></div>
-<div class="muslin-tag">muslin — the horizon · cloth, not garment</div>
+<div class="muslin-tag">muslin — the horizon · second fitting</div>
 <div class="hud" id="hud">
-  <b>The Horizon.</b> The sublimes are stars — the projection of our perished
-  conceptions of them, the held frame of the warp. The plan lies on the ground,
-  Now at your feet, receding to the line. <b>Click a star to set it below the
-  horizon tonite</b> — what it lures falls into its shadow. The shadow is one
-  or more sublimes below the horizon tonite.
+  <b>The Horizon.</b> Stars are the sublimes — perished conceptions, the held
+  warp. The plan lies on the ground, Now at your feet. <b>Hover a card</b> to
+  see what stars it is sailing by; <b>click to pin</b> the sight-lines.
+  <b>Click a star to set it</b> — what it lures falls into its shadow.
+  The shadow is one or more sublimes below the horizon tonite.
 </div>
 <div class="controls">
   <button id="turn">⟲ face the past</button>
@@ -47,25 +52,23 @@
 const svg = document.getElementById('stage');
 const NS = 'http://www.w3.org/2000/svg';
 let W = innerWidth, H = innerHeight;
-const HORIZON = () => H * 0.38;
+const HORIZON = () => H * 0.34;
 
-// Known star seats (percent of W, percent of H). The Good is the pole.
 const SEATS = {
-  'sublime-the-good':                   [50,  9],
-  'sublime-perfect-penelope':           [38, 21],
-  'sublime-perfect-frankenstein':       [64, 19],
-  'sublime-perfect-agent-tasking-loom': [74, 26],
-  'sublime-least-code':                 [27, 26],
-  'sublime-work-from-the-graph-view':   [83, 17],
-  'sublime-quaker-spices-clear-code':   [18, 17],
-  'sublime-penelope-runs-the-automations': [57, 27],
-  'sublime-learntech-tickets':          [31, 31],
-  'sublime-perfect-sprint-planning':    [43, 31],
-  'sublime-perfect-t':                  [51, 33],
+  'sublime-the-good':                   [50,  8],
+  'sublime-perfect-penelope':           [37, 19],
+  'sublime-perfect-frankenstein':       [65, 17],
+  'sublime-perfect-agent-tasking-loom': [76, 24],
+  'sublime-least-code':                 [26, 24],
+  'sublime-work-from-the-graph-view':   [85, 15],
+  'sublime-quaker-spices-clear-code':   [16, 15],
+  'sublime-penelope-runs-the-automations': [58, 25],
+  'sublime-learntech-tickets':          [30, 29],
+  'sublime-perfect-sprint-planning':    [44, 29],
+  'sublime-perfect-t':                  [52, 30],
 };
 const HAZE = { 'sublime-ct-near-future': 'ct', 'sublime-nj-all-future': 'nj' };
 
-// Sketch data for the past plane (the postmortem's record; cloth, not garment).
 const PAST = [
   ['sprint-tuftify-the-graph', 0.18], ['sprint-the-wheel-for-da-boys', 0.30],
   ['sprint-what-the-morning-found', 0.44], ['sprint-the-humane-picker', 0.56],
@@ -73,17 +76,20 @@ const PAST = [
   ['sprint-hallie-and-claude-can-fully-import-trello-sprint-d', 0.90],
 ];
 
-const state = { stars: [], edges: [], marks: [], set: new Set(), facing: 'future' };
+const state = { stars: [], edges: [], marks: [], set: new Set(), facing: 'future', pinned: null };
+const starEls = {};   // slug -> {dot, label}
+let sightG = null;
 
 function el(name, attrs, parent) {
   const e = document.createElementNS(NS, name);
   for (const k in attrs) e.setAttribute(k, attrs[k]);
   (parent || svg).appendChild(e); return e;
 }
-function nice(slug) {
-  return slug.replace(/^(sublime|sprint|story)-/, '').replace(/-/g, ' ');
-}
+function nice(slug) { return slug.replace(/^(sublime|sprint|story|bugfix)-/, '').replace(/-/g, ' '); }
 function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+// Depth → screen. Horizon pulled nearer: gentler curve, far things stay readable.
+function depthY(t, hy) { return hy + (H - hy) * Math.pow(1 - t, 1.6); }
+function depthScale(t) { return 0.62 + (1 - t) * 0.72; }
 
 async function load() {
   let topo = null, prehensions = [];
@@ -96,39 +102,70 @@ async function load() {
     document.getElementById('hud').innerHTML = '<b>The graph is not reachable.</b> The muslin needs Penelope at :8011.';
     return;
   }
-
   const subSlugs = new Set(topo.sublimes.map(s => s.slug));
-  // Stars: every sublime that is not horizon-haze.
+
+  // Star magnitude: how much each sublime lures.
+  const lureCount = {};
+  for (const p of prehensions) if (p.predicate === 'lures' && subSlugs.has(p.subject))
+    lureCount[p.subject] = (lureCount[p.subject] || 0) + 1;
+
   state.stars = topo.sublimes.filter(s => !HAZE[s.slug]).map(s => {
-    const seat = SEATS[s.slug] || [10 + hash(s.slug) % 80, 14 + hash(s.slug) % 20];
-    return { slug: s.slug, content: s.content, px: seat[0], py: seat[1] };
+    const seat = SEATS[s.slug] || [10 + hash(s.slug) % 80, 12 + hash(s.slug) % 18];
+    return { slug: s.slug, px: seat[0], py: seat[1], mag: lureCount[s.slug] || 0 };
   });
-  // Constellation threads: sublime prehends sublime.
   state.edges = prehensions.filter(p =>
     p.predicate === 'prehends' && subSlugs.has(p.subject) && subSlugs.has(p.object)
     && !HAZE[p.subject] && !HAZE[p.object]);
 
-  // Ground marks: dated sprints by week-depth, undated precipitated in the CT haze.
-  const lures = {};   // sprint -> [sublime,...]
+  // Sprints on the ground.
+  const lures = {};
   for (const p of topo.precipitated) (lures[p.sprint] = lures[p.sprint] || []).push(p.sublime);
   const dated = {};
-  for (const d of topo.dates) {
-    const m = /W(\d\d)/.exec(d.when || d.date); if (m) dated[d.sprint] = +m[1];
-  }
+  for (const d of topo.dates) { const m = /W(\d\d)/.exec(d.when || d.date); if (m) dated[d.sprint] = +m[1]; }
   const seen = new Set(), marks = [];
   const weeks = Object.values(dated); const wmin = 25, wmax = Math.max(29, ...weeks);
   for (const [sprint, wk] of Object.entries(dated)) {
     seen.add(sprint);
-    marks.push({ slug: sprint, t: 0.30 + 0.55 * (wk - wmin) / (wmax - wmin), lures: lures[sprint] || [] });
+    marks.push({ slug: sprint, kind: 'sprint', t: 0.32 + 0.42 * (wk - wmin) / (wmax - wmin), lures: lures[sprint] || [] });
   }
   for (const sprint of Object.keys(lures)) {
     if (seen.has(sprint)) continue;
     if (sprint === 'sprint-consolidate-dev-surface')
-      marks.push({ slug: sprint, t: 0.06, lures: lures[sprint], current: true });
-    else marks.push({ slug: sprint, t: 0.86 + (hash(sprint) % 8) / 100, lures: lures[sprint] });
+      marks.push({ slug: sprint, kind: 'sprint', t: 0.06, lures: lures[sprint], current: true });
+    else marks.push({ slug: sprint, kind: 'sprint', t: 0.74 + (hash(sprint) % 10) / 100, lures: lures[sprint] });
   }
-  marks.sort((a, b) => a.t - b.t);
-  marks.forEach((m, i) => m.lane = (i % 2 ? 1 : -1) * (0.55 + (hash(m.slug) % 30) / 100));
+
+  // Stories: children of ground sprints, and stories lured directly by stars.
+  const sprintStories = {};
+  for (const p of prehensions)
+    if (p.predicate === 'prehends' && p.subject.startsWith('sprint') && p.object.startsWith('story'))
+      (sprintStories[p.subject] = sprintStories[p.subject] || []).push(p.object);
+  const storyLures = {};
+  for (const p of prehensions)
+    if (p.predicate === 'lures' && subSlugs.has(p.subject) && !HAZE[p.subject]
+        && (p.object.startsWith('story') || p.object.startsWith('bugfix')))
+      (storyLures[p.object] = storyLures[p.object] || []).push(p.subject);
+
+  for (const m of marks.slice()) {
+    const kids = (sprintStories[m.slug] || []).slice(0, 4);
+    m.kidsTotal = (sprintStories[m.slug] || []).length;
+    kids.forEach((k, i) => marks.push({
+      slug: k, kind: 'story', t: m.t, parent: m.slug, kidIndex: i,
+      lures: storyLures[k] || m.lures,
+    }));
+  }
+  const placed = new Set(marks.map(m => m.slug));
+  let free = Object.keys(storyLures).filter(s => !placed.has(s));
+  const freeTotal = free.length;
+  free = free.slice(0, 10);
+  free.forEach(s => marks.push({
+    slug: s, kind: 'story', t: 0.38 + (hash(s) % 30) / 100, lures: storyLures[s], loose: true,
+  }));
+  state.dropped = freeTotal - free.length;
+
+  const roots = marks.filter(m => !m.parent);
+  roots.sort((a, b) => a.t - b.t);
+  roots.forEach((m, i) => m.lane = (i % 2 ? 1 : -1) * (0.45 + (hash(m.slug) % 40) / 100));
   state.marks = marks;
   render();
 }
@@ -139,33 +176,40 @@ function render() {
   svg.innerHTML = '';
   const hy = HORIZON();
 
-  // Sky and ground washes.
   const defs = el('defs', {});
   defs.innerHTML = `
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#070b12"/><stop offset="0.8" stop-color="#0d1420"/>
-      <stop offset="1" stop-color="#121a28"/></linearGradient>
+      <stop offset="1" stop-color="#13203a"/></linearGradient>
     <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0c1018"/><stop offset="1" stop-color="#11151c"/></linearGradient>
+      <stop offset="0" stop-color="#0e1320"/><stop offset="0.25" stop-color="#0c1018"/>
+      <stop offset="1" stop-color="#131720"/></linearGradient>
+    <linearGradient id="cardface" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#202a3d"/><stop offset="1" stop-color="#171e2c"/></linearGradient>
     <radialGradient id="njglow" cx="0.5" cy="1" r="1">
-      <stop offset="0" stop-color="#1d2a42" stop-opacity="0.9"/>
-      <stop offset="1" stop-color="#1d2a42" stop-opacity="0"/></radialGradient>`;
+      <stop offset="0" stop-color="#27406b" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#27406b" stop-opacity="0"/></radialGradient>`;
   el('rect', { x: 0, y: 0, width: W, height: hy, fill: 'url(#sky)' });
   el('rect', { x: 0, y: hy, width: W, height: H - hy, fill: 'url(#gnd)' });
 
+  // Sky dust — texture, not data; unlabeled, near-invisible.
+  for (let i = 0; i < 36; i++) {
+    el('circle', { cx: (hash('d' + i) % 1000) / 1000 * W, cy: (hash('y' + i) % 800) / 1000 * hy * 0.9,
+      r: 0.7, fill: 'var(--star)', opacity: 0.14 });
+  }
+
   if (state.facing === 'past') { renderPast(hy); return; }
 
-  // NJ: all-future — the glow of everything not yet risen, just below the line.
-  el('rect', { x: 0, y: hy - 14, width: W, height: 14, fill: 'url(#njglow)' });
-  // CT: near-future haze hugging the horizon.
-  el('rect', { x: 0, y: hy - 26, width: W, height: 26, fill: '#16203244', });
-  el('text', { x: W - 16, y: hy - 32, 'text-anchor': 'end', opacity: .5 }).textContent = 'connecticut, the near haze';
-  el('text', { x: W - 16, y: hy + 14, 'text-anchor': 'end', opacity: .4 }).textContent = 'new jersey, below the line — all future';
+  const nj = el('rect', { x: 0, y: hy - 16, width: W, height: 16, fill: 'url(#njglow)' });
+  nj.style.animation = 'njbreathe 9s ease-in-out infinite';
+  el('rect', { x: 0, y: hy - 30, width: W, height: 30, fill: '#16203244' });
+  el('text', { x: W - 16, y: hy - 36, 'text-anchor': 'end', opacity: .45, class: 'hazelabel' })
+    .textContent = 'connecticut · the near haze';
+  el('text', { x: W - 16, y: hy + 15, 'text-anchor': 'end', opacity: .4, class: 'hazelabel' })
+    .textContent = 'new jersey · below the line · all future';
 
-  // The horizon. THE line.
-  el('line', { x1: 0, y1: hy, x2: W, y2: hy, stroke: '#3d4a61', 'stroke-width': 1 });
+  el('line', { x1: 0, y1: hy, x2: W, y2: hy, stroke: '#46557a', 'stroke-width': 1 });
 
-  // Constellation threads (threshold ink).
   for (const e of state.edges) {
     const a = state.stars.find(s => s.slug === e.subject), b = state.stars.find(s => s.slug === e.object);
     if (!a || !b || state.set.has(a.slug) || state.set.has(b.slug)) continue;
@@ -173,76 +217,136 @@ function render() {
       stroke: '#26314466', 'stroke-width': 1 });
   }
 
-  // Ground perspective: the walked path.
   for (let i = 1; i <= 4; i++) {
-    const t = i / 5, y = hy + (H - hy) * (1 - t) * (1 - t);
-    el('line', { x1: 0, y1: y, x2: W, y2: y, stroke: '#1a212e', 'stroke-width': 1 });
+    const t = i / 5;
+    el('line', { x1: 0, y1: depthY(t, hy), x2: W, y2: depthY(t, hy), stroke: '#1a212e', 'stroke-width': 1 });
   }
   el('text', { x: 16, y: H - 18, opacity: .6 }).textContent = 'now';
 
-  // Marks on the ground, their light, their shadow.
+  sightG = el('g', { id: 'sight' });
+
+  // Cards.
   let shadowed = 0;
+  const roots = {};
+  for (const m of state.marks) if (!m.parent) roots[m.slug] = m;
   for (const m of state.marks) {
-    const y = hy + (H - hy) * Math.pow(1 - m.t, 2);
-    const x = W / 2 + m.lane * (W / 4) * (1 - m.t * 0.6);
-    const scale = 0.45 + (1 - m.t) * 0.9;
+    const base = m.parent ? roots[m.parent] : m;
+    const y0 = depthY(base.t, hy);
+    const x0 = W / 2 + base.lane * (W / 4) * (1 - base.t * 0.55);
+    const scale = depthScale(base.t) * (m.kind === 'story' ? 0.62 : 1);
+    const x = m.parent ? x0 + (base.lane > 0 ? 1 : -1) * 70 * depthScale(base.t) : (m.loose ? W / 2 + ((hash(m.slug) % 2 ? 1 : -1) * (0.2 + (hash(m.slug) % 25) / 100)) * (W / 4) : x0);
+    const y = m.parent ? y0 + 14 * depthScale(base.t) * (m.kidIndex + 1) : (m.loose ? depthY(m.t, hy) : y0);
+
     const litBy = m.lures.filter(s => !state.set.has(s) && !HAZE[s]);
     const hazeLit = m.lures.some(s => HAZE[s] && !state.set.has(s));
     const setBy = m.lures.filter(s => state.set.has(s));
     const inShadow = setBy.length > 0 && litBy.length === 0 && !hazeLit;
     if (inShadow) shadowed++;
+    m._x = x; m._y = y; m._shadow = inShadow;
 
+    const g = el('g', { class: 'card' });
     if (inShadow) {
-      // The shadow of a star below the horizon tonite: a long cast from the line toward the viewer.
-      const sx = setStarX(setBy[0]);
-      el('polygon', { points: `${sx},${hy} ${x - 30 * scale},${y + 8} ${x + 30 * scale},${y + 8}`,
-        fill: 'var(--shadow)', opacity: 0.55 });
-    } else {
-      // Contact shadow, cast away from the brightest live star.
+      el('polygon', { points: `${setStarX(setBy[0])},${hy} ${x - 30 * scale},${y + 8} ${x + 30 * scale},${y + 8}`,
+        fill: 'var(--shadow)', opacity: 0.55 }, g);
+    } else if (m.kind === 'sprint') {
       const src = state.stars.find(s => s.slug === litBy[0]);
       const dx = src ? (x - src.px * W / 100) : 0;
-      el('ellipse', { cx: x + Math.sign(dx) * 9 * scale, cy: y + 7, rx: 22 * scale, ry: 4 * scale,
-        fill: 'var(--shadow)', opacity: 0.5 });
+      el('ellipse', { cx: x + Math.sign(dx) * 9 * scale, cy: y + 7, rx: 24 * scale, ry: 4 * scale,
+        fill: 'var(--shadow)', opacity: 0.5 }, g);
     }
-    const w = 86 * scale, h = 30 * scale;
-    el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 2,
-      fill: inShadow ? '#151920' : (m.current ? '#1c2433' : '#1a2230'),
-      stroke: m.current ? 'var(--amber)' : (inShadow ? '#202632' : '#2c3648'),
-      'stroke-width': m.current ? 1.2 : 1, opacity: inShadow ? 0.7 : 1 });
-    const label = el('text', { x: x, y: y - h / 2 + 4, 'text-anchor': 'middle' });
-    label.setAttribute('class', 'marklabel');
-    if (inShadow) label.setAttribute('opacity', 0.35);
-    label.textContent = nice(m.slug).slice(0, Math.max(12, 26 * scale));
+    const w = (m.kind === 'story' ? 96 : 110) * scale, h = (m.kind === 'story' ? 17 : 30) * scale;
+    el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 2.5,
+      fill: inShadow ? '#151920' : (m.current ? '#22304a' : 'url(#cardface)'),
+      stroke: m.current ? 'var(--amber)' : (inShadow ? '#202632' : (m.kind === 'story' ? '#2a3346' : '#33405a')),
+      'stroke-width': m.current ? 1.2 : 1, opacity: inShadow ? 0.7 : (0.65 + 0.35 * (1 - base.t)) }, g);
+    // kind tick
+    el('rect', { x: x - w / 2 + 3, y: y - h + 3, width: 2.5, height: h - 6, rx: 1,
+      fill: m.kind === 'sprint' ? (m.current ? 'var(--amber)' : '#5a6f9e') : '#3d4a66',
+      opacity: inShadow ? .3 : .9 }, g);
+    const label = el('text', { x: x + 2, y: y - h / 2 + 3.5, 'text-anchor': 'middle',
+      class: m.kind === 'story' ? 'storylabel' : 'marklabel' }, g);
+    if (inShadow) label.setAttribute('opacity', 0.3);
+    label.textContent = nice(m.slug).slice(0, Math.max(11, 24 * scale));
+    if (m.kind === 'sprint' && m.kidsTotal > 4) {
+      el('text', { x: x, y: y + 11, 'text-anchor': 'middle', opacity: .4, 'font-size': 9 }, g)
+        .textContent = `+ ${m.kidsTotal - 4} more`;
+    }
+    g.addEventListener('mouseenter', () => { if (!state.pinned) sail(m, hy); });
+    g.addEventListener('mouseleave', () => { if (!state.pinned) clearSail(); });
+    g.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      state.pinned = state.pinned === m.slug ? null : m.slug;
+      clearSail(); if (state.pinned) sail(m, hy);
+    });
   }
 
-  // Stars (after marks, so they ride above the haze).
+  // Stars.
   for (const s of state.stars) {
     if (state.set.has(s.slug)) {
-      // A set star: a small glow on the line where it went down.
       const sx = setStarX(s.slug);
       const g = el('g', { class: 'star' });
-      el('circle', { cx: sx, cy: hy, r: 3.5, fill: '#2c3648', stroke: '#3d4a61', 'stroke-width': 1 }, g);
-      const t = el('text', { x: sx, y: hy + 26, 'text-anchor': 'middle', class: 'setlabel' }, g);
+      el('circle', { cx: sx, cy: hy, r: 3.5, fill: '#2c3648', stroke: '#46557a', 'stroke-width': 1 }, g);
+      const t = el('text', { x: sx, y: hy + 28, 'text-anchor': 'middle', class: 'setlabel' }, g);
       t.textContent = nice(s.slug) + ' — below the horizon tonite';
       g.addEventListener('click', () => { state.set.delete(s.slug); render(); });
       continue;
     }
     const x = s.px * W / 100, y = s.py * H / 100;
     const pole = s.slug === 'sublime-the-good';
+    const r = pole ? 3.6 : 1.8 + Math.min(1.6, s.mag * 0.12);
     const g = el('g', { class: 'star' });
-    if (pole) el('circle', { cx: x, cy: y, r: 14, fill: '#e8ecf41a' }, g);
-    el('circle', { cx: x, cy: y, r: pole ? 3.4 : 2.2, fill: 'var(--star)' }, g);
+    if (pole) el('circle', { cx: x, cy: y, r: 15, fill: '#e8ecf41a' }, g);
+    const dot = el('circle', { cx: x, cy: y, r: r, fill: 'var(--star)' }, g);
+    dot.style.animation = `twinkle ${3 + (hash(s.slug) % 40) / 10}s ease-in-out infinite`;
     if (pole) {
-      el('line', { x1: x - 8, y1: y, x2: x + 8, y2: y, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
-      el('line', { x1: x, y1: y - 8, x2: x, y2: y + 8, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
+      el('line', { x1: x - 9, y1: y, x2: x + 9, y2: y, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
+      el('line', { x1: x, y1: y - 9, x2: x, y2: y + 9, stroke: '#e8ecf466', 'stroke-width': .7 }, g);
     }
-    const t = el('text', { x: x, y: y - 9, 'text-anchor': 'middle', class: 'starlabel' }, g);
-    t.textContent = pole ? 'THE GOOD · agathon' : nice(s.slug);
+    const label = el('text', { x: x, y: y - 10, 'text-anchor': 'middle', class: 'starlabel' }, g);
+    label.textContent = pole ? 'the good · agathon' : nice(s.slug);
+    starEls[s.slug] = { dot, label };
     g.addEventListener('click', () => { state.set.add(s.slug); render(); });
   }
 
+  svg.addEventListener('click', () => { if (state.pinned) { state.pinned = null; clearSail(); } });
+
   document.getElementById('count').innerHTML =
-    state.set.size ? `in shadow tonite: <b>${shadowed}</b> · stars below the horizon: ${state.set.size}` : '';
+    (state.set.size ? `in shadow tonite: <b>${shadowed}</b> · stars below the horizon: ${state.set.size}` : '') +
+    (state.dropped > 0 ? `<span style="opacity:.55"> · ${state.dropped} loose stories not shown</span>` : '');
+}
+
+// What stars is this card sailing by?
+function sail(m, hy) {
+  clearSail();
+  for (const slug of m.lures) {
+    if (HAZE[slug]) {
+      // Sailing by the haze: a sight-line to the nearest point of the band.
+      if (!state.set.has(slug)) {
+        el('line', { x1: m._x, y1: m._y - 14, x2: m._x, y2: hy - 8,
+          stroke: 'var(--sight)', 'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: .5 }, sightG);
+      }
+      continue;
+    }
+    const s = state.stars.find(x => x.slug === slug);
+    if (!s) continue;
+    const sx = state.set.has(slug) ? setStarX(slug) : s.px * W / 100;
+    const sy = state.set.has(slug) ? hy : s.py * H / 100;
+    el('line', { x1: m._x, y1: m._y - 14, x2: sx, y2: sy + 4,
+      stroke: state.set.has(slug) ? '#4a5468' : 'var(--sight)',
+      'stroke-width': .8, 'stroke-dasharray': '1 5', opacity: state.set.has(slug) ? .4 : .75 }, sightG);
+    const e = starEls[slug];
+    if (e) { e.dot.setAttribute('r', +e.dot.getAttribute('r') + 1.4); e.label.setAttribute('opacity', 1); }
+  }
+}
+function clearSail() {
+  if (sightG) sightG.innerHTML = '';
+  for (const slug in starEls) {
+    const s = state.stars.find(x => x.slug === slug);
+    if (!s || state.set.has(slug)) continue;
+    const pole = slug === 'sublime-the-good';
+    starEls[slug].dot.setAttribute('r', pole ? 3.6 : 1.8 + Math.min(1.6, s.mag * 0.12));
+    starEls[slug].label.setAttribute('opacity', .5);
+  }
 }
 
 function setStarX(slug) {
@@ -251,28 +355,28 @@ function setStarX(slug) {
 }
 
 function renderPast(hy) {
-  // Turned around: the record recedes the other way, salt-toned. Sketch data.
-  el('line', { x1: 0, y1: hy, x2: W, y2: hy, stroke: '#3d4a61', 'stroke-width': 1 });
+  el('line', { x1: 0, y1: hy, x2: W, y2: hy, stroke: '#46557a', 'stroke-width': 1 });
   el('text', { x: 16, y: H - 18, opacity: .6 }).textContent = 'now (you have turned around)';
   el('text', { x: W - 16, y: hy - 10, 'text-anchor': 'end', opacity: .45 }).textContent =
     'the perishing record — what concluded recedes, but never sets';
   for (const [slug, t] of PAST) {
-    const y = hy + (H - hy) * Math.pow(1 - t, 2);
-    const x = W / 2 + ((hash(slug) % 2 ? 1 : -1) * (0.5 + (hash(slug) % 30) / 100)) * (W / 4) * (1 - t * 0.6);
-    const scale = 0.45 + (1 - t) * 0.9, w = 86 * scale, h = 30 * scale;
-    el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 2,
+    const y = depthY(t, hy);
+    const x = W / 2 + ((hash(slug) % 2 ? 1 : -1) * (0.5 + (hash(slug) % 30) / 100)) * (W / 4) * (1 - t * 0.55);
+    const scale = depthScale(t), w = 110 * scale, h = 30 * scale;
+    el('rect', { x: x - w / 2, y: y - h, width: w, height: h, rx: 2.5,
       fill: '#161a20', stroke: '#3a4250', 'stroke-dasharray': '3 2', 'stroke-width': 1, opacity: .85 });
     const label = el('text', { x: x, y: y - h / 2 + 4, 'text-anchor': 'middle', class: 'marklabel' });
     label.setAttribute('opacity', 0.55);
-    label.textContent = nice(slug).slice(0, Math.max(12, 26 * scale));
-    el('ellipse', { cx: x, cy: y + 6, rx: 20 * scale, ry: 3.5 * scale, fill: 'var(--shadow)', opacity: .35 });
+    label.textContent = nice(slug).slice(0, Math.max(12, 24 * scale));
+    el('ellipse', { cx: x, cy: y + 6, rx: 22 * scale, ry: 3.5 * scale, fill: 'var(--shadow)', opacity: .35 });
   }
 }
 
-document.getElementById('turn').addEventListener('click', function () {
+document.getElementById('turn').addEventListener('click', function (ev) {
+  ev.stopPropagation();
   state.facing = state.facing === 'future' ? 'past' : 'future';
   this.textContent = state.facing === 'future' ? '⟲ face the past' : '⟳ face the horizon';
-  render();
+  state.pinned = null; render();
 });
 addEventListener('resize', render);
 load();
