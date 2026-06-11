@@ -9,14 +9,9 @@ import {
   sprintChipClass,
   sprintChipHtml,
 } from "../penelope/static/web/sprintbar.js";
+import { escapeHtml as oracleEscapeHtml, makeHarness } from "./harness.mjs";
 
 // ── ORACLE: the monolith's logic, transcribed verbatim (penelope.js) ──
-
-// escapeHtml — verbatim copy of the monolith/fit.ts escape (same 5 entities).
-const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-function oracleEscapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c] ?? c);
-}
 
 function oracleShortName(content) {
   let s = (content || "").replace(/^Sprint:\s*/i, "");
@@ -35,11 +30,7 @@ function oracleChipHtml(s) {
     + (s.grieving > 0 ? `<span class="grieve" title="grieving · requires reflow">🕯</span>` : "");
 }
 
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 12) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
+const { eq, done } = makeHarness();
 
 // ── sprintChipClass × is_current × lens.mode × lens.sprint match/no-match ──
 const sprintsForClass = [
@@ -89,6 +80,4 @@ const names = [
 ];
 for (const nm of names) eq(sprintShortName(nm), oracleShortName(nm), `short "${nm.slice(0, 24)}"`);
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();

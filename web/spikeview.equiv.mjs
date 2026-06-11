@@ -19,11 +19,7 @@ import {
   emptyHtml,
   unreachableHtml,
 } from "../penelope/static/web/spikeview.js";
-
-const escapeHtml = (s) =>
-  String(s).replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]),
-  );
+import { escapeHtml, makeHarness } from "./harness.mjs";
 
 // ── ORACLEs: the monolith's inline templates, transcribed verbatim (penelope.js) ──
 const ORACLE_OBSERVERS = ["hallie", "claude", "newcomer"];
@@ -95,12 +91,7 @@ function oracleUnreachable(err) {
 }
 
 // ── the battery ────────────────────────────────────────────────────────────────
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 12) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
-const eqJSON = (got, want, label) => eq(JSON.stringify(got), JSON.stringify(want), label);
+const { eq, eqObj: eqJSON, done } = makeHarness();
 
 // consts copied faithfully
 eqJSON([...SPIKE_OBSERVERS], ORACLE_OBSERVERS, "const OBSERVERS");
@@ -181,6 +172,4 @@ for (const err of [new Error("boom"), "string err", { toString: () => "obj err" 
   eq(unreachableHtml(err), oracleUnreachable(err), `unreachableHtml ${String(err)}`);
 }
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();

@@ -6,13 +6,11 @@
 // that sinEdges bolds exactly the hops. Pure data, no DOM. 0 diffs is the bar.
 
 import { sinPath, sinEdges } from "../penelope/static/web/sinpath.js";
+import { makeHarness } from "./harness.mjs";
 
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  const g = JSON.stringify(got), w = JSON.stringify(want);
-  if (g !== w) { diffs++; if (diffs <= 12) console.error(`DIFF [${label}]\n  got:  ${g}\n  want: ${w}`); }
-};
+// structural compare: eqObj stringifies both sides before comparing (same as the
+// JSON-compare eq this harness always used).
+const { eqObj: eq, done } = makeHarness();
 const E = (subject, predicate, object) => ({ subject, predicate, object });
 
 // ── full path: miss → story → sprint → sublime ──────────────────────────────
@@ -133,6 +131,4 @@ eq(sinEdges(full, [{ slug: "rem-alone", via: null }]),
   [false, false, false, false, false, false, false],
   "length-1 path bolds nothing");
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();

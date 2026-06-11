@@ -15,12 +15,7 @@ import {
   pastVoidHtml,
   bandsBySociety,
 } from "../penelope/static/web/sprintview.js";
-
-// escapeHtml — verbatim copy of web/src/fit.ts (so the oracle escapes exactly as the slice does)
-const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c] ?? c);
-}
+import { escapeHtml, makeHarness } from "./harness.mjs";
 
 // ── ORACLES: the monolith's templates, transcribed verbatim (penelope.js) ─────
 
@@ -95,11 +90,7 @@ function oracleBandsBySociety(all, prehensions) {
 }
 
 // ── compare ───────────────────────────────────────────────────────────────────
-let comparisons = 0, diffs = 0;
-const eq = (got, want, label) => {
-  comparisons++;
-  if (got !== want) { diffs++; if (diffs <= 12) console.error(`DIFF [${label}]\n  got:  ${got}\n  want: ${want}`); }
-};
+const { eq, done } = makeHarness();
 
 // ── society header (incl escaping) ──
 const headerCases = [
@@ -184,6 +175,4 @@ eq(grouped.sprints.map(s => s.slug).join(","), "sc,sb,sd,sa", "bandsBySociety sp
 // versions: volatile(0) above fluid(1) above salt(2) → vvol,vfluid,vsalt
 eq(grouped.versions.map(s => s.slug).join(","), "vvol,vfluid,vsalt", "bandsBySociety versions EXPECT vvol,vfluid,vsalt");
 
-console.log(`\nEQUIVALENCE: ${comparisons} comparisons, ${diffs} diffs`);
-console.log(diffs === 0 ? `PASS — ${comparisons} assertions, 0 failures` : `FAIL — ${diffs} diffs`);
-process.exit(diffs === 0 ? 0 : 1);
+done();
