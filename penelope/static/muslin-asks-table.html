@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — the asks · the table</title>
+<link rel="stylesheet" href="muslin-palette.css">
+<style>
+  /* The table is seen from above: no sky, no horizon — a floor and a cloth. */
+  body { overflow: hidden; }
+  .crumb { position: fixed; left: 16px; top: 12px; font-size: 11px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--dim); }
+  .crumb .here { color: var(--star); opacity: .8; }
+  .crumb .up { cursor: pointer; }
+  .crumb .up:hover { color: var(--ink); }
+  .crumb .sep { opacity: .5; padding: 0 6px; }
+  .counts { position: fixed; left: 16px; top: 30px; font-size: 11px; color: var(--dim); }
+  .counts b { color: var(--amber); font-weight: 600; }
+  .footer { position: fixed; left: 16px; bottom: 12px; right: 16px; color: var(--dim);
+    font-size: 11.5px; font-style: italic; max-width: 720px; }
+  .lay { position: fixed; display: flex; gap: 8px; }
+  .lay input { width: 240px; background: #11161f; border: 1px solid #2a3242; color: var(--ink);
+    padding: 5px 10px; border-radius: 3px; font-size: 12.5px; outline: none; }
+  .lay input:focus { border-color: #46557a; }
+  .lay button { background: none; border: 1px solid #2a3242; color: var(--dim);
+    border-radius: 3px; cursor: pointer; padding: 4px 12px; font-size: 12px; }
+  .lay button:hover { color: var(--ink); border-color: #46557a; }
+
+  .menu { position: fixed; background: #141a26f2; border: 1px solid #2a3242; border-radius: 4px;
+    padding: 4px; display: flex; flex-direction: column; min-width: 130px; z-index: 5; }
+  .menu button { background: none; border: none; color: var(--ink); text-align: left;
+    padding: 4px 10px; font-size: 12.5px; cursor: pointer; border-radius: 3px; }
+  .menu button:hover { background: #1d2636; }
+  .menu button .hint { color: var(--dim); font-size: 11px; font-style: italic; }
+  .ask { position: fixed; z-index: 5; }
+  .ask input { width: 250px; background: #11161f; border: 1px solid #46557a; color: var(--ink);
+    padding: 5px 10px; border-radius: 3px; font-size: 12.5px; outline: none; }
+
+  g.card { cursor: pointer; transition: transform 1.1s cubic-bezier(.35,.9,.3,1), opacity .9s; }
+  g.card text { pointer-events: none; }
+  text.seatlabel { fill: var(--star); opacity: .55; font-size: 10.5px;
+    letter-spacing: .18em; text-transform: uppercase; transition: opacity .4s; }
+  text.shelflabel { fill: var(--amber); opacity: .4; font-size: 10px;
+    letter-spacing: .18em; text-transform: uppercase; }
+  text.cardtitle { fill: var(--ink); opacity: .85; font-size: 11px; }
+  text.cardword { fill: var(--dim); font-size: 10px; font-style: italic; }
+  text.quietnote { fill: var(--dim); font-size: 11px; font-style: italic; }
+  .seatglow { transition: opacity .4s; }
+</style>
+</head>
+<body>
+<svg id="stage" preserveAspectRatio="none"></svg>
+<div class="muslin-tag">muslin — the asks · variant c · the table</div>
+<div class="crumb" id="crumb"></div>
+<div class="counts" id="counts"></div>
+<div class="lay" id="lay" style="display:none">
+  <input id="layinp" maxlength="100" placeholder="lay a line on the table — your words, no format">
+  <button id="laygo">lay it</button>
+</div>
+<div class="footer" id="footer"></div>
+<script src="muslin-stage.js"></script>
+<script>
+const M = window.MuslinStage;
+const svg = M.setStage(document.getElementById('stage'));
+const { el, hash, nice } = M;
+let W = innerWidth, H = innerHeight;
+
+const q = new URLSearchParams(location.search);
+const ROOT = q.get('list') || 'sprint-session-2026-06-12';
+
+// ---- live reads (the only network this page does) ----
+let PREH = [], PROPS = {}, HITS = [];
+// derived
+let plansOut = {};        // bucket -> [line, ...]
+let owedBy = {};          // line -> frame slug (frame-x --owes-signoff--> line)
+let handsOf = {};         // line -> frame slug (frame-x --completes--> c, line --prehends--> c)
+let waitsOn = {};         // line -> awaited slug (line --depends-on--> x)
+let landedSet = new Set();// hit confirms / lands-on the line
+
+// muslin-local gestures, keyed by slug — DOM-side only, never posted
+const localNeeds = {};    // slug -> 'hallie' | 'fable' | 'open'
+const localLanded = {};   // slug -> phrase or ''
+const localGround = {};   // slug -> phrase or ''
+const localLeft = new Set();
+let laid = [];            // [{slug, title}] lines laid at this table, this sitting
+
+// the table, this render
+const stack = [ROOT];     // breadcrumb; top is the bucket we sit at
+let cards = {};           // slug -> { g, x, y, line }
+let seats = {};           // 'hallie' / 'fable' -> { x, y, glow, label }
+let sightG = null, T = {};
+
+function title(slug) {
+  const p = PROPS[slug];
+  if (p && p.short_name) return p.short_name;
+  if (p && p.content) {
+    const cut = p.content.split(/[.—:(]/)[0].trim();
+    if (cut.length > 6) return cut;
+  }
+  return nice(slug);
+}
+function trunc(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+async function load() {
+  try {
+    const [preh, props, hits] = await Promise.all([
+      fetch('/prehensions').then(r => r.json()),
+      fetch('/propositions').then(r => r.json()),
+      fetch('/hits').then(r => r.json()),
+    ]);
+    PREH = preh; HITS = hits;
+    PROPS = {}; for (const p of props) PROPS[p.slug] = p;
+  } catch (e) {
+    document.getElementById('crumb').textContent = 'the graph is not reachable — the table needs penelope at :8011';
+    return;
+  }
+  plansOut = {}; owedBy = {}; waitsOn = {}; handsOf = {};
+  const completer = {}; // completion-node -> frame
+  for (const p of PREH) {
+    if (p.predicate === 'plans') (plansOut[p.subject] = plansOut[p.subject] || []).push(p.object);
+    if (p.predicate === 'owes-signoff' && p.subject.startsWith('frame-')) owedBy[p.object] = p.subject;
+    if (p.predicate === 'depends-on') waitsOn[p.subject] = p.object;
+    if (p.predicate === 'completes' && p.subject.startsWith('frame-')) completer[p.object] = p.subject;
+  }
+  for (const p of PREH)
+    if (p.predicate === 'prehends' && completer[p.object]) handsOf[p.subject] = completer[p.object];
+  landedSet = new Set(HITS.map(h => h.confirms).filter(Boolean));
+  for (const p of PREH) if (p.predicate === 'lands-on') landedSet.add(p.object);
+  render();
+}
+
+// What does this line need, live first, local gesture over it?
+function needOf(slug) {
+  if (localGround[slug] !== undefined) return { kind: 'ground' };
+  if (localLanded[slug] !== undefined) return { kind: 'landed', phrase: localLanded[slug] };
+  if (localNeeds[slug]) return { kind: localNeeds[slug] };
+  if (landedSet.has(slug)) return { kind: 'landed' };
+  if (owedBy[slug] === 'frame-hallie') return { kind: 'hallie' };
+  if (owedBy[slug] === 'frame-fable') return { kind: 'fable' };
+  if (handsOf[slug] === 'frame-hallie') return { kind: 'hallie', hands: true };
+  if (handsOf[slug] === 'frame-fable') return { kind: 'fable', hands: true };
+  if (waitsOn[slug]) return { kind: 'waits', on: waitsOn[slug] };
+  return { kind: 'open' };
+}
+function wordOf(slug, need) {
+  if (need.kind === 'landed') return need.phrase ? 'landed — ' + need.phrase : 'landed';
+  if (need.kind === 'ground') return localGround[slug] ? 'rests in the ground — it taught: ' + localGround[slug] : 'rests in the ground';
+  if (need.kind === 'hallie') return need.hands ? "in hallie's hands" : "asks hallie's cut";
+  if (need.kind === 'fable') return need.hands ? "in fable's hands" : "asks fable's hands";
+  if (need.kind === 'waits') return 'waits on ' + trunc(title(need.on), 22);
+  return 'open — asks no one yet';
+}
+
+// ---- geometry ----
+function measure() {
+  W = innerWidth; H = innerHeight;
+  const tx = W * 0.10, tw = W * 0.80, ty = H * 0.17, th = H * 0.64;
+  const shelfW = Math.min(180, tw * 0.2);
+  T = { tx, tw, ty, th,
+    ax: tx + 24, aw: tw - shelfW - 56,                    // the active cloth
+    shelfX: tx + tw - shelfW - 12, shelfW,
+    cyHallie: ty + th * 0.22, cyCenter: ty + th * 0.50, cyFable: ty + th * 0.78 };
+}
+function seatXY(kind) {
+  const cx = T.ax + T.aw / 2;
+  return kind === 'hallie' ? [cx, T.ty - 30] : [cx, T.ty + T.th + 30];
+}
+function regionY(kind) {
+  return kind === 'hallie' ? T.cyHallie : kind === 'fable' ? T.cyFable : T.cyCenter;
+}
+
+// ---- render ----
+function render() {
+  measure();
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+  cards = {}; seats = {};
+  closeMenu();
+
+  const defs = el('defs', {}, svg);
+  defs.innerHTML = `
+    <radialGradient id="floor" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0" stop-color="#0d1420"/><stop offset="1" stop-color="#070b12"/></radialGradient>
+    <radialGradient id="seatwarm" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#d4a24e" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#d4a24e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cardface" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#202a3d"/><stop offset="1" stop-color="#171e2c"/></linearGradient>`;
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#floor)' });
+
+  // the cloth
+  el('rect', { x: T.tx, y: T.ty, width: T.tw, height: T.th, rx: 14,
+    fill: '#11151c', stroke: '#222b3c', 'stroke-width': 1 });
+  el('rect', { x: T.tx + 6, y: T.ty + 6, width: T.tw - 12, height: T.th - 12, rx: 10,
+    fill: 'none', stroke: '#1a212e', 'stroke-width': 1 });
+
+  // the rested shelf, along the right side
+  el('rect', { x: T.shelfX, y: T.ty + 16, width: T.shelfW, height: T.th - 32, rx: 8,
+    fill: '#0e1118', stroke: '#3a2f1c', 'stroke-width': 1, 'stroke-dasharray': '2 4', opacity: .9 });
+  el('text', { x: T.shelfX + T.shelfW / 2, y: T.ty + 34, 'text-anchor': 'middle', class: 'shelflabel' })
+    .textContent = 'rested';
+
+  // the seats — a small warm glow each, not an avatar
+  for (const kind of ['hallie', 'fable']) {
+    const [sx, sy] = seatXY(kind);
+    const glow = el('circle', { cx: sx, cy: sy, r: 34, fill: 'url(#seatwarm)', class: 'seatglow', opacity: .7 });
+    el('circle', { cx: sx, cy: sy, r: 3, fill: 'var(--amber)', opacity: .55 });
+    const label = el('text', { x: sx, y: sy + (kind === 'hallie' ? -14 : 22),
+      'text-anchor': 'middle', class: 'seatlabel' });
+    label.textContent = kind;
+    seats[kind] = { x: sx, y: sy, glow, label };
+  }
+
+  sightG = el('g', { id: 'sight' });
+
+  // the lines of this bucket
+  const bucket = stack[stack.length - 1];
+  const live = (plansOut[bucket] || []).filter(s => !localLeft.has(s));
+  const lines = live.map(slug => ({ slug, need: needOf(slug), cluster: !!plansOut[slug] }))
+    .concat(laid.filter(l => !localLeft.has(l.slug))
+      .map(l => ({ slug: l.slug, laid: l.title, need: needOf(l.slug), cluster: false })));
+
+  // seat each line in the region of who it needs
+  const groups = { hallie: [], fable: [], center: [], shelf: [] };
+  for (const ln of lines) {
+    const k = ln.need.kind;
+    if (k === 'landed') groups.shelf.push(ln);
+    else if (k === 'hallie' || k === 'fable') groups[k].push(ln);
+    else groups.center.push(ln);   // waits, open, ground — the middle of the cloth
+  }
+  for (const region of ['hallie', 'fable', 'center']) {
+    const g = groups[region], n = g.length;
+    g.forEach((ln, i) => {
+      ln.x = T.ax + T.aw * (i + 1) / (n + 1) + (hash(ln.slug) % 21) - 10;
+      ln.y = regionY(region === 'center' ? 'center' : region) + (hash('y' + ln.slug) % 25) - 12;
+    });
+  }
+  groups.shelf.forEach((ln, i) => {
+    ln.x = T.shelfX + T.shelfW / 2;
+    ln.y = T.ty + 64 + i * 46;
+  });
+
+  for (const ln of lines) drawCard(ln);
+
+  // counts, breadcrumb, footer, the lay input
+  updateCounts();
+  drawCrumb();
+  const lay = document.getElementById('lay');
+  lay.style.display = 'flex';
+  lay.style.left = T.tx + 'px';
+  lay.style.top = (T.ty + T.th + 14) + 'px';
+  document.getElementById('footer').textContent =
+    'reads are live — /prehensions, /propositions, /hits. every gesture on this cloth ' +
+    '(landed · ground · needs… · leave · lay) is muslin-local: nothing posts, the graph is untouched. ' +
+    'leaving is allowed. ?list= seats another bucket at this table.';
+}
+
+function updateCounts() {
+  const all = Object.values(cards);
+  const c = { hallie: 0, fable: 0, center: 0, shelf: 0 };
+  for (const o of all) {
+    const k = o.line.need.kind;
+    if (k === 'landed') c.shelf++;
+    else if (k === 'hallie' || k === 'fable') c[k]++;
+    else c.center++;
+  }
+  document.getElementById('counts').innerHTML = all.length
+    ? `${all.length} line${all.length === 1 ? '' : 's'} on the table` +
+      (c.hallie ? ` · <b>${c.hallie}</b> toward hallie` : '') +
+      (c.fable ? ` · <b>${c.fable}</b> toward fable` : '') +
+      (c.center ? ` · ${c.center} loose in the middle` : '') +
+      (c.shelf ? ` · ${c.shelf} rested` : '')
+    : 'nothing is laid at this table yet — and nothing owed';
+}
+
+function drawCrumb() {
+  const d = document.getElementById('crumb');
+  d.innerHTML = '';
+  stack.forEach((slug, i) => {
+    const here = i === stack.length - 1;
+    const s = document.createElement('span');
+    s.className = here ? 'here' : 'up';
+    s.textContent = title(slug);
+    if (!here) s.onclick = () => { stack.length = i + 1; render(); };
+    d.appendChild(s);
+    if (!here) { const sep = document.createElement('span'); sep.className = 'sep'; sep.textContent = '›'; d.appendChild(sep); }
+  });
+}
+
+function drawCard(ln) {
+  const landed = ln.need.kind === 'landed', grounded = ln.need.kind === 'ground';
+  const w = ln.cluster ? 190 : 160, h = ln.cluster ? 52 : 38;
+  const g = el('g', { class: 'card' });
+  g.style.transform = `translate(${ln.x}px, ${ln.y}px)`;
+  el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: ln.cluster ? 8 : 4,
+    fill: landed ? '#14161c' : grounded ? '#10131a' : ln.cluster ? '#141a26' : 'url(#cardface)',
+    stroke: landed ? '#6b5326' : grounded ? '#1d2330' : ln.cluster ? '#2e3a52' : '#33405a',
+    'stroke-width': 1, 'stroke-dasharray': ln.cluster ? '4 3' : 'none',
+    opacity: landed ? .8 : grounded ? .7 : 1 }, g);
+  const t = el('text', { x: 0, y: ln.cluster ? -8 : -2, 'text-anchor': 'middle', class: 'cardtitle' }, g);
+  t.textContent = trunc(ln.laid || title(ln.slug), ln.cluster ? 30 : 25);
+  if (landed || grounded) t.setAttribute('opacity', .45);
+  const word = el('text', { x: 0, y: ln.cluster ? 8 : 12, 'text-anchor': 'middle', class: 'cardword' }, g);
+  word.textContent = ln.cluster
+    ? `a gathered cloth — ${plansOut[ln.slug].length} line${plansOut[ln.slug].length === 1 ? '' : 's'} within · enter`
+    : trunc(wordOf(ln.slug, ln.need), 34);
+  if (landed) word.setAttribute('fill', 'var(--amber)'), word.setAttribute('opacity', .6);
+  if (grounded) word.setAttribute('opacity', .6);
+  if (ln.cluster) el('text', { x: 0, y: 22, 'text-anchor': 'middle', class: 'cardword', opacity: .5 }, g)
+    .textContent = trunc(wordOf(ln.slug, ln.need), 34);
+
+  cards[ln.slug] = { g, x: ln.x, y: ln.y, line: ln, rectW: w, rectH: h, wordEl: word, titleEl: t };
+
+  g.addEventListener('mouseenter', () => hoverCard(ln.slug, true));
+  g.addEventListener('mouseleave', () => hoverCard(ln.slug, false));
+  g.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (ln.cluster) { stack.push(ln.slug); render(); return; }
+    openMenu(ln.slug);
+  });
+}
+
+// hover: the dotted sight-line to the seat it needs; that seat brightens
+function hoverCard(slug, on) {
+  sightG.innerHTML = '';
+  for (const k in seats) { seats[k].glow.setAttribute('opacity', .7); seats[k].label.style.opacity = ''; }
+  if (!on) return;
+  const c = cards[slug]; if (!c) return;
+  const need = c.line.need;
+  if (need.kind === 'hallie' || need.kind === 'fable') {
+    const s = seats[need.kind];
+    M.sightLine(sightG, c.x, c.y + (need.kind === 'fable' ? c.rectH / 2 : -c.rectH / 2),
+      s.x, s.y + (need.kind === 'fable' ? -8 : 8), { opacity: .7 });
+    s.glow.setAttribute('opacity', 1);
+    s.label.style.opacity = .95;
+  } else if (need.kind === 'waits') {
+    const o = cards[need.on];
+    if (o) M.sightLine(sightG, c.x, c.y, o.x, o.y, { stroke: '#4a5468', opacity: .6 });
+    else {
+      M.sightLine(sightG, c.x, c.y, T.tx + 10, c.y, { stroke: '#4a5468', opacity: .5 });
+      el('text', { x: T.tx + 14, y: c.y - 6, class: 'quietnote', opacity: .7 }, sightG)
+        .textContent = trunc(title(need.on), 28) + ' — at another table';
+    }
+  }
+}
+
+// ---- gestures (all local; the cloth remembers, the graph does not) ----
+let menuEl = null, askEl = null;
+function closeMenu() {
+  if (menuEl) menuEl.remove(), menuEl = null;
+  if (askEl) askEl.remove(), askEl = null;
+}
+document.body.addEventListener('click', closeMenu);
+
+function openMenu(slug) {
+  closeMenu();
+  const c = cards[slug];
+  const m = document.createElement('div'); m.className = 'menu';
+  m.style.left = Math.min(W - 160, c.x + c.rectW / 2 + 8) + 'px';
+  m.style.top = Math.max(8, c.y - 20) + 'px';
+  m.addEventListener('click', ev => ev.stopPropagation());
+  const add = (label, fn) => {
+    const b = document.createElement('button'); b.innerHTML = label; b.onclick = fn; m.appendChild(b);
+  };
+  add('landed', () => askPhrase(slug, 'how did it land? (optional — enter to rest it)', phrase => {
+    localLanded[slug] = phrase; reseat(slug);
+  }));
+  add('ground', () => askPhrase(slug, 'what did it teach? (optional — enter to rest it)', phrase => {
+    localGround[slug] = phrase; reseat(slug);
+  }));
+  add("needs hallie's cut", () => { localNeeds[slug] = 'hallie'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
+  add("needs fable's hands", () => { localNeeds[slug] = 'fable'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
+  add('needs no one — open', () => { localNeeds[slug] = 'open'; delete localLanded[slug]; delete localGround[slug]; reseat(slug); closeMenu(); });
+  add('leave <span class="hint">— first-class</span>', () => { leaveTable(slug); closeMenu(); });
+  document.body.appendChild(m); menuEl = m;
+}
+
+function askPhrase(slug, placeholder, done) {
+  closeMenu();
+  const c = cards[slug];
+  const d = document.createElement('div'); d.className = 'ask';
+  d.style.left = Math.max(8, c.x - 125) + 'px';
+  d.style.top = (c.y + c.rectH / 2 + 8) + 'px';
+  d.addEventListener('click', ev => ev.stopPropagation());
+  const inp = document.createElement('input');
+  inp.placeholder = placeholder; inp.maxLength = 90;
+  const rest = () => { const v = inp.value.trim(); closeMenu(); done(v); };
+  inp.onkeydown = e => { if (e.key === 'Enter') rest(); if (e.key === 'Escape') { inp.value = ''; rest(); } };
+  inp.onblur = rest;
+  d.appendChild(inp); document.body.appendChild(d); askEl = d;
+  inp.focus();
+}
+
+// the re-aim, visible as motion across the table
+function reseat(slug) {
+  const c = cards[slug]; if (!c) return;
+  const need = needOf(slug);
+  c.line.need = need;
+  let x, y;
+  if (need.kind === 'landed') {
+    const onShelf = Object.values(cards).filter(o => o !== c && o.line.need.kind === 'landed').length;
+    x = T.shelfX + T.shelfW / 2; y = T.ty + 64 + onShelf * 46;
+    c.g.querySelector('rect').setAttribute('stroke', '#6b5326');
+    c.g.querySelector('rect').setAttribute('fill', '#14161c');
+    c.g.querySelector('rect').setAttribute('opacity', .8);
+    c.titleEl.setAttribute('opacity', .45);
+    c.wordEl.setAttribute('fill', 'var(--amber)'); c.wordEl.setAttribute('opacity', .6);
+  } else if (need.kind === 'ground') {
+    x = c.x; y = c.y;   // it rests where it lies, sinking into the cloth
+    c.g.querySelector('rect').setAttribute('stroke', '#1d2330');
+    c.g.querySelector('rect').setAttribute('fill', '#10131a');
+    c.g.querySelector('rect').setAttribute('opacity', .7);
+    c.titleEl.setAttribute('opacity', .45);
+    c.wordEl.setAttribute('fill', 'var(--dim)'); c.wordEl.setAttribute('opacity', .6);
+  } else {
+    const clampX = Math.max(T.ax + 90, Math.min(T.ax + T.aw - 90, c.x));
+    x = clampX; y = regionY(need.kind === 'hallie' || need.kind === 'fable' ? need.kind : 'center')
+      + (hash('y' + slug) % 25) - 12;
+    c.g.querySelector('rect').setAttribute('stroke', '#33405a');
+    c.g.querySelector('rect').setAttribute('fill', 'url(#cardface)');
+    c.g.querySelector('rect').setAttribute('opacity', 1);
+    c.titleEl.setAttribute('opacity', .85);
+    c.wordEl.setAttribute('fill', 'var(--dim)'); c.wordEl.setAttribute('opacity', 1);
+  }
+  c.wordEl.textContent = trunc(wordOf(slug, need), 34);
+  c.x = x; c.y = y;
+  c.g.style.transform = `translate(${x}px, ${y}px)`;
+  sightG.innerHTML = '';
+  updateCounts();
+}
+
+function leaveTable(slug) {
+  const c = cards[slug]; if (!c) return;
+  localLeft.add(slug);
+  c.g.style.opacity = 0;
+  const note = el('text', { x: c.x, y: c.y, 'text-anchor': 'middle', class: 'quietnote', opacity: .8 });
+  note.textContent = 'it left the table — that is allowed';
+  setTimeout(() => { c.g.remove(); delete cards[slug]; updateCounts(); }, 950);
+  setTimeout(() => note.remove(), 2600);
+}
+
+// lay a line at the table edge — it drifts in, open, asking no one yet
+function layLine() {
+  const inp = document.getElementById('layinp');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  const slug = 'laid-' + hash(text + Date.now());
+  laid.push({ slug, title: text });
+  const ln = { slug, laid: text, need: { kind: 'open' }, cluster: false,
+    x: T.tx + 90, y: T.ty + T.th + 14 };
+  drawCard(ln);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const c = cards[slug];
+    c.x = T.ax + 90 + hash(slug) % Math.max(40, (T.aw - 180));
+    c.y = T.cyCenter + (hash('y' + slug) % 25) - 12;
+    c.g.style.transform = `translate(${c.x}px, ${c.y}px)`;
+    updateCounts();
+  }));
+}
+document.getElementById('laygo').onclick = layLine;
+document.getElementById('layinp').onkeydown = e => { if (e.key === 'Enter') layLine(); };
+
+addEventListener('resize', render);
+load();
+</script>
+</body>
+</html>
