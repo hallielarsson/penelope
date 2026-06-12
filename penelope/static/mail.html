@@ -307,9 +307,19 @@ function folderData(g) {
   const offered = (g.plansBy.get(YESTERDAY) || [])
     .filter(s => !g.landedOn.has(s) && !inShadow.has(s) && !today.includes(s));
   const sprint = (g.plansBy.get(SPRINT) || []).filter(s => !inShadow.has(s)).sort(byHeat(g));
-  // did-it'd trub leaves the inbox (her trub: marked things kept staring back)
-  const inbox = g.rems.filter(r => !g.landedOn.has(r.slug)).slice(-30).reverse();
-  return { today, offered, sprint, inbox };
+  // did-it'd trub leaves the inbox (her trub: marked things kept staring back);
+  // planned trub lives in its plan, not here (her 12:17: "still in my inbox
+  // even though it also says in next session"); a rider on a landed letter
+  // goes quiet — its purpose is served, it's with the builder (her 12:20)
+  const plannedTrub = g.rems.filter(r =>
+    !g.landedOn.has(r.slug) && (g.planners.get(r.slug) || []).length);
+  const loose = g.rems.filter(r =>
+    !g.landedOn.has(r.slug) && !(g.planners.get(r.slug) || []).length);
+  const ridesLanded = r => (g.bySubject.get(r.slug) || [])
+    .some(e => e.predicate === 'prehends' && g.landedOn.has(e.object));
+  const inbox = loose.slice(-30).reverse()
+    .sort((a, b) => (ridesLanded(a) ? 1 : 0) - (ridesLanded(b) ? 1 : 0));
+  return { today, offered, sprint, inbox, plannedTrub, ridesLanded };
 }
 
 function render() {
@@ -422,13 +432,17 @@ function renderList(fd) {
     compose(box, SPRINT, 'add a line to the sprint');
   } else if (S.folder === 'inbox') {
     lt.textContent = 'Inbox — trub';
-    ls.textContent = `${g.rems.length} open · newest ${fd.inbox.length} shown`;
+    ls.textContent = `${g.rems.length} open · ${fd.plannedTrub.length} live in plans · newest ${fd.inbox.length} loose shown`;
     for (const r of fd.inbox) {
+      const quiet = fd.ridesLanded(r);
       msgRow(box, r.slug, g, { from: r.reported_by || '—', kind: 'miss',
-        title: title(r.slug, g) });
+        title: title(r.slug, g),
+        need: quiet ? { word: 'rides a landed letter — with the builder', cls: 'aside', me: false } : undefined });
     }
     const m = document.createElement('div'); m.className = 'more-rest';
-    m.textContent = `${g.rems.length - fd.inbox.length} older trub settles below`;
+    m.textContent = (fd.plannedTrub.length
+      ? `${fd.plannedTrub.length} planned trub live in their plans · ` : '')
+      + `${g.rems.length - fd.plannedTrub.length - fd.inbox.length} older trub settles below`;
     box.appendChild(m);
     compose(box, 'inbox', "there's trub");
   } else if (S.folder === 'shadow') {
