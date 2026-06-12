@@ -448,6 +448,14 @@ function renderRead() {
       }));
       act('mine', () => whoAmI(me => pend(`yours, ${me}`, () =>
         POST(`/stories/${slug}/assign`, { person: me }))));
+      act('miss…', () => withNote(tb, 'what missed? how did it feel?', v => {
+        // the miss verb (her ask 6/12): the felt miss lands against THIS story,
+        // right where you are — sign-off door, verdict miss, your own line
+        if (!v) return;
+        whoAmI(me => pend('the miss is recorded here', () =>
+          POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'miss', felt: v })));
+      }));
+      if (kind === 'remainder') act('rest into…', () => openFinder(pane, slug));
       act('ask…', () => withNote(tb, 'name: question — e.g. "chris: is this the right cut?"', v => {
         if (!v) return;
         const m = v.match(/^(\w+)\s*[:,]\s*(.*)$/);
@@ -468,6 +476,101 @@ function renderRead() {
   sl.textContent = slug + (p.phase ? ' · ' + p.phase : '') + (p.kind ? ' · ' + p.kind : '');
   pane.appendChild(sl);
 }
+// ── the story finder (her cut, rem-design-cut-hallie-6-12-her): search OR
+// descend — start at a sublime, walk down through what exists, rest the miss
+// into a story, or make a new one right there (promote: born + rested in one
+// breath). The › between steps is a PREHENSION, never a folder — the word for
+// it is her open name-fork (observes / assumes exists / leans on).
+function openFinder(pane, remSlug) {
+  const old = pane.querySelector('.finder'); if (old) old.remove();
+  const g = S.g;
+  const box = document.createElement('div'); box.className = 'finder';
+  box.style.cssText = 'max-width:620px;margin:14px 0;background:var(--paper);' +
+    'border:1px solid var(--faint);border-radius:5px;padding:10px 12px';
+  const crumb = document.createElement('div');
+  crumb.style.cssText = 'font-size:11.5px;color:var(--dim);margin-bottom:6px';
+  const inp = document.createElement('input');
+  inp.placeholder = 'type to search · or walk down from a star · esc closes';
+  inp.style.cssText = 'width:100%;background:none;border:none;border-bottom:1px solid var(--faint);' +
+    'color:var(--ink);font-size:12.5px;outline:none;padding:3px 2px;box-sizing:border-box';
+  const list = document.createElement('div');
+  list.style.cssText = 'margin-top:6px;max-height:300px;overflow-y:auto';
+  box.appendChild(crumb); box.appendChild(inp); box.appendChild(list);
+  let path = [];   // descend path of slugs (starts empty = the sky)
+  const close = () => box.remove();
+  const row = (label, cls, on) => {
+    const d = document.createElement('div');
+    d.textContent = label;
+    d.style.cssText = 'padding:3px 6px;font-size:12.5px;cursor:pointer;border-radius:3px;' +
+      (cls === 'star' ? 'color:var(--star)' : cls === 'make' ? 'color:var(--amber);font-style:italic'
+       : cls === 'rest' ? 'color:var(--sight)' : 'color:var(--dim)');
+    d.onmouseenter = () => d.style.background = '#1a2230';
+    d.onmouseleave = () => d.style.background = 'none';
+    d.onclick = on;
+    list.appendChild(d); return d;
+  };
+  const childrenOf = slug => {
+    const out = [];
+    for (const e of (g.bySubject.get(slug) || []))
+      if (['lures', 'plans', 'prehends'].includes(e.predicate) && g.propOf.has(e.object))
+        out.push(e.object);
+    return [...new Set(out)];
+  };
+  const restInto = story => pend(`rests into “${title(story, g)}”`, () =>
+    POST(`/remainders/${remSlug}/resolve`, { into_slug: story }));
+  const makeHere = (parent) => {
+    const t = (g.propOf.get(remSlug) || {}).content || '';
+    withNote(box, 'name the new story · enter', name => {
+      if (!name) return;
+      pend(`a new story holds it — “${name.slice(0, 40)}”`, async () => {
+        const born = await POST(`/remainders/${remSlug}/promote`,
+          { kind: 'story', title: t, short_name: name });
+        if (!born.ok || !parent) return born;
+        const { promoted_to } = await born.json();
+        // aim it into place when "here" is a cut (a sprint plans it); a star
+        // can't be grasped (no_grasping_the_sublime) — the story stays beneath it
+        if (parent.startsWith('sprint')) return POST(`/sprints/${parent}/plan`, { story_slug: promoted_to });
+        return { ok: true, json: async () => ({}) };
+      });
+    });
+  };
+  const render = () => {
+    list.innerHTML = '';
+    crumb.textContent = path.length
+      ? path.map(s => title(s, g)).join('  ›  ') + '   (› is a prehension, not a folder)'
+      : 'the sky — pick a star, or search';
+    const needle = inp.value.trim().toLowerCase();
+    if (needle) {
+      const cands = [...g.propOf.values()]
+        .filter(p => (p.kind === 'user-story' || p.kind === 'bugfix' || p.kind === 'sprint'))
+        .filter(p => (p.short_name || '').toLowerCase().includes(needle)
+          || p.slug.includes(needle) || smooth(p.content).toLowerCase().includes(needle))
+        .slice(0, 8);
+      for (const p of cands)
+        row(`rest into: ${p.short_name || title(p.slug, g)}`, 'rest', () => { close(); restInto(p.slug); });
+      if (!cands.length) row('nothing matches — walk down from a star instead', '', () => {});
+      return;
+    }
+    const here = path[path.length - 1] || null;
+    const kids = here ? childrenOf(here)
+      : [...g.propOf.values()].filter(p => p.kind === 'sublime').map(p => p.slug);
+    for (const k of kids) {
+      const p = g.propOf.get(k) || {};
+      const deeper = childrenOf(k).length;
+      if (p.kind === 'user-story' || p.kind === 'bugfix')
+        row(`rest into: ${p.short_name || title(k, g)}`, 'rest', () => { close(); restInto(k); });
+      else
+        row(`${p.kind === 'sublime' ? '✦ ' : ''}${p.short_name || title(k, g)}${deeper ? '  ›' : ''}`,
+          p.kind === 'sublime' ? 'star' : '', () => { path.push(k); render(); });
+    }
+    if (here) row('+ make a new story here', 'make', () => { close(); makeHere(here); });
+    if (path.length) row('‹ back up', '', () => { path.pop(); render(); });
+  };
+  inp.oninput = render;
+  inp.onkeydown = e => { if (e.key === 'Escape') close(); };
+  pane.appendChild(box); render(); inp.focus();
+}
+
 function withNote(tb, ph, done) {
   const i = document.createElement('input'); i.placeholder = ph; i.maxLength = 110;
   let settled = false;
