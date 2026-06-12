@@ -454,18 +454,42 @@ function renderRead() {
             felt: long ? `${subject} — ${long}` : subject })));
       }));
       if (kind === 'remainder') act('rest into…', () => openFinder(pane, slug));
-      act('ask…', () => withNote(tb, 'name: question — e.g. "chris: is this the right cut?"', v => {
-        if (!v) return;
-        const m = v.match(/^(\w+)\s*[:,]\s*(.*)$/);
-        if (!m) {   // no silent defaults on people (her mis-aimed ask, 6/12)
-          S.pending = { label: 'who is it for? start with their name —  "chris: …"', spoke: true };
-          renderRead(); setTimeout(() => { S.pending = null; renderRead(); }, 5000);
-          return;
-        }
-        const target = m[1].toLowerCase(), note = m[2];
-        whoAmI(me => pend(`asked ${target}`, () =>
-          POST(`/stories/${slug}/require-signoff`, { by: target, asked_by: me, note })));
-      }));
+      act('ask…', () => {
+        // her ask, through the tool (rem-claude-the-ask-button-is-yelling): no
+        // syntax to learn, nothing yells — offer the people first (the humane-
+        // picker lesson), then the question. No silent defaults on people either:
+        // you pick a person; you never get one assigned.
+        const pickRow = document.createElement('div');
+        pickRow.style.cssText = 'display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;align-items:center';
+        const lbl = document.createElement('span');
+        lbl.textContent = 'ask who? ';
+        lbl.style.cssText = 'font-size:12px;color:var(--dim)';
+        pickRow.appendChild(lbl);
+        const closePick = () => pickRow.remove();
+        const chip = name => {
+          const b = document.createElement('button'); b.textContent = name;
+          b.style.cssText = 'background:none;border:1px solid var(--faint);color:var(--ink);' +
+            'border-radius:10px;padding:2px 12px;cursor:pointer;font-size:12px';
+          b.onclick = () => {
+            closePick();
+            envelope(tb.parentElement, `your question for ${name}`,
+              'more, if it wants it', (subject, long) =>
+              whoAmI(me => pend(`asked ${name}`, () =>
+                POST(`/stories/${slug}/require-signoff`,
+                  { by: name, asked_by: me, note: long ? `${subject} — ${long}` : subject }))));
+          };
+          pickRow.appendChild(b);
+        };
+        fetch('/users').then(r => r.json()).catch(() => []).then(users => {
+          const names = [...new Set([...(users || []).map(u => u.handle), 'hallie', 'chris', 'claude'])]
+            .filter(Boolean).slice(0, 8);
+          for (const n of names) chip(n);
+          const x = document.createElement('button'); x.textContent = '×';
+          x.style.cssText = 'background:none;border:none;color:var(--dim);cursor:pointer';
+          x.onclick = closePick; pickRow.appendChild(x);
+        });
+        tb.parentElement.appendChild(pickRow);
+      });
     }
   }
   pane.appendChild(tb);

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — the trinity</title>
+<link rel="stylesheet" href="/static/muslin-palette.css">
+<script src="/static/muslin-stage.js"></script>
+<style>
+  /* MUSLIN: THE TRINITY (her cut, 6/12 — rem-design-cut-the-board-s-fate).
+     last plan → this plan → next plan, side by side, inside the mail's skin.
+     Click a letter: the detail docks BESIDE the column you clicked (between
+     this plan and next plan, if you clicked the middle). Migration is the
+     gesture between columns. The board rests in here.
+     GESTURES ARE CLOTH — nothing saves; the reads are live. */
+  html, body { overflow: hidden; font: 13.5px/1.55 -apple-system, "Helvetica Neue", sans-serif; }
+  :root { --faint: #2a3242; --paper: #131926; --rail: #0b0f16;
+          --ink: #dde2ea; --dim: #8892a6; }
+  #bar { padding: 10px 18px; border-bottom: 1px solid var(--faint); display: flex;
+    gap: 14px; align-items: baseline; }
+  #bar h1 { font-size: 13px; font-weight: 600; margin: 0; color: var(--star); }
+  #bar .tag { font-size: 10px; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+  #row { display: flex; height: calc(100vh - 41px); overflow-x: auto; }
+  .plan { min-width: 270px; max-width: 330px; flex: 1; border-right: 1px solid var(--faint);
+    overflow-y: auto; }
+  .plan.past { opacity: .82; }
+  .planhead { position: sticky; top: 0; background: var(--sky-deep, #0d1118); z-index: 2;
+    padding: 12px 14px 8px; border-bottom: 1px dashed var(--faint); }
+  .planhead .t { font-size: 12.5px; font-weight: 600; color: var(--star); }
+  .planhead .s { font-size: 11px; color: var(--dim); }
+  .msg { padding: 8px 14px; border-bottom: 1px solid #161c28; cursor: pointer; color: var(--ink); }
+  .msg:hover { background: #10151f; }
+  .msg.here { background: #1c2536; box-shadow: inset 2px 0 0 var(--sight); }
+  .msg .subj { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: block; }
+  .msg .word { font-size: 11px; color: var(--sight); opacity: .7; }
+  .msg .word.landed { color: var(--amber); opacity: 1; }
+  .msg[draggable="true"] { cursor: grab; }
+  .plan.drop-ok { outline: 2px dashed var(--sight); outline-offset: -4px; }
+
+  /* the detail — docks beside the column you clicked */
+  #detail { min-width: 340px; max-width: 460px; flex: 1.4; border-right: 1px solid var(--faint);
+    overflow-y: auto; padding: 18px 22px; background: #0e1420; }
+  #detail h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; color: var(--star); }
+  #detail .need { color: var(--sight); font-size: 12px; margin-bottom: 14px; }
+  #detail .body { color: var(--ink); line-height: 1.7; font-size: 13px; white-space: pre-wrap;
+    max-width: 420px; }
+  #detail .verbs { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 16px; }
+  #detail .verbs button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 4px; padding: 4px 11px; cursor: pointer; font-size: 12px; }
+  #detail .verbs button:hover { color: var(--ink); border-color: var(--ghost); }
+  #detail .simword { margin-top: 10px; font-size: 12px; color: var(--sight); font-style: italic; }
+  #detail .close { float: right; background: none; border: none; color: var(--dim);
+    cursor: pointer; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>The Plans</h1>
+  <span class="tag">muslin · gestures don't save · reads live</span>
+</div>
+<div id="row"></div>
+<details style="position:fixed; bottom:8px; left:10px; font-size:11px; color:var(--dim); max-width:430px;
+  background:var(--rail); border:1px solid var(--faint); border-radius:5px; padding:6px 10px; z-index:9">
+  <summary style="cursor:pointer">three questions — after you've moved things around</summary>
+  <ol style="margin:8px 0 4px; padding-left:18px; line-height:1.6">
+    <li>The detail docks beside the column you clicked. Right, or should it always live far right?</li>
+    <li>Drag a letter from last plan into next plan. Is that the migration gesture, or do you want a button rite?</li>
+    <li>Does this room replace the board for you — anything the board did that this can't?</li>
+  </ol>
+</details>
+<script>
+// THE TRINITY, cloth. last → this → next, live reads; detail docks where you click.
+const M = window.MuslinStage;
+const nice = M ? M.nice : s => s.replace(/^(sublime|sprint|story|bugfix|rem|hit)-/, '').replace(/-/g, ' ');
+const q = new URLSearchParams(location.search);
+const LAST = q.get('last') || 'sprint-consolidate-dev-surface';
+const THIS = q.get('this') || 'sprint-session-2026-06-12';
+const NEXT = q.get('next') || 'sprint-nail-the-plan-views';
+
+const S = { g: null, sel: null, selPlan: null, sim: {}, moved: {} };
+function smooth(c) { return (c || '').replace(/'\\''/g, "'"); }
+function title(slug, g) {
+  const p = g.propOf.get(slug);
+  if (p && p.short_name) return p.short_name;
+  let c = smooth(p && p.content); if (!c) return nice(slug);
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  let f = c.split(/[.—]/)[0].trim() || c;
+  if (f.length > 90 || f.length < 12) f = c.length <= 90 ? c : c.slice(0, 87).replace(/\s+\S*$/, '') + '…';
+  if (f === f.toUpperCase() && /[A-Z]{4}/.test(f)) f = f.charAt(0) + f.slice(1).toLowerCase();
+  return f;
+}
+function needsOf(slug, g) {
+  if (S.sim[slug]) return S.sim[slug];
+  if (g.landedOn.has(slug)) return { word: 'landed', cls: 'landed' };
+  const sig = g.signoffs.get(slug) || [];
+  if (sig.length) return { word: 'needs ' + sig.map(f => f.replace('frame-', '')).join(', '), cls: '' };
+  for (const c of g.prehendsOut.get(slug) || [])
+    if (g.completeOwner.has(c)) return { word: 'with ' + g.completeOwner.get(c).replace('frame-', ''), cls: '' };
+  return { word: 'open', cls: '' };
+}
+
+async function load() {
+  const [edges, props, hits] = await Promise.all([
+    fetch('/prehensions').then(r => r.json()),
+    fetch('/propositions').then(r => r.json()),
+    fetch('/hits').then(r => r.json()),
+  ]);
+  const push = (m, k, v) => { (m.get(k) || m.set(k, []).get(k)).push(v); };
+  const g = { plansBy: new Map(), signoffs: new Map(), prehendsOut: new Map(), completeOwner: new Map(),
+    propOf: new Map(props.map(p => [p.slug, p])),
+    landedOn: new Set(hits.map(h => h.confirms).filter(Boolean)) };
+  for (const e of edges) {
+    if (e.predicate === 'plans') push(g.plansBy, e.subject, e.object);
+    else if (e.predicate === 'owes-signoff') push(g.signoffs, e.object, e.subject);
+    else if (e.predicate === 'prehends') push(g.prehendsOut, e.subject, e.object);
+    else if (e.predicate === 'completes') g.completeOwner.set(e.object, e.subject);
+  }
+  S.g = g; render();
+}
+
+const PLANS = [
+  { slug: LAST, label: 'last plan', cls: 'past' },
+  { slug: THIS, label: 'this plan', cls: '' },
+  { slug: NEXT, label: 'next plan', cls: '' },
+];
+
+function render() {
+  const g = S.g, row = document.getElementById('row');
+  row.innerHTML = '';
+  for (const plan of PLANS) {
+    const col = document.createElement('div');
+    col.className = 'plan ' + plan.cls;
+    col.dataset.plan = plan.slug;
+    const lines = (g.plansBy.get(plan.slug) || [])
+      .filter(s => !(S.moved[s] && S.moved[s] !== plan.slug))
+      .concat(Object.keys(S.moved).filter(s => S.moved[s] === plan.slug
+        && !(g.plansBy.get(plan.slug) || []).includes(s)));
+    col.innerHTML = `<div class="planhead"><div class="t">${title(plan.slug, g)}</div>` +
+      `<div class="s">${plan.label} · ${lines.length} lines</div></div>`;
+    for (const s of lines) {
+      const need = needsOf(s, g);
+      const d = document.createElement('div');
+      d.className = 'msg' + (S.sel === s ? ' here' : '');
+      d.innerHTML = `<span class="subj">${title(s, g)}</span><span class="word ${need.cls}">${need.word}</span>`;
+      d.draggable = true;
+      d.ondragstart = ev => ev.dataTransfer.setData('text/plain', s);
+      d.onclick = () => { S.sel = s; S.selPlan = plan.slug; render(); };
+      col.appendChild(d);
+    }
+    // drag-and-fill: drop a letter from another plan into this one (cloth only)
+    col.ondragover = ev => { ev.preventDefault(); col.classList.add('drop-ok'); };
+    col.ondragleave = () => col.classList.remove('drop-ok');
+    col.ondrop = ev => {
+      ev.preventDefault(); col.classList.remove('drop-ok');
+      const s = ev.dataTransfer.getData('text/plain');
+      if (!s) return;
+      S.moved[s] = plan.slug;
+      S.sim[s] = { word: `brought here · muslin, nothing saved`, cls: '' };
+      render();
+    };
+    row.appendChild(col);
+    // the detail docks BESIDE the column you clicked (her spec: between this and next)
+    if (S.sel && S.selPlan === plan.slug) row.appendChild(detailPane());
+  }
+}
+
+function detailPane() {
+  const g = S.g, slug = S.sel;
+  const p = g.propOf.get(slug) || {};
+  const need = needsOf(slug, g);
+  const d = document.createElement('div');
+  d.id = 'detail';
+  d.innerHTML = `<button class="close">×</button>` +
+    `<h2></h2><div class="need">${need.word}</div><div class="body"></div>` +
+    `<div class="verbs"></div><div class="simword"></div>`;
+  d.querySelector('h2').textContent = title(slug, g);
+  d.querySelector('.body').textContent = smooth(p.content) || nice(slug);
+  d.querySelector('.close').onclick = () => { S.sel = null; render(); };
+  const verbs = d.querySelector('.verbs');
+  const simword = d.querySelector('.simword');
+  const act = (label, word) => {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onclick = () => { S.sim[slug] = { word: `${word} · muslin, nothing saved`, cls: word === 'landed' ? 'landed' : '' };
+      simword.textContent = `${word} — muslin, nothing saved`; render(); };
+    verbs.appendChild(b);
+  };
+  act('✓ did it', 'landed');
+  if (S.selPlan !== THIS) { const b = document.createElement('button');
+    b.textContent = '→ bring to this plan';
+    b.onclick = () => { S.moved[slug] = THIS; S.sim[slug] = { word: 'brought · muslin', cls: '' }; render(); };
+    verbs.appendChild(b); }
+  if (S.selPlan !== NEXT) { const b = document.createElement('button');
+    b.textContent = '⇥ set into next plan';
+    b.onclick = () => { S.moved[slug] = NEXT; S.sim[slug] = { word: 'set ahead · muslin', cls: '' }; render(); };
+    verbs.appendChild(b); }
+  act('skip', 'skipped');
+  act('later ›', 'later');
+  return d;
+}
+load();
+</script>
+</body>
+</html>
