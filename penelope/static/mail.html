@@ -89,6 +89,24 @@
   .msg.aside-row { opacity: .55; }
   .msg.landed-row { opacity: .6; }
   .msg.landed-row .dot { background: var(--amber); opacity: .5; }
+  /* pins and the bag — the counter in the rail, the handful in the inbox */
+  .counterhead { font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--dim); margin: 14px 10px 4px; }
+  .counterpin { display: flex; justify-content: space-between; align-items: center;
+    padding: 3px 10px; font-size: 11.5px; color: var(--ink); cursor: pointer; }
+  .counterpin:hover { background: #10151f; }
+  .counterpin .unpin { color: var(--dim); padding: 0 4px; }
+  .counterpin .unpin:hover { color: var(--ink); }
+  .gather { color: var(--dim); cursor: pointer; font-size: 12px; flex: none; padding-right: 2px; }
+  .gather.inhand { color: var(--sight); }
+  .bagbar { position: sticky; top: 0; z-index: 3; background: var(--rail, #0b0f16);
+    border-bottom: 1px solid var(--faint); padding: 8px 12px; display: flex; gap: 8px;
+    align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--ink); }
+  .bagchip { background: none; border: 1px solid var(--sight); color: var(--sight);
+    border-radius: 10px; padding: 2px 10px; cursor: pointer; font-size: 11.5px; }
+  .bagchip.down { border-color: var(--faint); color: var(--dim); }
+  .bagbar input { flex: 1; min-width: 170px; background: var(--paper); color: var(--ink);
+    border: 1px solid var(--faint); border-radius: 4px; font-size: 11.5px; padding: 3px 8px; outline: none; }
   /* physicality (her grant 6/12): letters SETTLE when a folder opens — trub
      settles; the eye learns arrival has weight */
   @keyframes settle { from { opacity: 0; transform: translateY(-5px); }
@@ -225,10 +243,16 @@ const YESTERDAY = q.get('yesterday') || 'sprint-consolidate-dev-surface';
 const SPRINT = q.get('sprint') || 'sprint-nail-the-plan-views';
 
 const S = { g: null, folder: 'today', sel: null, selKind: 'line', pending: null,
-  mode: 'mail', psel: null, pselPlan: null, viewAs: null };
+  mode: 'mail', psel: null, pselPlan: null, viewAs: null,
+  // pins and the bag (her wish 6/12): pins = the stories set out on the counter
+  // before trub hunting (kept across reloads); bag = the handful gathered this
+  // session, rested together into one story old or new
+  pins: new Set(JSON.parse(localStorage.getItem('penelope.pins') || '[]')),
+  bag: new Set() };
+function savePins() { localStorage.setItem('penelope.pins', JSON.stringify([...S.pins])); }
 // the eyes you borrow (temporary, session only); the hands stay yours —
 // visiting must never forge (rem-design-cut-hallie-6-12-fafo)
-function viewKey() { return S.viewAs || localStorage.getItem('penelope.who'); }
+function viewKey() { return S.viewAs || (typeof VISITOR !== 'undefined' && VISITOR) || localStorage.getItem('penelope.who'); }
 const PLAN_LAST = q.get('last') || 'sprint-team-26-05-25';
 const PLAN_THIS = q.get('this') || 'sprint-team-26-06-09';
 const PLAN_NEXT = q.get('next') || 'sprint-team-next';
@@ -240,8 +264,13 @@ function setMode(m) {
   render();
 }
 
-// who is at the mail (ask once, remember — the r96 identity pattern)
+// who is at the mail (ask once, remember — the r96 identity pattern).
+// THE VISITING GLASS (6/12): ?as=fable lets another pair of hands work this
+// glass in their OWN name — localStorage is origin-wide, so without this every
+// visiting gesture would sign as the resident. Loud banner, never quiet.
+const VISITOR = (q.get('as') || '').trim().toLowerCase() || null;
 function whoAmI(cb) {
+  if (VISITOR) return cb(VISITOR);
   const w = localStorage.getItem('penelope.who');
   if (w) return cb(w);
   const v = prompt('who are you? (first name)');
@@ -366,7 +395,7 @@ function render() {
   const sel = document.createElement('select');
   sel.style.cssText = 'background:var(--paper);color:var(--ink);border:1px solid var(--faint);' +
     'border-radius:3px;font-size:11px;padding:1px 4px;margin-left:4px';
-  const meName = localStorage.getItem('penelope.who') || 'you';
+  const meName = VISITOR || localStorage.getItem('penelope.who') || 'you';
   for (const n of [meName, 'chris', 'fable', 'claude'].filter((v, i, a) => a.indexOf(v) === i)) {
     const o = document.createElement('option'); o.value = n === meName ? '' : n;
     o.textContent = n === meName ? `${meName} (you)` : n;
@@ -394,6 +423,12 @@ function render() {
     note.textContent = `borrowed eyes — your gestures still sign as ${meName}`;
     va.appendChild(note);
   }
+  if (VISITOR) {
+    const vn = document.createElement('div');
+    vn.style.cssText = 'margin-top:3px;color:var(--amber);font-weight:600';
+    vn.textContent = `THE VISITING GLASS — every gesture here signs as ${VISITOR}`;
+    va.appendChild(vn);
+  }
   fl.appendChild(va);
   for (const [id, name, n, hot] of F) {
     const d = document.createElement('div');
@@ -408,6 +443,19 @@ function render() {
   pl.innerHTML = `<span>⇶ The Plans</span><span class="n">3</span>`;
   pl.onclick = () => { if (S.mode !== 'plans') setMode('plans'); };
   fl.appendChild(pl);
+  // the counter (her wish 6/12): the stories set out before trub hunting
+  if (S.pins.size) {
+    const h = document.createElement('div'); h.className = 'counterhead';
+    h.textContent = 'the counter'; fl.appendChild(h);
+    for (const p of S.pins) {
+      const row = document.createElement('div'); row.className = 'counterpin';
+      const nm = document.createElement('span'); nm.textContent = '📌 ' + title(p, g).slice(0, 26);
+      nm.onclick = () => { S.sel = p; S.selKind = 'line'; if (S.mode !== 'mail') setMode('mail'); else render(); };
+      const x = document.createElement('span'); x.textContent = '×'; x.className = 'unpin';
+      x.onclick = () => { S.pins.delete(p); savePins(); render(); };
+      row.appendChild(nm); row.appendChild(x); fl.appendChild(row);
+    }
+  }
   if (S.mode === 'plans') renderPlans();
   else { renderList(fd); renderRead(); }
 }
@@ -463,11 +511,43 @@ function renderList(fd) {
   } else if (S.folder === 'inbox') {
     lt.textContent = 'Inbox — trub';
     ls.textContent = `${g.rems.length} open · ${fd.plannedTrub.length} live in plans · newest ${fd.inbox.length} loose shown`;
+    // the bag bar (her wish 6/12): the handful in hand rests into a pinned
+    // story, or a new one named in a breath — the new bag joins the counter
+    if (S.bag.size) {
+      const bar = document.createElement('div'); bar.className = 'bagbar';
+      const lbl = document.createElement('span');
+      lbl.textContent = `${S.bag.size} in hand →`; bar.appendChild(lbl);
+      for (const p of S.pins) {
+        const c = document.createElement('button'); c.className = 'bagchip';
+        c.textContent = '📌 ' + title(p, g).slice(0, 22);
+        c.onclick = () => bagInto(p); bar.appendChild(c);
+      }
+      const ni = document.createElement('input');
+      ni.placeholder = 'a new story for the handful… · enter';
+      ni.value = localStorage.getItem('penelope.draft.bagnew') || '';
+      ni.oninput = () => localStorage.setItem('penelope.draft.bagnew', ni.value);
+      ni.onkeydown = e => { if (e.key === 'Enter' && ni.value.trim()) {
+        localStorage.removeItem('penelope.draft.bagnew'); bagNew(ni.value.trim()); } };
+      bar.appendChild(ni);
+      const down = document.createElement('button'); down.className = 'bagchip down';
+      down.textContent = '✕ put them down';
+      down.onclick = () => { S.bag.clear(); render(); };
+      bar.appendChild(down);
+      box.appendChild(bar);
+    }
     for (const r of fd.inbox) {
       const quiet = fd.ridesLanded(r);
-      msgRow(box, r.slug, g, { from: r.reported_by || '—', kind: 'miss',
+      const d = msgRow(box, r.slug, g, { from: r.reported_by || '—', kind: 'miss',
         title: title(r.slug, g),
         need: quiet ? { word: 'rides a landed letter — with the builder', cls: 'aside', me: false } : undefined });
+      const gb = document.createElement('span');
+      gb.className = 'gather' + (S.bag.has(r.slug) ? ' inhand' : '');
+      gb.textContent = S.bag.has(r.slug) ? '●' : '◯';
+      gb.title = 'gather — pick this up for the bag';
+      gb.onclick = ev => { ev.stopPropagation();
+        if (S.bag.has(r.slug)) S.bag.delete(r.slug); else S.bag.add(r.slug);
+        render(); };
+      d.querySelector('.row1').prepend(gb);
     }
     const m = document.createElement('div'); m.className = 'more-rest';
     m.textContent = (fd.plannedTrub.length
@@ -535,7 +615,9 @@ function pend(label, door, undoOf) {
         return;
       }
       const json = await res.json().catch(() => ({}));
-      const me = localStorage.getItem('penelope.who');
+      // the undo signs as the same hands that gestured — through whoAmI's
+      // resolution (the visiting glass caught this path signing as the resident)
+      const me = VISITOR || localStorage.getItem('penelope.who');
       const undoBody = (undoOf && me) ? undoOf(json, me) : null;
       S.pending = { label, spoke: true, undoBody };
       await load();   // the read after the write IS the verification
@@ -545,6 +627,36 @@ function pend(label, door, undoOf) {
     }
   })();
 }
+// the bag rests as one gesture (her wish 6/12): every gathered trub resolves
+// into the story; a new story is promoted from the FIRST of the handful so it
+// is born holding its origin, and the new bag joins the counter
+function bagInto(story) {
+  const handful = [...S.bag]; S.bag.clear();
+  pend(`${handful.length} rested into “${title(story, S.g).slice(0, 30)}”`, async () => {
+    let last = { ok: true, json: async () => ({}) };
+    for (const r of handful) {
+      last = await POST(`/remainders/${r}/resolve`, { into_slug: story });
+      if (!last.ok) return last;
+    }
+    return last;
+  });
+}
+function bagNew(titleText) {
+  const handful = [...S.bag]; S.bag.clear();
+  pend(`a new story holds ${handful.length} — ${titleText.slice(0, 34)}`, async () => {
+    const born = await POST(`/remainders/${handful[0]}/promote`,
+      { kind: 'story', title: titleText });
+    if (!born.ok) return born;
+    const { promoted_to } = await born.json();
+    for (const r of handful.slice(1)) {
+      const res = await POST(`/remainders/${r}/resolve`, { into_slug: promoted_to });
+      if (!res.ok) return res;
+    }
+    S.pins.add(promoted_to); savePins();
+    return { ok: true, json: async () => ({ slug: promoted_to }) };
+  });
+}
+
 async function takeBack() {
   const u = S.pending && S.pending.undoBody;
   S.pending = null;
@@ -732,6 +844,13 @@ function renderRead() {
           (j, me2) => j.miss ? { by: me2, remainder: j.miss } : null));
       }));
       if (kind === 'remainder') act('rest into…', () => openFinder(pane, slug));
+      else {
+        const pinned = S.pins.has(slug);
+        act(pinned ? '📌 unpin' : '📌 pin', () => {
+          if (pinned) S.pins.delete(slug); else S.pins.add(slug);
+          savePins(); render();
+        }, 'set this story out on the counter — gathered trub rests into it in one move');
+      }
       act('ask…', () => {
         // her ask, through the tool (rem-claude-the-ask-button-is-yelling): no
         // syntax to learn, nothing yells — offer the people first (the humane-
