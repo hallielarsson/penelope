@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>The Walk</title>
+<link rel="stylesheet" href="/static/muslin-palette.css">
+<style>
+  /* THE WALK, LIVE — rapid review, one card at a time, mobile-shaped
+     (Hallie's wardrobe verdict 6/11: the walk's office is rapid review).
+     Cloth: muslin-asks-walk.html. Doors: mail.html's pend / take-it-back.
+     ROUTE NOTE: do NOT edit app.py — the overlord adds GET /walk; this page
+     must work standalone at /static/walk.html. All asset paths are absolute
+     (/static/...) because relative paths 404 under route serving. */
+  html, body { overflow: auto; height: auto; min-height: 100%; }
+  body { font-size: 15px; line-height: 1.6; padding-bottom: 90px; }
+  #top { max-width: 520px; margin: 0 auto; padding: 14px 16px 0; }
+  #progress { color: var(--dim); font-size: 14px; letter-spacing: .04em; }
+  #progress b { color: var(--ink); font-weight: 500; }
+  #crumbs { color: var(--ghost); font-size: 13px; margin-top: 4px; min-height: 1em; }
+  #crumbs span { cursor: pointer; padding: 4px 2px; }
+  #crumbs span:hover { color: var(--ink); }
+  #crumbs .here { color: var(--dim); cursor: default; }
+
+  #card { max-width: 520px; margin: 14px auto 0; padding: 0 16px;
+    animation: cardin .22s ease; }
+  @keyframes cardin { from { opacity: 0; transform: translateY(8px); } }
+  .paper { border: 1px solid #3a4a6a; border-radius: 8px;
+    background: linear-gradient(#161d2b, #121826); box-shadow: 0 10px 34px #03050a99;
+    padding: 20px 20px 16px; }
+  .title { font-size: 20px; line-height: 1.4; color: var(--star); font-weight: 600; }
+  /* the time-code on the need-word: blue = still ahead, amber = happened,
+     grey = set aside — colors from the shared palette */
+  .needword { margin-top: 6px; font-size: 14px; color: var(--sight); }
+  .needword.landed { color: var(--amber); }
+  .needword.landed::after { content: ' ⊙'; }
+  .needword.aside { color: var(--dim); font-style: italic; }
+  .withins { margin-top: 4px; font-size: 13px; color: var(--dim); }
+  .content { margin-top: 16px; color: var(--ink); font-size: 15px; line-height: 1.7;
+    white-space: pre-wrap; word-break: break-word; }
+  .slugline { margin-top: 14px; color: var(--dim); font-family: ui-monospace, monospace;
+    font-size: 11px; }
+
+  .verbs { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+  .verbs button { background: none; border: 1px solid #2a3242; color: var(--ink);
+    border-radius: 6px; font-size: 15px; cursor: pointer; padding: 11px 16px;
+    min-height: 44px; font-family: inherit; }
+  .verbs button:hover { border-color: #46557a; }
+  .verbs button.quiet { color: var(--dim); }
+  .verbs .pad { width: 100%; }
+  .verbs .pad input { width: 100%; box-sizing: border-box; background: #11161f;
+    border: 1px solid #2a3242; color: var(--ink); padding: 11px 12px; border-radius: 6px;
+    font-size: 15px; outline: none; font-family: inherit; margin-bottom: 8px; }
+  .verbs .pad input:focus { border-color: #46557a; }
+  .verbs .pad input.trub { color: #c9a96a; }
+  .verbs .padrow { display: flex; gap: 9px; }
+
+  /* the closing read */
+  .readhead { text-align: center; color: var(--star); opacity: .5; font-size: 11px;
+    letter-spacing: .12em; text-transform: uppercase; margin-bottom: 14px; }
+  .readwords { text-align: center; font-size: 16px; color: var(--ink); line-height: 1.7; }
+
+  /* the pending write — six seconds of take-it-back, big tap target */
+  #pendbar { position: fixed; left: 0; right: 0; bottom: 0; display: none;
+    justify-content: center; gap: 12px; align-items: center; padding: 12px 16px 16px;
+    background: #0b0f16ee; border-top: 1px solid #2a3242; }
+  #pendbar .pword { color: var(--sight); font-size: 14px; font-style: italic; }
+  #pendbar .pword.spoke { color: #b5524a; }
+  #pendbar button { background: none; border: 1px solid var(--sight); color: var(--sight);
+    border-radius: 6px; font-size: 15px; cursor: pointer; padding: 10px 18px;
+    min-height: 44px; font-family: inherit; }
+
+  #timekey { max-width: 520px; margin: 18px auto 0; padding: 0 16px;
+    color: var(--dim); font-size: 11px; letter-spacing: .04em; }
+  #timekey .ahead { color: var(--sight); } #timekey .back { color: var(--amber); }
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="progress"></div>
+  <div id="crumbs"></div>
+</div>
+<div id="card"></div>
+<div id="timekey"><span class="ahead">blue = still ahead</span> ·
+  <span class="back">amber = happened</span> · grey = set aside</div>
+<div id="pendbar"></div>
+<script>
+// THE WALK — one card at a time through a bucket of lines, reading live and
+// writing through the real doors. A card with plans-children is itself a
+// deck: enter › swaps to its lines, the crumbs walk you back up.
+const q = new URLSearchParams(location.search);
+const ROOT = q.get('list') || 'sprint-session-2026-06-12';
+
+const nice = s => (s || '').replace(/^(sublime|sprint|story|bugfix|rem|hit|art|note)-/, '').replace(/-/g, ' ');
+const POST = (path, body) => fetch(path, { method: 'POST',
+  headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+// who is at the walk (ask once, remember — the same key the mail uses)
+function whoAmI(cb) {
+  const w = localStorage.getItem('penelope.who');
+  if (w) return cb(w);
+  const v = prompt('who are you? (first name)');
+  if (!v || !v.trim()) return;
+  localStorage.setItem('penelope.who', v.trim().toLowerCase());
+  cb(v.trim().toLowerCase());
+}
+
+function smooth(c) { return (c || '').replace(/'\\''/g, "'"); }
+function title(slug, g) {
+  const p = g.propOf.get(slug);
+  if (p && p.short_name) return p.short_name;
+  let c = smooth(p && p.content); if (!c) return nice(slug);
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  let f = c.split(/[.—]/)[0].trim() || c;
+  if (f.length > 90 || f.length < 12) f = c.length <= 90 ? c : c.slice(0, 87).replace(/\s+\S*$/, '') + '…';
+  if (f === f.toUpperCase() && /[A-Z]{4}/.test(f)) f = f.charAt(0) + f.slice(1).toLowerCase();
+  return f;
+}
+function needsOf(slug, g) {
+  const me = localStorage.getItem('penelope.who');
+  if (g.landedOn.has(slug)) return { word: 'landed', cls: 'landed', me: false };
+  // a not-quite IS an answer (her trub: the demand outlived the response) —
+  // a withheld sign-off quiets the letter and hands the ball back to the builder
+  for (const e of (g.byObject.get(slug) || [])) {
+    if (e.predicate !== 'prehends') continue;
+    const mp = g.propOf.get(e.subject);
+    const m = mp && (mp.content || '').match(/^(\w+) signed MISS on/);
+    if (m) return (me && m[1] === me)
+      ? { word: 'you said not quite — with the builder', cls: 'aside', me: false }
+      : { word: `${m[1]} said not quite`, cls: 'aside', me: false };
+  }
+  const sig = g.signoffs.get(slug) || [];
+  if (me && sig.some(f => f === 'frame-' + me)) return { word: 'needs you', cls: '', me: true };
+  if (sig.length) return { word: 'needs ' + sig.map(f => f.replace('frame-', '')).join(', '), cls: '', me: false };
+  for (const c of g.prehendsOut.get(slug) || [])
+    if (g.completeOwner.has(c)) return { word: 'with ' + g.completeOwner.get(c).replace('frame-', ''), cls: '', me: false };
+  if ((g.dependsOn.get(slug) || []).length) return { word: 'waits', cls: '', me: false };
+  return { word: 'open', cls: '', me: false };
+}
+
+// ---- live reads (the same shape the mail reads)
+let G = null;
+let trail = [];                 // [{ slug, lines, i }] — the last frame is where you stand
+const marks = new Map();        // slug → { kind, word } — what this walk did, locally
+
+async function load() {
+  let edges, props, hits;
+  try {
+    [edges, props, hits] = await Promise.all([
+      fetch('/prehensions').then(r => r.json()),
+      fetch('/propositions').then(r => r.json()),
+      fetch('/hits').then(r => r.json()),
+    ]);
+  } catch (e) {
+    document.getElementById('progress').innerHTML = '<b>the graph is not reachable.</b>';
+    return;
+  }
+  const push = (m, k, v) => { (m.get(k) || m.set(k, []).get(k)).push(v); };
+  const g = { plansBy: new Map(), planners: new Map(), signoffs: new Map(),
+    dependsOn: new Map(), prehendsOut: new Map(), completeOwner: new Map(),
+    bySubject: new Map(), byObject: new Map(),
+    propOf: new Map(props.map(p => [p.slug, p])),
+    landedOn: new Set(hits.map(h => h.confirms).filter(Boolean)) };
+  for (const e of edges) {
+    push(g.bySubject, e.subject, e); push(g.byObject, e.object, e);
+    if (e.predicate === 'plans') { push(g.plansBy, e.subject, e.object); push(g.planners, e.object, e.subject); }
+    else if (e.predicate === 'owes-signoff') push(g.signoffs, e.object, e.subject);
+    else if (e.predicate === 'depends-on') push(g.dependsOn, e.subject, e.object);
+    else if (e.predicate === 'prehends') push(g.prehendsOut, e.subject, e.object);
+    else if (e.predicate === 'completes') g.completeOwner.set(e.object, e.subject);
+  }
+  G = g;
+  if (!trail.length) trail = [{ slug: ROOT, i: 0 }];
+  for (const f of trail) {
+    f.lines = (g.plansBy.get(f.slug) || []).slice();
+    f.i = Math.min(f.i, f.lines.length);
+  }
+  render();
+}
+
+function isBucket(slug) { return (G.plansBy.get(slug) || []).length > 0; }
+function deckName(slug) {
+  const p = G.propOf.get(slug);
+  return (p && p.short_name) || nice(slug);
+}
+// a local mark wears the time-code: did/looks-right/not-quite happened (amber),
+// later/skip rest aside (grey) — until the graph's own read takes over on reload
+function needWord(slug) {
+  const m = marks.get(slug);
+  if (m) return { word: m.word, cls: (m.kind === 'later' || m.kind === 'skip') ? 'aside' : 'landed' };
+  return needsOf(slug, G);
+}
+
+// ---- tiny DOM hands
+function el(tag, cls, text, parent) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function btn(label, on, parent, cls) {
+  const b = el('button', cls || '', label, parent);
+  b.onclick = on; return b;
+}
+
+// ── the pending write: six seconds of take-it-back, then the door fires ──
+// a new gesture while one waits commits the earlier one right away — rapid
+// review must never lose a write.
+let pending = null;
+let spoke = null;
+function say(words) {
+  spoke = words; renderPend();
+  setTimeout(() => { spoke = null; renderPend(); }, 5000);
+}
+async function fire(p) {
+  clearTimeout(p.timer); clearInterval(p.tick);
+  try {
+    const res = await p.door();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))).detail || res.status;
+      say(`didn’t take — ${JSON.stringify(d).slice(0, 80)}`);
+    } else {
+      await load();   // the read after the write IS the verification
+    }
+  } catch (e) {
+    say('didn’t take — the graph is unreachable');
+  }
+}
+function pend(label, door, undo) {
+  if (pending && !pending.writing) { const old = pending; pending = null; fire(old); }
+  const p = { label, door, undo, left: 6 };
+  p.tick = setInterval(() => { p.left--; renderPend(); }, 1000);
+  p.timer = setTimeout(async () => {
+    p.writing = true; renderPend();
+    await fire(p);
+    if (pending === p) pending = null;
+    renderPend();
+  }, 6000);
+  pending = p; renderPend();
+}
+function takeBack() {
+  if (!pending || pending.writing) return;
+  clearTimeout(pending.timer); clearInterval(pending.tick);
+  const undo = pending.undo;
+  pending = null;
+  if (undo) undo();
+  renderPend();
+}
+function renderPend() {
+  const bar = document.getElementById('pendbar');
+  if (!pending && !spoke) { bar.style.display = 'none'; return; }
+  bar.style.display = 'flex'; bar.innerHTML = '';
+  if (spoke) { el('span', 'pword spoke', spoke, bar); return; }
+  el('span', 'pword', pending.writing ? `${pending.label} · writing…`
+    : `${pending.label} · writing in ${pending.left}s`, bar);
+  if (!pending.writing) btn('↩ take it back', takeBack, bar);
+}
+
+// ---- walking
+function advance() { const c = trail[trail.length - 1]; if (c.i < c.lines.length) c.i++; render(); }
+function retreat() { const c = trail[trail.length - 1]; if (c.i > 0) c.i--; render(); }
+function enter(slug) {
+  trail.push({ slug, lines: (G.plansBy.get(slug) || []).slice(), i: 0 });
+  render();
+}
+function ascendTo(depth) { trail = trail.slice(0, depth); render(); }
+function ascendOnward() { trail.pop(); advance(); }
+
+// a gesture marks the card, steps on, and queues the door; take-it-back
+// restores both the mark and where you stood
+function gesture(slug, kind, word, label, door) {
+  const prev = marks.get(slug) || null;
+  const depth = trail.length, i = trail[trail.length - 1].i;
+  marks.set(slug, { kind, word });
+  advance();
+  pend(label, door, () => {
+    if (prev) marks.set(slug, prev); else marks.delete(slug);
+    if (trail.length >= depth) { trail = trail.slice(0, depth); trail[depth - 1].i = i; }
+    render();
+  });
+}
+
+// the asking pad: one or two short fields inside the verb row, big enough to tap
+function pad(ges, mainPh, trubPh, onSend) {
+  ges.innerHTML = '';
+  const wrap = el('div', 'pad', null, ges);
+  const a = el('input', '', null, wrap); a.placeholder = mainPh; a.maxLength = 140;
+  let b = null;
+  if (trubPh) { b = el('input', 'trub', null, wrap); b.placeholder = trubPh; b.maxLength = 140; }
+  const row = el('div', 'padrow', null, wrap);
+  let done = false;
+  const settle = ok => {
+    if (done) return; done = true;
+    const av = a.value.trim(), bv = b ? b.value.trim() : '';
+    if (!ok || !av) { render(); return; }
+    onSend(av, bv);
+  };
+  btn('send', () => settle(true), row);
+  btn('never mind', () => settle(false), row, 'quiet');
+  const key = e => {
+    if (e.key === 'Enter') { if (b && e.target === a && !b.value) b.focus(); else settle(true); }
+    if (e.key === 'Escape') settle(false);
+    e.stopPropagation();
+  };
+  a.onkeydown = key; if (b) b.onkeydown = key;
+  a.focus();
+}
+
+function verbRow(ges, slug) {
+  ges.innerHTML = '';
+  const kind = (G.propOf.get(slug) || {}).kind || '';
+  if (isBucket(slug)) btn('enter ›', () => enter(slug), ges);
+  btn('✓ did it', () => pad(ges, 'what you did', 'and trub, if any — optional', (felt, trub) =>
+    whoAmI(me => gesture(slug, 'did', 'did it', `did it — ${felt.slice(0, 40)}`, () =>
+      POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+        felt: `did it: ${felt}`, remainder: trub || null })))), ges);
+  btn('👍 looks right', () => pad(ges, 'your word on it', 'and trub, if any — optional', (felt, trub) =>
+    whoAmI(me => gesture(slug, 'right', 'looks right', `looks right — ${felt.slice(0, 40)}`, () =>
+      POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+        felt: `looks right: ${felt}`, remainder: trub || null })))), ges);
+  btn('not quite…', () => pad(ges, 'what missed?', null, felt =>
+    whoAmI(me => gesture(slug, 'miss', 'not quite', `not quite — ${felt.slice(0, 40)}`, () =>
+      POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'miss', felt })))), ges);
+  btn('later ›', () => {
+    if (kind === 'remainder') gesture(slug, 'later', 'later', 'later — it comes back', () =>
+      POST(`/remainders/${slug}/defer`, { tier: 'younger' }));
+    else gesture(slug, 'later', 'later', 'later — out of this cut', () =>
+      POST(`/stories/${slug}/aim`, { column: 'backlog' }));
+  }, ges);
+  btn('skip', () => {
+    if (kind === 'remainder') gesture(slug, 'skip', 'skipped', 'skipped — it settles below', () =>
+      POST(`/remainders/${slug}/defer`, { tier: 'elder' }));
+    else gesture(slug, 'skip', 'skipped', 'skipped — it stops tapping', () =>
+      POST(`/stories/${slug}/banish`, {}));
+  }, ges);
+  btn('leave it', () => advance(), ges, 'quiet');   // leaving is whole; it makes no mark
+}
+
+// ---- render
+function render() {
+  if (!G) return;
+  const cur = trail[trail.length - 1];
+  const atRead = cur.i >= cur.lines.length;
+
+  const prog = document.getElementById('progress');
+  prog.innerHTML = '';
+  if (!cur.lines.length) {
+    el('b', '', deckName(cur.slug), prog);
+  } else if (atRead) {
+    el('span', '', `${cur.lines.length} walked · `, prog);
+    el('b', '', deckName(cur.slug), prog);
+  } else {
+    el('span', '', `${cur.i + 1} of ${cur.lines.length} · `, prog);
+    el('b', '', deckName(cur.slug), prog);
+  }
+
+  const crumbs = document.getElementById('crumbs');
+  crumbs.innerHTML = '';
+  if (trail.length > 1) trail.forEach((f, d) => {
+    if (d) crumbs.appendChild(document.createTextNode(' › '));
+    const s = el('span', d === trail.length - 1 ? 'here' : '', deckName(f.slug), crumbs);
+    if (d < trail.length - 1) s.onclick = () => ascendTo(d + 1);
+  });
+
+  const card = document.getElementById('card');
+  card.innerHTML = '';
+  const paper = el('div', 'paper', null, card);
+  const ges = el('div', 'verbs', null, card);
+
+  if (!cur.lines.length) {
+    el('div', 'readwords', 'this list has no lines of its own.', paper);
+    if (trail.length > 1) btn('‹ back up', () => ascendOnward(), ges);
+  } else if (atRead) {
+    // the closing read — plain counts, nothing scored
+    el('div', 'readhead', 'end of the deck', paper);
+    const t = { did: 0, right: 0, miss: 0, later: 0, skip: 0 };
+    for (const s of cur.lines) { const m = marks.get(s); if (m && t[m.kind] !== undefined) t[m.kind]++; }
+    const left = cur.lines.length - t.did - t.right - t.miss - t.later - t.skip;
+    const parts = [];
+    if (t.did) parts.push(`${t.did} did it`);
+    if (t.right) parts.push(`${t.right} looks right`);
+    if (t.miss) parts.push(`${t.miss} not quite`);
+    if (t.later) parts.push(`${t.later} for later`);
+    if (t.skip) parts.push(`${t.skip} skipped`);
+    parts.push(left === cur.lines.length ? `all ${left} left as they were` : `${left} left as they were`);
+    el('div', 'readwords', `you walked ${cur.lines.length}: ${parts.join(', ')}.`, paper);
+    btn('walk again', () => { cur.i = 0; render(); }, ges);
+    if (trail.length > 1) btn('‹ back up', () => ascendOnward(), ges);
+  } else {
+    const slug = cur.lines[cur.i];
+    el('div', 'title', title(slug, G), paper);
+    const need = needWord(slug);
+    el('div', 'needword ' + need.cls, need.word, paper);
+    if (isBucket(slug))
+      el('div', 'withins', `holds ${G.plansBy.get(slug).length} lines`, paper);
+    const p = G.propOf.get(slug) || {};
+    const body = smooth(p.content);
+    if (body) el('div', 'content', body, paper);
+    el('div', 'slugline', slug + (p.kind ? ' · ' + p.kind : ''), paper);
+    verbRow(ges, slug);
+  }
+  renderPend();
+}
+
+// keys: j / → forward, k / ← back, enter descends a card that plans
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight' || e.key === 'j') advance();
+  else if (e.key === 'ArrowLeft' || e.key === 'k') retreat();
+  else if (e.key === 'Enter') {
+    const cur = trail[trail.length - 1];
+    if (cur && cur.i < cur.lines.length && isBucket(cur.lines[cur.i])) enter(cur.lines[cur.i]);
+  }
+});
+load();
+</script>
+</body>
+</html>
