@@ -210,7 +210,8 @@ function folderData(g) {
   const offered = (g.plansBy.get(YESTERDAY) || [])
     .filter(s => !g.landedOn.has(s) && !inShadow.has(s) && !today.includes(s));
   const sprint = (g.plansBy.get(SPRINT) || []).filter(s => !inShadow.has(s));
-  const inbox = g.rems.slice(-30).reverse();
+  // did-it'd trub leaves the inbox (her trub: marked things kept staring back)
+  const inbox = g.rems.filter(r => !g.landedOn.has(r.slug)).slice(-30).reverse();
   return { today, offered, sprint, inbox };
 }
 
@@ -282,6 +283,7 @@ function renderList(fd) {
     const m = document.createElement('div'); m.className = 'more-rest';
     m.textContent = `${g.rems.length - fd.inbox.length} older trub settles below`;
     box.appendChild(m);
+    compose(box, 'inbox', "there's trub");
   } else if (S.folder === 'shadow') {
     lt.textContent = 'Shadow Realm';
     ls.textContent = `${g.shadow.length} resting`;
@@ -309,7 +311,7 @@ function compose(box, bucket, ph) {
           content: long ? `${subject} — ${long}` : subject,
           short_name: long ? subject : null,
           reported_by: me });
-        if (!born.ok) return born;
+        if (!born.ok || bucket === 'inbox') return born;   // bare trub just lands
         const { slug } = await born.json();
         return POST(`/sprints/${bucket}/plan`, { story_slug: slug });
       }));
@@ -372,6 +374,13 @@ function threadLetters(slug, g) {
     if (e.predicate === 'prehends' && e.subject === slug && g.completeOwner.has(e.object))
       return { who: g.completeOwner.get(e.object).replace('frame-', ''), when,
         body: 'took this one.', cls: 'act' };
+    // grief belongs in the correspondence: a miss prehending this letter IS a letter
+    if (e.predicate === 'prehends' && e.object === slug) {
+      const mp = g.propOf.get(e.subject);
+      if (mp && /signed MISS on/.test(mp.content || ''))
+        return { who: (mp.content.match(/^(\w+) signed MISS/) || [,'someone'])[1], when,
+          body: smooth(mp.content).replace(/^\w+ signed MISS on [^:]+:\s*/, ''), cls: 'act miss' };
+    }
     return null;
   };
   for (const e of (g.byObject.get(slug) || [])) { const l = speak(e); if (l) letters.push(l); }
@@ -445,7 +454,7 @@ function renderRead() {
       }));
       act('mine', () => whoAmI(me => pend(`yours, ${me}`, () =>
         POST(`/stories/${slug}/assign`, { person: me }))));
-      act('miss…', () => envelope(tb.parentElement, 'what missed?',
+      act('not quite…', () => envelope(tb.parentElement, 'what missed?',
         'the feel, the detail — as long as it wants', (subject, long) => {
         // the miss verb (her ask 6/12): the felt miss lands against THIS story,
         // right where you are — sign-off door, verdict miss, your own line
