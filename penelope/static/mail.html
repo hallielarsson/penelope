@@ -220,7 +220,7 @@ function render() {
   const F = [
     ['today', 'Today', fd.today.length + fd.offered.length, needy],
     ['sprint', 'The Sprint', fd.sprint.length, 0],
-    ['inbox', 'Inbox — misses', g.rems.length, 0],
+    ['inbox', 'Inbox — trub', g.rems.length, 0],
     ['shadow', 'Shadow Realm', g.shadow.length, 0],
   ];
   const fl = document.getElementById('folderlist'); fl.innerHTML = '';
@@ -273,14 +273,14 @@ function renderList(fd) {
     for (const s of fd.sprint) msgRow(box, s, g, { from: sName });
     compose(box, SPRINT, 'add a line to the sprint');
   } else if (S.folder === 'inbox') {
-    lt.textContent = 'Inbox — misses';
+    lt.textContent = 'Inbox — trub';
     ls.textContent = `${g.rems.length} open · newest ${fd.inbox.length} shown`;
     for (const r of fd.inbox) {
       msgRow(box, r.slug, g, { from: r.reported_by || '—', kind: 'miss',
         title: title(r.slug, g) });
     }
     const m = document.createElement('div'); m.className = 'more-rest';
-    m.textContent = `${g.rems.length - fd.inbox.length} older not shown`;
+    m.textContent = `${g.rems.length - fd.inbox.length} older trub settles below`;
     box.appendChild(m);
   } else if (S.folder === 'shadow') {
     lt.textContent = 'Shadow Realm';
