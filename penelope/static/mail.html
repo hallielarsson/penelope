@@ -456,10 +456,25 @@ function renderRead() {
     if (S.selKind === 'shadow') act('recall ›', () =>
       pend('recalled — it taps again', () => POST(`/stories/${slug}/recall`, {})));
     else {
-      act('✓ did it', () => withNote(tb, 'what you saw, if you want · enter', v =>
-        whoAmI(me => pend(v ? `did it — ${v}` : 'did it', () =>
-          POST('/hits', { content: `landed: ${title(slug, g)}`, note: v || null,
-            perceived_by: me, confirms: slug })))));
+      act('✓ did it', () => envelope(tb.parentElement, 'what you did / saw',
+        'more, if it wants it', (subject, long, t) =>
+        whoAmI(me => pend(`did it — ${subject.slice(0, 40)}`, () =>
+          POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+            felt: long ? `did it: ${subject} — ${long}` : `did it: ${subject}`,
+            remainder: t || null }))),
+        'and trub, if any — optional'));
+      act('👍 looks right', () => envelope(tb.parentElement, 'your word on it',
+        'more, if it wants it', (subject, long, t) =>
+        whoAmI(me => pend(`looks right — ${subject.slice(0, 40)}`, () =>
+          POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+            felt: long ? `looks right: ${subject} — ${long}` : `looks right: ${subject}`,
+            remainder: t || null }))),
+        'and trub, if any — optional'));
+      act('a word…', () => envelope(tb.parentElement, 'just a word — no verdict',
+        'more, if it wants it', (subject, long) =>
+        whoAmI(me => pend('your word is on the letter', () =>
+          POST(`/stories/${slug}/sign-off`, { by: me,
+            remainder: long ? `${subject} — ${long}` : subject })))));
       act('later ›', () => {
         if (kind === 'remainder') pend('later — it comes back', () =>
           POST(`/remainders/${slug}/defer`, { tier: 'younger' }));
@@ -649,7 +664,7 @@ function withNote(tb, ph, done) {
 // the envelope (her miss 6/12: my box is tiny): a short line + a body that
 // grows as long as it wants. Enter on the subject sends a short letter;
 // the body is there when the letter needs one (cmd/ctrl+enter sends, esc closes).
-function envelope(container, subjectPh, bodyPh, done) {
+function envelope(container, subjectPh, bodyPh, done, trubPh) {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'margin-top:6px;max-width:620px';
   const subj = document.createElement('input');
@@ -669,8 +684,9 @@ function envelope(container, subjectPh, bodyPh, done) {
   const settle = ok => {
     if (settled) return; settled = true;
     const s = subj.value.trim(), b = body.value.trim();
+    const t = trub ? trub.value.trim() : '';
     wrap.remove();
-    if (ok && s) done(s, b);
+    if (ok && s) done(s, b, t);
   };
   subj.onkeydown = e => {
     if (e.key === 'Escape') settle(false);
@@ -681,6 +697,18 @@ function envelope(container, subjectPh, bodyPh, done) {
     if (e.key === 'Escape') settle(false);
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) settle(true);
   };
+  // the trub rider (her multi: yay AND trub on the same commit)
+  let trub = null;
+  if (trubPh) {
+    trub = document.createElement('input');
+    trub.placeholder = trubPh;
+    trub.maxLength = 110;
+    trub.style.cssText = 'width:100%;box-sizing:border-box;background:var(--paper);' +
+      'border:1px solid var(--faint);border-top:none;color:var(--fuel);padding:5px 10px;' +
+      'font-size:12px;outline:none';
+    trub.onkeydown = e => { if (e.key === 'Escape') settle(false);
+      if (e.key === 'Enter') settle(true); };
+  }
   // the visible send (her trub 6/12: cmd+enter is invisible knowledge)
   const sendRow = document.createElement('div');
   sendRow.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:6px';
@@ -694,7 +722,9 @@ function envelope(container, subjectPh, bodyPh, done) {
   hint.textContent = 'esc closes';
   hint.style.cssText = 'font-size:11px;color:var(--dim);font-style:italic';
   sendRow.appendChild(send); sendRow.appendChild(hint);
-  wrap.appendChild(subj); wrap.appendChild(body); wrap.appendChild(sendRow);
+  wrap.appendChild(subj); wrap.appendChild(body);
+  if (trub) wrap.appendChild(trub);
+  wrap.appendChild(sendRow);
   container.appendChild(wrap); subj.focus();
   return wrap;
 }
