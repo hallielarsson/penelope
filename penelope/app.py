@@ -1088,6 +1088,40 @@ def mail() -> FileResponse:
     return FileResponse(_STATIC / "mail.html")
 
 
+class BeginIn(BaseModel):
+    by: str                            # whose hands open the plan
+    perishes: str | None = None        # the plan that perishes into this beginning
+    note: str | None = None
+
+
+@app.post("/sprints/{slug}/begin")
+def begin_plan(slug: str, body: BeginIn) -> dict:
+    """THE BEGINNING EVENT (her ruling 6/12, signed on the organizing-verb gate:
+    'a plan becomes current when the proposition of the plan is prehended by the
+    actual event of the plan beginning'). Births the begin-event occasion; the
+    event prehends THIS plan — that prehension IS currency, read not stored —
+    and gathers the plan that perishes into it (objective immortality: perished
+    into the next beginning, never deleted). The migration rite closes here."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no plan: {slug}")
+        ev = service.unique_slug(conn, service.slugify(f"begin {slug}", prefix="event"))
+        service.become(conn, ev,
+                       f"THE BEGINNING ({body.by}): {slug} begins"
+                       + (f" — {body.note}" if body.note else ""),
+                       became_by=body.by)
+        service.prehend(conn, ev, "prehends", slug, line=body.by,
+                        note="the actual event of the plan beginning — this prehension "
+                             "is what current means (her ruling, 6/12)")
+        if body.perishes:
+            service.prehend(conn, ev, "prehends", body.perishes, line=body.by,
+                            note=f"gathered — {body.perishes} perished into this beginning")
+        conn.commit()
+    return {"event": ev, "begins": slug, "perishes": body.perishes}
+
+
 @app.get("/walk")
 def walk() -> FileResponse:
     """THE WALK — one letter at a time on a small screen; every verb of the mail,

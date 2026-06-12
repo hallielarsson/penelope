@@ -375,6 +375,14 @@ async function load() {
     else if (e.predicate === 'prehends') push(g.prehendsOut, e.subject, e.object);
     else if (e.predicate === 'completes') g.completeOwner.set(e.object, e.subject);
   }
+  // does the beginning door exist yet? (it lands dormant; wakes at a restart
+  // she blesses — the rite's closing seat lights itself when it does)
+  if (S.hasBeginDoor === undefined) {
+    S.hasBeginDoor = false;
+    fetch('/openapi.json').then(r => r.json())
+      .then(o => { S.hasBeginDoor = !!(o.paths && o.paths['/sprints/{slug}/begin']); })
+      .catch(() => {});
+  }
   S.g = g; render();
 }
 
@@ -1230,6 +1238,9 @@ function renderPlans() {
     { slug: trio.next, label: 'next plan', cls: '' },
   ];
   for (const plan of COLS) {
+    // the rite takes the room (her 14:28: too much real estate) — while
+    // migrating, only this plan and the rite share the glass
+    if (S.migrate && plan.label !== 'this plan') continue;
     const col = document.createElement('div');
     col.className = 'plan ' + plan.cls;
     // an empty seat in the trinity: behind is just quiet; ahead is plannable
@@ -1303,15 +1314,37 @@ function renderPlans() {
 function migrationPane(trio, g, order) {
   const d = document.createElement('div');
   d.id = 'pdetail';
-  const open = (g.plansBy.get(trio.this) || [])
-    .filter(x => planHomeOf(x, g, order) === trio.this)
-    .filter(x => needsOf(x, g).cls !== 'landed');
+  // the rite body is a SNAPSHOT (her 14:29: pressed rest and nothing — every
+  // gesture was rebuilding the pane and rows shifted under her cursor mid-rite;
+  // now the list holds still and done rows strike through in place)
+  if (!S.migrateList) {
+    S.migrateList = (g.plansBy.get(trio.this) || [])
+      .filter(x => planHomeOf(x, g, order) === trio.this)
+      .filter(x => needsOf(x, g).cls !== 'landed');
+    S.migrateDone = {};
+  }
+  const open = S.migrateList;
+  const left = open.filter(x => !S.migrateDone[x]).length;
   d.innerHTML = `<button class="close">×</button><h2>the migration</h2>` +
-    `<div class="need">${open.length ? open.length + ' open — one word each' :
-      'the plan is clear — everything has its word'}</div><div class="mlines"></div>`;
-  d.querySelector('.close').onclick = () => { S.migrate = false; renderPlans(); };
+    `<div class="need">${left ? left + ' open — one word each' :
+      'every line has its word'}</div><div class="mlines"></div><div class="mclose"></div>`;
+  d.querySelector('.close').onclick = () => {
+    S.migrate = false; S.migrateList = null; S.migrateDone = null; renderPlans(); };
   const box = d.querySelector('.mlines');
   for (const x of open) {
+    if (S.migrateDone[x]) {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 0;' +
+        'border-bottom:1px solid #161c28;opacity:.45';
+      row.innerHTML = `<span style="flex:1;font-size:12.5px;color:var(--ink);' +
+        'text-decoration:line-through;overflow:hidden;text-overflow:ellipsis;' +
+        'white-space:nowrap"></span><span style="font-size:11.5px;color:var(--dim);' +
+        'font-style:italic;flex:none"></span>`;
+      row.children[0].textContent = title(x, g);
+      row.children[1].textContent = S.migrateDone[x];
+      box.appendChild(row);
+      continue;
+    }
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 0;' +
       'border-bottom:1px solid #161c28';
@@ -1332,24 +1365,49 @@ function migrationPane(trio, g, order) {
         b.onmouseleave = () => { b.style.color = 'var(--dim)'; }; }
       row.appendChild(b);
     };
+    const mark = word => { S.migrateDone[x] = word; };
     small('⇥ comes along', trio.next ? 'carries into the next plan' : 'cut the next plan first (the empty column offers it)',
-      () => pend(`“${title(x, g).slice(0, 30)}” comes along`, () =>
-        POST(`/sprints/${trio.next}/plan`, { story_slug: x }),
-        (j, me) => ({ by: me, plan: { sprint: trio.next, story: x } })), !trio.next);
+      () => { mark('comes along');
+        pend(`“${title(x, g).slice(0, 30)}” comes along`, () =>
+          POST(`/sprints/${trio.next}/plan`, { story_slug: x }),
+          (j, me) => ({ by: me, plan: { sprint: trio.next, story: x } })); }, !trio.next);
     small('✓ landed', 'it happened — say what you saw', () =>
-      envelope(row.parentElement, 'what landed', 'more, if it wants it', (su, lo) =>
-        whoAmI(me => pend(`landed — ${su.slice(0, 30)}`, () =>
-          POST(`/stories/${x}/sign-off`, { by: me, verdict: 'hit',
-            felt: lo ? `did it: ${su} — ${lo}` : `did it: ${su}` }),
-          (j, me2) => j.hit ? { by: me2, hit: j.hit } : null))));
+      envelope(row, 'what landed', 'more, if it wants it', (su, lo) =>
+        whoAmI(me => { mark('landed');
+          pend(`landed — ${su.slice(0, 30)}`, () =>
+            POST(`/stories/${x}/sign-off`, { by: me, verdict: 'hit',
+              felt: lo ? `did it: ${su} — ${lo}` : `did it: ${su}` }),
+            (j, me2) => j.hit ? { by: me2, hit: j.hit } : null); })));
     small('🌙 rests', 'stops tapping — the Shadow Realm holds it', () => {
       const kind = (g.propOf.get(x) || {}).kind || '';
+      mark('rests');
       if (kind === 'remainder') pend(`“${title(x, g).slice(0, 30)}” rests`, () =>
         POST(`/remainders/${x}/defer`, { tier: 'elder' }));
       else pend(`“${title(x, g).slice(0, 30)}” rests`, () =>
         POST(`/stories/${x}/banish`, {}));
     });
     box.appendChild(row);
+  }
+  // the rite closes with THE BEGINNING (her 14:35 + her ruling on the gate:
+  // currency IS the begin-event prehending the plan). The door wakes at a
+  // restart she blesses; until then the seat says so quietly.
+  const mc = d.querySelector('.mclose');
+  if (trio.next) {
+    if (S.hasBeginDoor) {
+      const b = document.createElement('button');
+      b.textContent = `⥅ the beginning — “${title(trio.next, g).slice(0, 28)}” becomes current`;
+      b.style.cssText = 'margin-top:16px;background:none;border:1px solid var(--amber);' +
+        'color:var(--amber);border-radius:4px;padding:6px 14px;cursor:pointer;font-size:12.5px';
+      b.onclick = () => whoAmI(me => pend(`the beginning — ${title(trio.next, g).slice(0, 30)} is current; ` +
+        `${title(trio.this, g).slice(0, 24)} perished into it`, () =>
+        POST(`/sprints/${trio.next}/begin`, { by: me, perishes: trio.this })));
+      mc.appendChild(b);
+    } else {
+      const n = document.createElement('div');
+      n.style.cssText = 'margin-top:16px;font-size:11.5px;color:var(--dim);font-style:italic';
+      n.textContent = 'the beginning event waits behind the next server restart';
+      mc.appendChild(n);
+    }
   }
   return d;
 }
