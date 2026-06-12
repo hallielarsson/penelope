@@ -1581,3 +1581,34 @@ revised, the gap kept as data. Parallax recorded: the wardrobe never cut the doo
 OPEN: her gates (adverb set, is-current, clerking approval, board fate, lines-vs-veils —
 her scratch doc read, the skip-is-a-veil reading laid); mulch-drone proposals pending;
 the walk's mobile office unwired; the 6/12 handoff layer owed at day's end.
+
+## r113–r127 — the afternoon the tool became the table (6/12, fable + her hands, live)
+She used the mail AS we built it; every miss arrived through the doors and most were fixed
+inside ten minutes. THE COURT REGISTER landed (hers): these are CASES — evidence + precedent
+build the case a story is complete, judge rules; LAWS became RULINGS (common law, citable,
+overturnable); restorative reading laid (five fits already built, the circle missing). TRUB
+is the floor word (fork closed). The forge-class died a fourth time (my "twice" — make it,
+take it; then her correction: make-it-take-it is the MALADAPTIVE success loop, re-lined).
+- the envelope (subject + growing body + visible ✉ send + trub riders) replaced every tiny box
+- verbs split on her body's word: ✓ did it (I did) / 👍 looks right (I approve) / a word…
+  (no verdict) / not quite… — all one composite sign-off door; A NOT-QUITE IS AN ANSWER
+  (withheld sign-offs quiet the letter: "you said not quite — with the builder"); the quiet
+  sinks (heat sort); ask… offers people chips (her in-tool letter to claude, answered + signed)
+- THE TRUB WORKFLOW (her ruling): post-hoc stories proposed with met/not-met, she signs the
+  STRUCTURE; the birth auto-lays process-trub (the process, never the person) — performed
+  retroactively on the day's four builds; three signed by her same hour
+- THE IMPORT CEREMONY WORKED (her grant): team sprints 26.05.25 (21 landed w/ the team's own
+  done-dates as hits), 26.06.09 (13+2), next (6) — precipitated from CT, dates as predicts
+  edges, society chained by prehends, three sublimes PROPOSED (deans-see-clearly /
+  extension-runs-itself / the-city-game-teaches); Trello and Penelope hold the same fortnight
+- THE PLANS: sprints-as-plans-in-sequence, live (the board's fate executed) — last|this|next,
+  detail docks beside the clicked column, drag = re-planning forward (lineage stays), then
+  INTEGRATED into the mail as a sliding mode (the rail never moves); walk + ledger went live
+  via zerg lings (flush-on-overlap take-it-back, the walk's fix, inherited by the mail)
+- light physicality (her grant, no sim): letters settle, landings touchdown once, mass reads
+  as ink-weight
+- fable's own trub recorded at her invitation (delivery-not-archaeology; a morning rite of my
+  own; doors for my hands; peer-user want) — she asked the arm what it needs
+OPEN: her ruling on the four structure proposals (three signed); the gates re-presented as
+case files (her not-quites asked for their trub visible); mulch clerking session; bearings
+drill-down (left rail); shadow folders (not by volume yet); the > arrow word; mine verb fate.
