@@ -169,6 +169,16 @@ function snippet(slug, g, t) {
 function needsOf(slug, g) {
   const me = localStorage.getItem('penelope.who');
   if (g.landedOn.has(slug)) return { word: 'landed', cls: 'landed', me: false };
+  // a not-quite IS an answer (her trub: the demand outlived the response) —
+  // a withheld sign-off quiets the letter and hands the ball back to the builder
+  for (const e of (g.byObject.get(slug) || [])) {
+    if (e.predicate !== 'prehends') continue;
+    const mp = g.propOf.get(e.subject);
+    const m = mp && (mp.content || '').match(/^(\w+) signed MISS on/);
+    if (m) return (me && m[1] === me)
+      ? { word: 'you said not quite — with the builder', cls: 'aside', me: false }
+      : { word: `${m[1]} said not quite`, cls: 'aside', me: false };
+  }
   const sig = g.signoffs.get(slug) || [];
   if (me && sig.some(f => f === 'frame-' + me)) return { word: 'needs you', cls: '', me: true };
   if (sig.length) return { word: 'needs ' + sig.map(f => f.replace('frame-', '')).join(', '), cls: '', me: false };
