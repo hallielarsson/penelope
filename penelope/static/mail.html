@@ -179,7 +179,12 @@
 const M = window.MuslinStage;
 const nice = M ? M.nice : s => s.replace(/^(sublime|sprint|story|bugfix|rem|hit|art|note)-/, '').replace(/-/g, ' ');
 const q = new URLSearchParams(location.search);
-const TODAY_LIST = q.get('today') || 'sprint-session-2026-06-12';
+let TODAY_LIST = q.get('today') || 'sprint-session-2026-06-12';
+const GROUNDS = [
+  ['sprint-session-2026-06-12', 'my session'],
+  ['sprint-tight-loop-fable-hallie', 'the tight loop'],
+  ['sprint-team-26-06-09', 'the team fortnight'],
+];
 const YESTERDAY = q.get('yesterday') || 'sprint-consolidate-dev-surface';
 const SPRINT = q.get('sprint') || 'sprint-nail-the-plan-views';
 
@@ -324,6 +329,19 @@ function render() {
   }
   sel.onchange = () => { S.viewAs = sel.value || null; render(); };
   va.append('looking as'); va.appendChild(sel);
+  // standing in — the ground knob (her landing: one situate control, two parts;
+  // looking-as borrows concerns, standing-in borrows ground). Session-state only.
+  const gv = document.createElement('div'); gv.style.cssText = 'margin-top:4px';
+  const gsel = document.createElement('select');
+  gsel.style.cssText = sel.style.cssText;
+  for (const [slug, name] of GROUNDS) {
+    const o = document.createElement('option'); o.value = slug; o.textContent = name;
+    if (TODAY_LIST === slug) o.selected = true;
+    gsel.appendChild(o);
+  }
+  gsel.onchange = () => { TODAY_LIST = gsel.value; S.sel = null; S.folder = 'today'; render(); };
+  gv.append('standing in'); gv.appendChild(gsel);
+  va.appendChild(gv);
   if (S.viewAs) {
     const note = document.createElement('div');
     note.style.cssText = 'margin-top:3px;color:var(--amber);font-style:italic';
