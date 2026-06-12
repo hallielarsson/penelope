@@ -1025,6 +1025,24 @@ def board() -> FileResponse:
     return FileResponse(_STATIC / "index.html")
 
 
+@app.get("/ledger")
+def ledger() -> FileResponse:
+    """The Asks ledger — the live list glass ('fine', her word 6/12; canon belongs
+    to the mail). Recursive bucketed lines read live, gestures through the real
+    doors with a six-second take-it-back. ?list=<slug> walks another bucket."""
+    return FileResponse(_STATIC / "ledger.html")
+
+
+@app.get("/mail")
+def mail() -> FileResponse:
+    """THE MAIL — CANON (Hallie 6/12: 'the single mail view' is the one we go canon
+    on). Folders are frames (Today / The Sprint / Inbox of misses / the Shadow
+    Realm); the reading pane is the THREAD — history as correspondence, every edge
+    a letter; yesterday offers, never demands. Gestures write through the doors,
+    six seconds of take-it-back each. ?today= ?sprint= ?yesterday= re-aim folders."""
+    return FileResponse(_STATIC / "mail.html")
+
+
 # static assets (vendored d3, the board JS/CSS) — kept dependency-light for the
 # "stranger runs docker compose up" story: no npm, no build step.
 if _STATIC.is_dir():

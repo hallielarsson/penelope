@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Mail</title>
+<link rel="stylesheet" href="muslin-palette.css">
+<script src="muslin-stage.js"></script>
+<style>
+  /* THE MAIL — CANON (Hallie 6/12: "the single mail view" is the one we go canon on).
+     The muslin-the-mail cloth, given real doors. The reading pane is the THREAD
+     (history as correspondence — every edge a letter). Gestures write the record
+     through the doors, each with a six-second take-it-back before it fires.
+     Kid verbs on the surface; the lore stays in the comments. */
+  html, body { overflow: hidden; font: 13.5px/1.55 -apple-system, "Helvetica Neue", sans-serif; }
+  :root { --faint: #2a3242; --fuel: #8a6a3f; --paper: #11161f; --rail: #0b0f16; }
+  #app { display: grid; grid-template-columns: 188px 400px 1fr; height: 100vh; }
+
+  /* folders — the frames */
+  #folders { background: var(--rail); border-right: 1px solid var(--faint); padding: 18px 10px; }
+  #folders h1 { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 8px 14px; }
+  .folder { padding: 6px 10px; border-radius: 4px; color: var(--dim); cursor: pointer;
+    display: flex; justify-content: space-between; align-items: baseline; }
+  .folder:hover { color: var(--ink); }
+  .folder.here { background: var(--paper); color: var(--ink); }
+  .folder .n { font-size: 11px; color: var(--dim); }
+  .folder .n.hot { color: #c98a8a; }
+  .rail-note { margin: 18px 8px 0; font-size: 11px; color: var(--dim); font-style: italic; line-height: 1.5; }
+
+  /* the list — letters */
+  #list { border-right: 1px solid var(--faint); overflow-y: auto; }
+  .listhead { position: sticky; top: 0; background: var(--sky-deep, #0d1118); padding: 12px 14px 8px;
+    border-bottom: 1px dashed var(--faint); z-index: 2; }
+  .listhead .t { font-size: 13px; font-weight: 600; }
+  .listhead .s { font-size: 11.5px; color: var(--dim); }
+  .sect { padding: 10px 14px 2px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--dim); }
+  .msg { padding: 9px 14px; border-bottom: 1px solid #161c28; cursor: pointer; }
+  .msg:hover { background: #10151f; }
+  .msg.here { background: var(--paper); box-shadow: inset 2px 0 0 var(--ghost); }
+  .msg .row1 { display: flex; gap: 8px; align-items: baseline; }
+  .msg .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--sight); flex: none;
+    align-self: center; visibility: hidden; }
+  .msg.needsme .dot { visibility: visible; }
+  .msg .from { font-size: 11px; color: var(--dim); flex: none; max-width: 90px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .msg .subj { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg.needsme .subj { font-weight: 600; }
+  .msg .word { font-size: 11px; white-space: nowrap; color: var(--sight); opacity: .7; }
+  .msg .word.landed { color: var(--amber); opacity: 1; }
+  .msg .word.aside { color: var(--dim); opacity: .8; font-style: italic; }
+  .msg .word.local { font-style: italic; }
+  .msg .word.spoke { color: #b5524a; opacity: 1; font-style: italic; }
+  .msg .snip { font-size: 11.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; margin-top: 1px; }
+  .msg.aside-row { opacity: .55; }
+  .compose { padding: 10px 14px; }
+  .compose button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 12px; }
+  .compose button:hover { color: var(--ink); border-color: var(--ghost); }
+  .compose input { width: 100%; box-sizing: border-box; background: var(--paper);
+    border: 1px solid var(--faint); color: var(--ink); padding: 7px 10px; border-radius: 4px;
+    font-size: 13px; outline: none; }
+  .more-rest { padding: 10px 14px; color: var(--dim); font-size: 11.5px; font-style: italic; }
+
+  /* the reading pane — the thread: history as correspondence */
+  #read { overflow-y: auto; padding: 26px 34px; }
+  #read .empty { color: var(--dim); font-style: italic; margin-top: 30vh; text-align: center; }
+  #read h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; line-height: 1.4; }
+  #read .fromline { color: var(--dim); font-size: 12px; margin-bottom: 4px; }
+  #read .needsline { font-size: 12.5px; margin-bottom: 16px; color: var(--sight); }
+  #read .needsline.landed { color: var(--amber); }
+  .letter { border: 1px solid var(--faint); background: var(--paper); border-radius: 4px;
+    padding: 10px 14px; margin-bottom: 10px; max-width: 600px; }
+  .letter .head { display: flex; gap: 10px; font-size: 11.5px; color: var(--dim); margin-bottom: 5px; }
+  .letter .head .who { color: var(--ink); }
+  .letter .body { color: var(--ink); line-height: 1.65; font-size: 13px; white-space: pre-wrap; }
+  .letter.first .body { font-size: 13.5px; }
+  .letter.act .body { color: var(--dim); font-style: italic; }
+  .letter.landed { border-color: var(--amber); }
+  .toolbar { display: flex; gap: 8px; margin: 18px 0 0; align-items: center; flex-wrap: wrap; }
+  .toolbar button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 12px; }
+  .toolbar button:hover { color: var(--ink); border-color: var(--ghost); }
+  .toolbar input { flex: 1; background: var(--paper); border: 1px solid var(--faint);
+    color: var(--ink); padding: 5px 10px; border-radius: 4px; font-size: 12.5px; outline: none;
+    min-width: 120px; }
+  .pendingword { font-size: 12px; color: var(--sight); font-style: italic; }
+  .pendingword.spoke { color: #b5524a; }
+  .timecode { font-size: 10.5px; color: var(--dim); letter-spacing: .08em; text-transform: uppercase;
+    padding: 8px 14px; border-top: 1px dashed var(--faint); }
+  .timecode .ahead { color: var(--sight); } .timecode .back { color: var(--amber); }
+  #read .slugline { color: var(--dim); font-family: ui-monospace, monospace; font-size: 10.5px;
+    margin-top: 14px; }
+  #foot { position: fixed; bottom: 8px; right: 14px; color: var(--dim); font-size: 11px;
+    font-style: italic; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="folders">
+    <h1>The Mail</h1>
+    <div id="folderlist"></div>
+    <div class="rail-note">folders are frames: your day, the team's cut, the open misses,
+      and the Shadow Realm. nothing here is owed.</div>
+  </div>
+  <div id="list">
+    <div class="listhead"><div class="t" id="lt"></div><div class="s" id="ls"></div></div>
+    <div id="msgs"></div>
+    <div class="timecode"><span class="ahead">blue = still ahead</span> ·
+      <span class="back">amber = happened</span> · grey = set aside</div>
+  </div>
+  <div id="read"><div class="empty">open a letter. its whole past comes with it.</div></div>
+</div>
+<div id="foot">reads live · gestures write the record, six seconds to take each back · j/k move</div>
+<script>
+// THE MAIL, LIVE — canon. Write-what-you-read: every gesture lays exactly the
+// edge the list reads back; the thread shows the letters the graph already holds.
+const M = window.MuslinStage;
+const nice = M ? M.nice : s => s.replace(/^(sublime|sprint|story|bugfix|rem|hit|art|note)-/, '').replace(/-/g, ' ');
+const q = new URLSearchParams(location.search);
+const TODAY_LIST = q.get('today') || 'sprint-session-2026-06-12';
+const YESTERDAY = q.get('yesterday') || 'sprint-consolidate-dev-surface';
+const SPRINT = q.get('sprint') || 'sprint-nail-the-plan-views';
+
+const S = { g: null, folder: 'today', sel: null, selKind: 'line', pending: null };
+
+// who is at the mail (ask once, remember — the r96 identity pattern)
+function whoAmI(cb) {
+  const w = localStorage.getItem('penelope.who');
+  if (w) return cb(w);
+  const v = prompt('who are you? (first name)');
+  if (!v || !v.trim()) return;
+  localStorage.setItem('penelope.who', v.trim().toLowerCase());
+  cb(v.trim().toLowerCase());
+}
+const POST = (path, body) => fetch(path, { method: 'POST',
+  headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+function smooth(c) { return (c || '').replace(/'\\''/g, "'"); }
+function title(slug, g) {
+  const p = g.propOf.get(slug);
+  if (p && p.short_name) return p.short_name;
+  let c = smooth(p && p.content); if (!c) return nice(slug);
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  let f = c.split(/[.—]/)[0].trim() || c;
+  if (f.length > 90 || f.length < 12) f = c.length <= 90 ? c : c.slice(0, 87).replace(/\s+\S*$/, '') + '…';
+  if (f === f.toUpperCase() && /[A-Z]{4}/.test(f)) f = f.charAt(0) + f.slice(1).toLowerCase();
+  return f;
+}
+function snippet(slug, g, t) {
+  const p = g.propOf.get(slug);
+  let c = smooth(p && p.content); if (!c) return '';
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  let rest = c.toLowerCase().startsWith(t.toLowerCase()) ? c.slice(t.length) : c;
+  return rest.replace(/^[\s.—:–-]+/, '').trim().slice(0, 110);
+}
+function needsOf(slug, g) {
+  const me = localStorage.getItem('penelope.who');
+  if (g.landedOn.has(slug)) return { word: 'landed', cls: 'landed', me: false };
+  const sig = g.signoffs.get(slug) || [];
+  if (me && sig.some(f => f === 'frame-' + me)) return { word: 'needs you', cls: '', me: true };
+  if (sig.length) return { word: 'needs ' + sig.map(f => f.replace('frame-', '')).join(', '), cls: '', me: false };
+  for (const c of g.prehendsOut.get(slug) || [])
+    if (g.completeOwner.has(c)) return { word: 'with ' + g.completeOwner.get(c).replace('frame-', ''), cls: '', me: false };
+  if ((g.dependsOn.get(slug) || []).length) return { word: 'waits', cls: '', me: false };
+  return { word: 'open', cls: '', me: false };
+}
+
+async function load() {
+  const [edges, props, hits, rems, shadow] = await Promise.all([
+    fetch('/prehensions').then(r => r.json()),
+    fetch('/propositions').then(r => r.json()),
+    fetch('/hits').then(r => r.json()),
+    fetch('/remainders').then(r => r.json()),
+    fetch('/shadow-realm').then(r => r.json()).catch(() => []),
+  ]);
+  const push = (m, k, v) => { (m.get(k) || m.set(k, []).get(k)).push(v); };
+  const g = { plansBy: new Map(), planners: new Map(), signoffs: new Map(), dependsOn: new Map(),
+    prehendsOut: new Map(), completeOwner: new Map(),
+    bySubject: new Map(), byObject: new Map(),
+    propOf: new Map(props.map(p => [p.slug, p])),
+    landedOn: new Set(hits.map(h => h.confirms).filter(Boolean)),
+    hits, rems, shadow };
+  for (const e of edges) {
+    push(g.bySubject, e.subject, e); push(g.byObject, e.object, e);
+    if (e.predicate === 'plans') { push(g.plansBy, e.subject, e.object); push(g.planners, e.object, e.subject); }
+    else if (e.predicate === 'owes-signoff') push(g.signoffs, e.object, e.subject);
+    else if (e.predicate === 'depends-on') push(g.dependsOn, e.subject, e.object);
+    else if (e.predicate === 'prehends') push(g.prehendsOut, e.subject, e.object);
+    else if (e.predicate === 'completes') g.completeOwner.set(e.object, e.subject);
+  }
+  S.g = g; render();
+}
+
+function folderData(g) {
+  const inShadow = new Set(g.shadow.map(s => s.story));
+  const today = (g.plansBy.get(TODAY_LIST) || []).filter(s => !inShadow.has(s));
+  const offered = (g.plansBy.get(YESTERDAY) || [])
+    .filter(s => !g.landedOn.has(s) && !inShadow.has(s) && !today.includes(s));
+  const sprint = (g.plansBy.get(SPRINT) || []).filter(s => !inShadow.has(s));
+  const inbox = g.rems.slice(-30).reverse();
+  return { today, offered, sprint, inbox };
+}
+
+function render() {
+  const g = S.g, fd = folderData(g);
+  const needy = [...fd.today, ...fd.sprint].filter(s => needsOf(s, g).me).length;
+  const F = [
+    ['today', 'Today', fd.today.length + fd.offered.length, needy],
+    ['sprint', 'The Sprint', fd.sprint.length, 0],
+    ['inbox', 'Inbox — misses', g.rems.length, 0],
+    ['shadow', 'Shadow Realm', g.shadow.length, 0],
+  ];
+  const fl = document.getElementById('folderlist'); fl.innerHTML = '';
+  for (const [id, name, n, hot] of F) {
+    const d = document.createElement('div');
+    d.className = 'folder' + (S.folder === id ? ' here' : '');
+    d.innerHTML = `<span>${name}</span><span class="n ${hot ? 'hot' : ''}">${hot ? hot + ' need you' : n}</span>`;
+    d.onclick = () => { S.folder = id; S.sel = null; render(); };
+    fl.appendChild(d);
+  }
+  renderList(fd); renderRead();
+}
+
+function msgRow(parent, slug, g, opts) {
+  opts = opts || {};
+  const need = opts.need || needsOf(slug, g);
+  const t = opts.title || title(slug, g);
+  const d = document.createElement('div');
+  d.className = 'msg' + (need.me ? ' needsme' : '') + (S.sel === slug ? ' here' : '')
+    + (need.cls === 'aside' ? ' aside-row' : '');
+  d.innerHTML = `<div class="row1"><span class="dot"></span>` +
+    `<span class="from">${opts.from || ''}</span>` +
+    `<span class="subj">${t}</span>` +
+    `<span class="word ${need.cls}">${need.word}</span></div>` +
+    `<div class="snip">${opts.snip !== undefined ? opts.snip : snippet(slug, g, t)}</div>`;
+  d.onclick = () => { S.sel = slug; S.selKind = opts.kind || 'line'; render(); };
+  parent.appendChild(d); return d;
+}
+
+function renderList(fd) {
+  const g = S.g, box = document.getElementById('msgs'); box.innerHTML = '';
+  const lt = document.getElementById('lt'), ls = document.getElementById('ls');
+  if (S.folder === 'today') {
+    lt.textContent = 'Today';
+    ls.textContent = 'your day — what you set, and what yesterday offers';
+    if (fd.offered.length) {
+      const h = document.createElement('div'); h.className = 'sect';
+      h.textContent = 'offered from yesterday — bring or leave'; box.appendChild(h);
+      for (const s of fd.offered) msgRow(box, s, g, { from: 'yesterday', kind: 'offered' });
+    }
+    const h2 = document.createElement('div'); h2.className = 'sect';
+    h2.textContent = 'set for today'; box.appendChild(h2);
+    for (const s of fd.today) msgRow(box, s, g, { from: 'you' });
+    compose(box, TODAY_LIST, 'add a line to today');
+  } else if (S.folder === 'sprint') {
+    const sName = title(SPRINT, g);
+    lt.textContent = sName;
+    ls.textContent = 'the cut, team frame — every line, whoever it sits with';
+    for (const s of fd.sprint) msgRow(box, s, g, { from: sName });
+    compose(box, SPRINT, 'add a line to the sprint');
+  } else if (S.folder === 'inbox') {
+    lt.textContent = 'Inbox — misses';
+    ls.textContent = `${g.rems.length} open · newest ${fd.inbox.length} shown · the rest rest`;
+    for (const r of fd.inbox) {
+      msgRow(box, r.slug, g, { from: r.reported_by || '—', kind: 'miss',
+        title: title(r.slug, g), snip: smooth(r.content).slice(0, 110) });
+    }
+    const m = document.createElement('div'); m.className = 'more-rest';
+    m.textContent = `${g.rems.length - fd.inbox.length} older misses rest on the shelf — they are records, not debts.`;
+    box.appendChild(m);
+  } else if (S.folder === 'shadow') {
+    lt.textContent = 'Shadow Realm';
+    ls.textContent = 'skipped — they stopped tapping. recall any that tap again.';
+    for (const s of g.shadow) {
+      const d = msgRow(box, s.story, g, { from: 'skipped', kind: 'shadow',
+        title: s.title || title(s.story, g),
+        need: { word: 'resting', cls: 'aside', me: false } });
+      d.classList.add('aside-row');
+    }
+    if (!g.shadow.length) { const m = document.createElement('div'); m.className = 'more-rest';
+      m.textContent = 'the Shadow Realm is empty — nothing skipped.'; box.appendChild(m); }
+  }
+}
+
+// + add a line — born a remainder, planned into the open folder in the same breath
+function compose(box, bucket, ph) {
+  const c = document.createElement('div'); c.className = 'compose';
+  const b = document.createElement('button'); b.textContent = '+ add a line';
+  b.onclick = () => {
+    c.innerHTML = '';
+    const i = document.createElement('input'); i.placeholder = ph + ' — enter adds · esc closes';
+    i.maxLength = 110;
+    i.onkeydown = e => {
+      if (e.key === 'Escape') { c.innerHTML = ''; c.appendChild(b); }
+      if (e.key === 'Enter' && i.value.trim()) {
+        const text = i.value.trim(); i.disabled = true;
+        whoAmI(me => pend(`added: ${text.slice(0, 50)}`, async () => {
+          const born = await POST('/remainders', { content: text, reported_by: me });
+          if (!born.ok) return born;
+          const { slug } = await born.json();
+          return POST(`/sprints/${bucket}/plan`, { story_slug: slug });
+        }));
+      }
+    };
+    c.appendChild(i); i.focus();
+  };
+  c.appendChild(b); box.appendChild(c);
+}
+
+// ── the pending write: six seconds of take-it-back, then the door fires ──
+function pend(label, door) {
+  if (S.pending) { clearTimeout(S.pending.timer); clearInterval(S.pending.tick); }
+  let left = 6;
+  S.pending = { label, left };
+  S.pending.tick = setInterval(() => { left--; S.pending.left = left; renderRead(); }, 1000);
+  S.pending.timer = setTimeout(async () => {
+    clearInterval(S.pending.tick);
+    S.pending = { label, left: 0, writing: true }; renderRead();
+    try {
+      const res = await door();
+      if (!res.ok) {
+        const detail = (await res.json().catch(() => ({}))).detail || res.status;
+        S.pending = { label: `didn’t take — ${JSON.stringify(detail).slice(0, 80)}`, spoke: true };
+        renderRead(); setTimeout(() => { S.pending = null; renderRead(); }, 5000);
+        return;
+      }
+      S.pending = null;
+      await load();   // the read after the write IS the verification
+    } catch (e) {
+      S.pending = { label: 'didn’t take — the graph is unreachable', spoke: true };
+      renderRead(); setTimeout(() => { S.pending = null; renderRead(); }, 5000);
+    }
+  }, 6000);
+  renderRead();
+}
+function takeBack() {
+  if (!S.pending) return;
+  clearTimeout(S.pending.timer); clearInterval(S.pending.tick);
+  S.pending = null; renderRead();
+}
+
+// ── the thread: history as correspondence (every edge a letter) ──────────
+function threadLetters(slug, g) {
+  const letters = [];
+  const p = g.propOf.get(slug) || {};
+  letters.push({ who: p.became_by || 'the graph', when: (p.became_at || '').slice(0, 10),
+    body: smooth(p.content) || nice(slug), cls: 'first' });
+  const speak = e => {
+    const who = e.line || 'someone';
+    const when = (e.created_at || '').slice(0, 10);
+    if (e.predicate === 'plans' && e.object === slug)
+      return { who: title(e.subject, g), when, body: 'picked this up — aimed into the plan.', cls: 'act' };
+    if (e.predicate === 'owes-signoff' && e.object === slug)
+      return { who, when, body: `asked ${e.subject.replace('frame-', '')} to look at this.${e.note ? ' — ' + e.note : ''}`, cls: 'act' };
+    if (e.predicate === 'depends-on' && e.subject === slug)
+      return { who, when, body: `waits on “${title(e.object, g)}”.`, cls: 'act' };
+    if (e.predicate === 'lures' && e.object === slug)
+      return { who: title(e.subject, g), when, body: e.note || 'drew this toward itself.', cls: 'act' };
+    if (e.predicate === 'divides-into' && e.subject === slug)
+      return { who, when, body: `rested an old miss: “${title(e.object, g)}”.`, cls: 'act' };
+    if (e.predicate === 'prehends' && e.subject === slug && g.completeOwner.has(e.object))
+      return { who: g.completeOwner.get(e.object).replace('frame-', ''), when,
+        body: 'took this one.', cls: 'act' };
+    return null;
+  };
+  for (const e of (g.byObject.get(slug) || [])) { const l = speak(e); if (l) letters.push(l); }
+  for (const e of (g.bySubject.get(slug) || [])) { const l = speak(e); if (l) letters.push(l); }
+  for (const h of g.hits.filter(h => h.confirms === slug))
+    letters.push({ who: h.perceived_by || 'someone', when: (h.perceived_at || '').slice(0, 10),
+      body: smooth(h.content), cls: 'landed' });
+  return letters;
+}
+
+function renderRead() {
+  const g = S.g, pane = document.getElementById('read');
+  if (!S.sel) { pane.innerHTML = '<div class="empty">open a letter. its whole past comes with it.</div>'; return; }
+  const slug = S.sel;
+  const need = needsOf(slug, g);
+  pane.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = title(slug, g); pane.appendChild(h);
+  const from = document.createElement('div'); from.className = 'fromline';
+  const held = (g.planners.get(slug) || []).map(b => title(b, g));
+  from.textContent = held.length ? 'in ' + held.join(' · ') : (S.selKind === 'miss' ? 'an open miss' : '');
+  pane.appendChild(from);
+  const nl = document.createElement('div'); nl.className = 'needsline ' + need.cls;
+  nl.textContent = need.word; pane.appendChild(nl);
+
+  for (const l of threadLetters(slug, g)) {
+    const d = document.createElement('div'); d.className = 'letter ' + (l.cls || '');
+    d.innerHTML = `<div class="head"><span class="who"></span><span>${l.when || ''}</span></div>` +
+      `<div class="body"></div>`;
+    d.querySelector('.who').textContent = l.who;
+    d.querySelector('.body').textContent = l.body;
+    pane.appendChild(d);
+  }
+
+  const tb = document.createElement('div'); tb.className = 'toolbar';
+  if (S.pending) {
+    const w = document.createElement('span');
+    w.className = 'pendingword' + (S.pending.spoke ? ' spoke' : '');
+    w.textContent = S.pending.spoke ? S.pending.label
+      : S.pending.writing ? `${S.pending.label} · writing…`
+      : `${S.pending.label} · writing in ${S.pending.left}s`;
+    tb.appendChild(w);
+    if (!S.pending.writing && !S.pending.spoke) {
+      const u = document.createElement('button'); u.textContent = '↩ take it back';
+      u.onclick = takeBack; tb.appendChild(u);
+    }
+  } else {
+    const act = (label, fn) => { const b = document.createElement('button'); b.textContent = label;
+      b.onclick = fn; tb.appendChild(b); return b; };
+    const kind = (g.propOf.get(slug) || {}).kind || '';
+    if (S.selKind === 'offered') act('bring to today ›', () =>
+      pend('brought to today', () => POST(`/sprints/${TODAY_LIST}/plan`, { story_slug: slug })));
+    if (S.selKind === 'shadow') act('recall ›', () =>
+      pend('recalled — it taps again', () => POST(`/stories/${slug}/recall`, {})));
+    else {
+      act('✓ did it', () => withNote(tb, 'what you saw, if you want · enter', v =>
+        whoAmI(me => pend(v ? `did it — ${v}` : 'did it', () =>
+          POST('/hits', { content: `landed: ${title(slug, g)}`, note: v || null,
+            perceived_by: me, confirms: slug })))));
+      act('later ›', () => {
+        if (kind === 'remainder') pend('later — it comes back', () =>
+          POST(`/remainders/${slug}/defer`, { tier: 'younger' }));
+        else pend('later — out of this cut', () =>
+          POST(`/stories/${slug}/aim`, { column: 'backlog' }));
+      });
+      act('skip', () => withNote(tb, 'what it taught, if you want · enter', v => {
+        // skip = it stops tapping; it rests in the Shadow Realm (the lore: banished)
+        if (kind === 'remainder') pend(v ? `skipped — ${v}` : 'skipped', () =>
+          POST(`/remainders/${slug}/defer`, { tier: 'elder' }));
+        else pend(v ? `skipped — ${v}` : 'skipped — it stops tapping', () =>
+          POST(`/stories/${slug}/banish`, {}));
+      }));
+      act('mine', () => whoAmI(me => pend(`yours, ${me}`, () =>
+        POST(`/stories/${slug}/assign`, { person: me }))));
+      act('ask…', () => withNote(tb, 'ask who? then what — e.g. "hallie: is this the right cut?"', v => {
+        if (!v) return;
+        const m = v.match(/^(\w+)\s*[:,]\s*(.*)$/);
+        const target = m ? m[1].toLowerCase() : 'hallie';
+        const note = m ? m[2] : v;
+        whoAmI(me => pend(`asked ${target}`, () =>
+          POST(`/stories/${slug}/require-signoff`, { by: target, asked_by: me, note })));
+      }));
+    }
+  }
+  pane.appendChild(tb);
+  const sl = document.createElement('div'); sl.className = 'slugline';
+  const p = g.propOf.get(slug) || {};
+  sl.textContent = slug + (p.phase ? ' · ' + p.phase : '') + (p.kind ? ' · ' + p.kind : '');
+  pane.appendChild(sl);
+}
+function withNote(tb, ph, done) {
+  const i = document.createElement('input'); i.placeholder = ph; i.maxLength = 110;
+  let settled = false;
+  const settle = ok => { if (settled) return; settled = true; const v = i.value.trim(); i.remove();
+    if (ok) done(v); };
+  i.onkeydown = e => { if (e.key === 'Enter') settle(true); if (e.key === 'Escape') settle(false); };
+  i.onblur = () => settle(false);
+  tb.appendChild(i); i.focus();
+}
+
+// keys: j/k move in the list
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,button')) return;
+  const rows = [...document.querySelectorAll('.msg')];
+  const at = rows.findIndex(r => r.classList.contains('here'));
+  if (e.key === 'j' && rows[at + 1]) rows[at + 1].click();
+  else if (e.key === 'k' && rows[at - 1]) rows[at - 1].click();
+});
+load();
+</script>
+</body>
+</html>

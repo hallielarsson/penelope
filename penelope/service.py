@@ -217,9 +217,18 @@ def propositions(conn: psycopg.Connection, observer: str | None = None) -> list[
     role/density natively."""
     rows = board(conn, observer)
     rows.sort(key=lambda r: (-(r.get("density") or 0), r.get("slug") or ""))
+    # the dated door (story-dated-door-for-becomings): occasions serve their
+    # became_by/became_at so pages can stop apologizing for snapshots.
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT slug, became_by, became_at FROM {SCHEMA}.occasion")
+        born = {s: (by, at) for s, by, at in cur.fetchall()}
     for r in rows:
         r["kind"] = _derive_kind(r["slug"], r.get("role"))
         r["prehension_density"] = r.get("density", 0)
+        by_at = born.get(r["slug"])
+        if by_at:
+            r["became_by"] = by_at[0]
+            r["became_at"] = by_at[1].isoformat() if by_at[1] else None
     return rows
 
 
@@ -230,7 +239,12 @@ def prehensions(conn: psycopg.Connection) -> list[dict]:
     draws these as the association lines between cards."""
     with conn.cursor() as cur:
         cur.execute(
-            f"SELECT subject, predicate, object FROM {SCHEMA}.live_prehension ORDER BY subject"
+            # ORDER BY id second: stable for the eye — same edges, same order, every
+            # read (the ledger shuffled underfoot after each write, rem 6/12).
+            # note/line/created_at ride along so the mail's thread can render each
+            # edge as a letter (who spoke, when, what they said).
+            f"SELECT id, subject, predicate, object, note, line, created_at"
+            f"  FROM {SCHEMA}.live_prehension ORDER BY subject, id"
         )
         cols = [c.name for c in cur.description]
         return [dict(zip(cols, row)) for row in cur.fetchall()]
