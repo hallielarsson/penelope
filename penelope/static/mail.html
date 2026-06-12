@@ -184,7 +184,10 @@ const YESTERDAY = q.get('yesterday') || 'sprint-consolidate-dev-surface';
 const SPRINT = q.get('sprint') || 'sprint-nail-the-plan-views';
 
 const S = { g: null, folder: 'today', sel: null, selKind: 'line', pending: null,
-  mode: 'mail', psel: null, pselPlan: null };
+  mode: 'mail', psel: null, pselPlan: null, viewAs: null };
+// the eyes you borrow (temporary, session only); the hands stay yours —
+// visiting must never forge (rem-design-cut-hallie-6-12-fafo)
+function viewKey() { return S.viewAs || localStorage.getItem('penelope.who'); }
 const PLAN_LAST = q.get('last') || 'sprint-team-26-05-25';
 const PLAN_THIS = q.get('this') || 'sprint-team-26-06-09';
 const PLAN_NEXT = q.get('next') || 'sprint-team-next';
@@ -227,7 +230,7 @@ function snippet(slug, g, t) {
   return rest.replace(/^[\s.—:–-]+/, '').trim().slice(0, 110);
 }
 function needsOf(slug, g) {
-  const me = localStorage.getItem('penelope.who');
+  const me = viewKey();
   if (g.landedOn.has(slug)) return { word: 'landed', cls: 'landed', me: false };
   // a not-quite IS an answer (her trub: the demand outlived the response) —
   // a withheld sign-off quiets the letter and hands the ball back to the builder
@@ -306,6 +309,28 @@ function render() {
     ['shadow', 'Shadow Realm', g.shadow.length, 0],
   ];
   const fl = document.getElementById('folderlist'); fl.innerHTML = '';
+  // looking as — borrow eyes, keep your hands
+  const va = document.createElement('div');
+  va.style.cssText = 'margin:-8px 10px 12px;font-size:11px;color:var(--dim)';
+  const sel = document.createElement('select');
+  sel.style.cssText = 'background:var(--paper);color:var(--ink);border:1px solid var(--faint);' +
+    'border-radius:3px;font-size:11px;padding:1px 4px;margin-left:4px';
+  const meName = localStorage.getItem('penelope.who') || 'you';
+  for (const n of [meName, 'chris', 'fable', 'claude'].filter((v, i, a) => a.indexOf(v) === i)) {
+    const o = document.createElement('option'); o.value = n === meName ? '' : n;
+    o.textContent = n === meName ? `${meName} (you)` : n;
+    if ((S.viewAs || '') === o.value) o.selected = true;
+    sel.appendChild(o);
+  }
+  sel.onchange = () => { S.viewAs = sel.value || null; render(); };
+  va.append('looking as'); va.appendChild(sel);
+  if (S.viewAs) {
+    const note = document.createElement('div');
+    note.style.cssText = 'margin-top:3px;color:var(--amber);font-style:italic';
+    note.textContent = `borrowed eyes — your gestures still sign as ${meName}`;
+    va.appendChild(note);
+  }
+  fl.appendChild(va);
   for (const [id, name, n, hot] of F) {
     const d = document.createElement('div');
     d.className = 'folder' + (S.mode === 'mail' && S.folder === id ? ' here' : '');
@@ -829,6 +854,29 @@ function planHeat(slug, g) {
 function renderPlans() {
   const g = S.g, root = document.getElementById('plansview');
   root.innerHTML = '';
+  // the doors the Sprints screen used to hold (it retires; supersede-not-delete)
+  const doorbar = document.createElement('div');
+  doorbar.style.cssText = 'position:absolute;bottom:10px;right:14px;z-index:3;display:flex;gap:8px';
+  const db = (label, on, teach) => { const b = document.createElement('button');
+    b.textContent = label; b.title = teach || '';
+    b.style.cssText = 'background:var(--rail);border:1px solid var(--faint);color:var(--dim);' +
+      'border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px';
+    b.onclick = on; doorbar.appendChild(b); };
+  db('✛ a new cut', () => envelope(doorbar.parentElement, 'name the new cut',
+    'what it reaches for', (su, lo) => {
+      const slug = 'sprint-' + su.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+      pend(`a new cut precipitates — “${su.slice(0, 36)}”`, () =>
+        POST('/sprints/precipitate', { slug, content: lo || su,
+          from_sublime: 'sublime-ct-near-future', short_name: su }));
+    }), 'precipitate a sprint from the near haze (born already-lured)');
+  db('📅 a date', () => envelope(doorbar.parentElement, 'which plan? (last / this / next)',
+    'by when? (e.g. 2026-07-09, end of June)', (su, lo) => {
+      const target = { last: PLAN_LAST, this: PLAN_THIS, next: PLAN_NEXT }[su.toLowerCase().trim()];
+      if (!target || !lo) return;
+      pend(`the date casts toward ${su}`, () =>
+        POST('/sprints/predict-date', { sprint: target, when: lo }));
+    }), 'a date predicts a plan — time stays out of the shape');
+  root.appendChild(doorbar);
   const COLS = [
     { slug: PLAN_LAST, label: 'last plan', cls: 'past' },
     { slug: PLAN_THIS, label: 'this plan', cls: '' },

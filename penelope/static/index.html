@@ -16,8 +16,13 @@
          code, and the doors all remain; setView("board"/"spike") still works.
          Only the buttons left the bar. -->
     <button id="view-standup" class="active">🧍 Stand Up</button>
-    <button id="view-lanes">🕯 Grief inbox</button>
-    <button id="view-sprints">Sprints</button>
+    <!-- HIDDEN from the nav, Hallie 6/12 (rem-design-cut-hallie-6-12-fafo, the r107
+         precedent): 🕯 Grief inbox (the mail's Inbox — trub covers it whole) and
+         Sprints (The Plans inherited its precipitate + predict-date doors).
+         Supersede-not-delete — the buttons stay in the DOM (app.js grabs them
+         unguarded), views and doors all remain; only the INK left the bar. -->
+    <button id="view-lanes" style="display:none">🕯 Grief inbox</button>
+    <button id="view-sprints" style="display:none">Sprints</button>
     <button id="view-field">Gravity field</button>
     <button id="refresh">↻ Rerack</button>
   </div>
