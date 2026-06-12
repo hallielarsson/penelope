@@ -132,6 +132,14 @@
   .letter.act .body { color: var(--dim); font-size: 13px; }
   .letter.landed { padding-left: 12px; border-left: 2px solid var(--amber); }
   .letter.landed .head .who { color: var(--amber); }
+  /* the fuel — the trub a letter rests; ember tone, neither sight-blue (ahead)
+     nor amber (landed): this is the problem the work grew from */
+  .trubrule { font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: #b08a6e; margin: 22px 0 10px; padding-top: 12px; border-top: 1px dashed var(--faint); }
+  .letter.trub { padding-left: 12px; border-left: 2px solid #8a6248; }
+  .letter.trub .head .who { color: #c9a489; }
+  .letter.trub .body { color: var(--ink); font-size: 13px; }
+  .letter.trub:hover { background: #131720; }
   .toolbar { display: flex; gap: 8px; margin: 18px 0 0; align-items: center; flex-wrap: wrap; }
   .toolbar button { background: none; border: 1px solid var(--faint); color: var(--dim);
     border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 12px; }
@@ -514,8 +522,7 @@ function threadLetters(slug, g) {
       return { who, when, body: `waits on “${title(e.object, g)}”.`, cls: 'act' };
     if (e.predicate === 'lures' && e.object === slug)
       return { who: title(e.subject, g), when, body: e.note || 'drew this toward itself.', cls: 'act' };
-    if (e.predicate === 'divides-into' && e.subject === slug)
-      return { who, when, body: `rested an old miss: “${title(e.object, g)}”.`, cls: 'act' };
+    // divides-into speaks below, in full, as a trub letter — not as a truncated act-line
     if (e.predicate === 'prehends' && e.subject === slug && g.completeOwner.has(e.object))
       return { who: g.completeOwner.get(e.object).replace('frame-', ''), when,
         body: 'took this one.', cls: 'act' };
@@ -534,6 +541,26 @@ function threadLetters(slug, g) {
     letters.push({ who: h.perceived_by || 'someone', when: (h.perceived_at || '').slice(0, 10),
       body: smooth(h.content), cls: 'landed' });
   return letters;
+}
+
+// the fuel: the trub this letter rests (prehends / divides-into → a remainder).
+// her ask, five letters in four minutes (6/12): "I want to see clear trub in the
+// bottom so I can have a better sense of WHAT problem" — full letters, not titles.
+function trubLetters(slug, g) {
+  const out = [], seen = new Set();
+  for (const e of (g.bySubject.get(slug) || [])) {
+    if (e.predicate !== 'prehends' && e.predicate !== 'divides-into') continue;
+    if (seen.has(e.object)) continue;
+    const p = g.propOf.get(e.object);
+    if (!p || (p.kind || '') !== 'remainder') continue;
+    seen.add(e.object);
+    let body = smooth(p.content || '');
+    let who = p.reported_by || p.became_by || 'someone';
+    const m = body.match(/^(\w[\w-]*) (?:signed MISS on|noted on) (\S+):\s*/);
+    if (m) { who = m[1]; body = body.slice(m[0].length); }
+    out.push({ who, when: (p.became_at || '').slice(0, 10), body, slug: e.object });
+  }
+  return out;
 }
 
 function renderRead() {
@@ -557,6 +584,24 @@ function renderRead() {
     d.querySelector('.who').textContent = l.who;
     d.querySelector('.body').textContent = l.body;
     pane.appendChild(d);
+  }
+
+  const fuel = trubLetters(slug, g);
+  if (fuel.length) {
+    const r = document.createElement('div'); r.className = 'trubrule';
+    r.textContent = fuel.length === 1 ? 'the trub this rests' : `the trub this rests · ${fuel.length}`;
+    pane.appendChild(r);
+    for (const l of fuel) {
+      const d = document.createElement('div'); d.className = 'letter trub';
+      d.innerHTML = `<div class="head"><span class="who"></span><span>${l.when || ''}</span></div>` +
+        `<div class="body"></div>`;
+      d.querySelector('.who').textContent = l.who;
+      d.querySelector('.body').textContent = l.body;
+      d.onclick = () => { S.sel = l.slug; S.selKind = 'miss'; render(); };
+      d.style.cursor = 'pointer';
+      d.title = 'open the trub itself';
+      pane.appendChild(d);
+    }
   }
 
   const tb = document.createElement('div'); tb.className = 'toolbar';
@@ -945,6 +990,20 @@ function planDetail() {
   d.querySelector('.pbody').textContent = smooth(p.content) || '';
   d.querySelector('.close').onclick = () => { S.psel = null; renderPlans(); };
   const lets = d.querySelector('.plets');
+  const fuel = trubLetters(slug, g);
+  if (fuel.length) {
+    const r = document.createElement('div'); r.className = 'trubrule';
+    r.textContent = fuel.length === 1 ? 'the trub this rests' : `the trub this rests · ${fuel.length}`;
+    lets.appendChild(r);
+    for (const l of fuel) {
+      const t = document.createElement('div'); t.className = 'letter trub';
+      t.innerHTML = `<div class="head"><span class="who"></span> ${l.when || ''}</div>` +
+        `<div class="body"></div>`;
+      t.querySelector('.who').textContent = l.who;
+      t.querySelector('.body').textContent = l.body;
+      lets.appendChild(t);
+    }
+  }
   for (const h of g.hits.filter(h => h.confirms === slug).slice(0, 4)) {
     const l = document.createElement('div'); l.className = 'letter landed';
     l.innerHTML = `<div class="head"><span class="who"></span> ${(h.perceived_at || '').slice(0, 10)}</div>` +
