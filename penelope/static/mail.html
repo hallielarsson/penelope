@@ -651,7 +651,20 @@ function envelope(container, subjectPh, bodyPh, done) {
     if (e.key === 'Escape') settle(false);
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) settle(true);
   };
-  wrap.appendChild(subj); wrap.appendChild(body);
+  // the visible send (her trub 6/12: cmd+enter is invisible knowledge)
+  const sendRow = document.createElement('div');
+  sendRow.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:6px';
+  const send = document.createElement('button');
+  send.textContent = '✉ send';
+  send.style.cssText = 'background:none;border:1px solid var(--sight);color:var(--sight);' +
+    'border-radius:4px;padding:4px 16px;cursor:pointer;font-size:12.5px';
+  send.onmousedown = e => e.preventDefault();   // beat the inputs' blur
+  send.onclick = () => settle(true);
+  const hint = document.createElement('span');
+  hint.textContent = 'esc closes';
+  hint.style.cssText = 'font-size:11px;color:var(--dim);font-style:italic';
+  sendRow.appendChild(send); sendRow.appendChild(hint);
+  wrap.appendChild(subj); wrap.appendChild(body); wrap.appendChild(sendRow);
   container.appendChild(wrap); subj.focus();
   return wrap;
 }
