@@ -105,6 +105,8 @@
   .bagchip { background: none; border: 1px solid var(--sight); color: var(--sight);
     border-radius: 10px; padding: 2px 10px; cursor: pointer; font-size: 11.5px; }
   .bagchip.down { border-color: var(--faint); color: var(--dim); }
+  .starchip { background: none; border: 1px solid var(--star, #e8d9a0); color: var(--star, #e8d9a0);
+    border-radius: 10px; padding: 1px 8px; cursor: pointer; font-size: 11px; margin: 0 4px 3px 0; }
   .bagbar input { flex: 1; min-width: 170px; background: var(--paper); color: var(--ink);
     border: 1px solid var(--faint); border-radius: 4px; font-size: 11.5px; padding: 3px 8px; outline: none; }
   /* physicality (her grant 6/12): letters SETTLE when a folder opens — trub
@@ -375,12 +377,15 @@ async function load() {
     else if (e.predicate === 'prehends') push(g.prehendsOut, e.subject, e.object);
     else if (e.predicate === 'completes') g.completeOwner.set(e.object, e.subject);
   }
-  // does the beginning door exist yet? (it lands dormant; wakes at a restart
-  // she blesses — the rite's closing seat lights itself when it does)
+  // do the dormant doors exist yet? (they land dormant; wake at a restart
+  // she blesses — each seat lights itself when its door does)
   if (S.hasBeginDoor === undefined) {
-    S.hasBeginDoor = false;
+    S.hasBeginDoor = false; S.hasLureDoor = false;
     fetch('/openapi.json').then(r => r.json())
-      .then(o => { S.hasBeginDoor = !!(o.paths && o.paths['/sprints/{slug}/begin']); })
+      .then(o => {
+        S.hasBeginDoor = !!(o.paths && o.paths['/sprints/{slug}/begin']);
+        S.hasLureDoor = !!(o.paths && o.paths['/stories/{slug}/lure']);
+      })
       .catch(() => {});
   }
   S.g = g; render();
@@ -793,12 +798,37 @@ function starsOf(slug, g, seen, depth) {
         inherited.push(...starsOf(e.object, g, seen, depth + 1));
   return [...new Set(inherited)];
 }
+// the stars anyone has named — every star that already lures something,
+// plus the perfect-Penelope star itself if no edge speaks it yet
+function knownStars(g) {
+  const out = new Set();
+  for (const [subj, edges] of g.bySubject)
+    if (isStar(subj) && edges.some(e => e.predicate === 'lures')) out.add(subj);
+  out.add('sublime-perfect-penelope');
+  return [...out];
+}
 function grailLine(pane, slug, g) {
   const stars = starsOf(slug, g);
   const d = document.createElement('div'); d.className = 'grail';
   if (!stars.length) {
-    d.textContent = '✦ serves no named star yet';
     d.classList.add('unlit');
+    // her not-quite on the grail line (6/12): "might not want to accept without
+    // PICKING a star" — when the door is awake, the pick lives right here
+    if (S.hasLureDoor) {
+      d.textContent = '✦ serves no named star yet — pick one: ';
+      for (const star of knownStars(g).slice(0, 6)) {
+        const t = title(star, g);
+        const c = document.createElement('button'); c.className = 'starchip';
+        c.textContent = t.length > 24 ? t.slice(0, 22).replace(/\s+\S*$/, '') + '…' : t;
+        c.title = t;
+        c.onclick = () => whoAmI(me => pend(`✦ now serves ${t.slice(0, 34)}`,
+          () => POST(`/stories/${slug}/lure`, { sublime: star, by: me }),
+          (j, me2) => j.edge_id ? { by: me2, edge_id: j.edge_id } : null));
+        d.appendChild(c);
+      }
+    } else {
+      d.textContent = '✦ serves no named star yet — picking a star wakes at the next restart';
+    }
   } else {
     d.textContent = '✦ serves ' + stars.slice(0, 2)
       .map(x => { const t = title(x, g); return t.length > 44 ? t.slice(0, 42).replace(/\s+\S*$/, '') + '…' : t; })

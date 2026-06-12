@@ -990,6 +990,47 @@ def story_lures(slug: str) -> dict:
         return {"slug": slug, "lures": focus_engine.lures_of(conn, slug)}
 
 
+class LureIn(BaseModel):
+    sublime: str            # the star — the SUBJECT of the edge it lays
+    by: str                 # whose hands pick it; the edge speaks in their line
+    note: str | None = None
+
+
+# placement sublimes are scaffolding, not service — they say WHERE work sits,
+# never whom it serves; the grail line walks past them and this door refuses them
+_PLACEMENT_SUBLIMES = {"sublime-ct-near-future", "sublime-the-shadow-below-the-horizon",
+                       "event-horizon"}
+
+
+@app.post("/stories/{slug}/lure")
+def lure_story(slug: str, body: LureIn) -> dict:
+    """PICK THE STAR (her not-quite on the grail line, 6/12: 'might not want to
+    accept without picking a star'; story-pick-the-star-an-unlit-letter). r140 gave
+    every letter its grail line; an unlit one read '✦ serves no named star yet' and
+    offered nothing. This door lets the picker lay the lure right there, in their
+    own line. DIRECTION MATTERS ABSOLUTELY: the sublime is the SUBJECT — the star
+    casts toward the work (sublime --lures--> story). story-prehends-sublime is the
+    recorded historic inversion bug; never lay it the other way. Returns edge_id so
+    the glass can offer ↩ through /take-back (own-line check applies)."""
+    with db.connect() as conn:
+        try:
+            inertia_engine.inertia_of(conn, slug)
+        except KeyError:
+            raise HTTPException(404, f"no story: {slug}")
+        try:
+            inertia_engine.inertia_of(conn, body.sublime)
+        except KeyError:
+            raise HTTPException(404, f"no sublime: {body.sublime}")
+        if body.sublime in _PLACEMENT_SUBLIMES:
+            raise HTTPException(409, "the near haze and the Shadow say where work "
+                                     "sits, never whom it serves")
+        edge_id = service.prehend(
+            conn, body.sublime, "lures", slug, line=body.by,
+            note=body.note or f"named by {body.by} at the glass — whom this work serves")
+        conn.commit()
+    return {"lures": body.sublime, "story": slug, "line": body.by, "edge_id": edge_id}
+
+
 # ── grief ledger (story-as-hallie-i-can-read-my) ───────────────────────────
 
 class NotThisIn(BaseModel):
