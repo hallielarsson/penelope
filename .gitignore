@@ -1,9 +1,1 @@
-.edge/
-node_modules/
-__pycache__/
-*.pyc
-*.egg-info/
-.env
-
-db/backups/
-.claude/scheduled_tasks.lock
+./hallie-ref-mats/*

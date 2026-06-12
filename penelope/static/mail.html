@@ -169,6 +169,18 @@
     min-width: 120px; }
   .pendingword { font-size: 12px; color: var(--sight); font-style: italic; }
   .pendingword.spoke { color: #b5524a; }
+  /* the snackbar (her 14:13: feedback from action in a weird place) — one
+     consistent home for the word on the last gesture, wherever it happened */
+  #snack { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 50; background: var(--rail, #0b0f16); border: 1px solid var(--faint);
+    border-radius: 6px; padding: 8px 14px; display: none; gap: 12px; align-items: center;
+    font-size: 12.5px; color: var(--sight); box-shadow: 0 4px 18px rgba(0,0,0,.45);
+    animation: rise .2s ease-out; max-width: 70vw; }
+  #snack.on { display: flex; }
+  #snack.err { color: #b5524a; }
+  #snack button { background: none; border: 1px solid var(--sight); color: var(--sight);
+    border-radius: 4px; padding: 3px 12px; cursor: pointer; font-size: 12px; }
+  #snack .dismiss { border: none; color: var(--dim); padding: 0 2px; }
   .timecode { font-size: 10.5px; color: var(--dim); letter-spacing: .08em; text-transform: uppercase;
     padding: 8px 14px; border-top: 1px dashed var(--faint); }
   .timecode .ahead { color: var(--sight); } .timecode .back { color: var(--amber); }
@@ -225,8 +237,9 @@
     <div id="plansview" class="viewpane gone"></div>
   </div>
 </div>
-<!-- foot narration CUT (anxious-playtest law) — the pending word teaches the
-     six-second contract at the moment of action, where teaching belongs -->
+<!-- the snackbar: one consistent home for the word on the last gesture,
+     wherever it happened (her 14:13) -->
+<div id="snack"></div>
 <script>
 // THE MAIL, LIVE — canon. Write-what-you-read: every gesture lays exactly the
 // edge the list reads back; the thread shows the letters the graph already holds.
@@ -253,10 +266,26 @@ function savePins() { localStorage.setItem('penelope.pins', JSON.stringify([...S
 // the eyes you borrow (temporary, session only); the hands stay yours —
 // visiting must never forge (rem-design-cut-hallie-6-12-fafo)
 function viewKey() { return S.viewAs || (typeof VISITOR !== 'undefined' && VISITOR) || localStorage.getItem('penelope.who'); }
-const PLAN_LAST = q.get('last') || 'sprint-team-26-05-25';
-const PLAN_THIS = q.get('this') || 'sprint-team-26-06-09';
-const PLAN_NEXT = q.get('next') || 'sprint-team-next';
-const PLAN_ORDER = { [PLAN_LAST]: 0, [PLAN_THIS]: 1, [PLAN_NEXT]: 2 };
+// the trinity follows where you stand (her 13:44/13:45: planning the not-today;
+// the dropdown switches the plans too). Explicit ?last/this/next still override —
+// a URL is an aimed look. Sprints chain by prehends (the society chain); the
+// sub-cut-vs-successor distinction is a keyword seat awaiting her ruling, so the
+// successor pick prefers an edge whose note says chain.
+function trinityOf(g) {
+  if (q.get('this') || q.get('last') || q.get('next'))
+    return { last: q.get('last') || 'sprint-team-26-05-25',
+             this: q.get('this') || 'sprint-team-26-06-09',
+             next: q.get('next') || 'sprint-team-next' };
+  const here = TODAY_LIST;
+  const back = (g.bySubject.get(here) || []).find(e =>
+    e.predicate === 'prehends' && e.object.startsWith('sprint-'));
+  const succs = (g.byObject.get(here) || []).filter(e =>
+    e.predicate === 'prehends' && e.subject.startsWith('sprint-'));
+  const grounds = GROUNDS.map(x => x[0]);
+  const chain = succs.find(e => /chain|succ|next/i.test(e.note || ''))
+    || succs.find(e => !grounds.includes(e.subject)) || succs[0] || null;
+  return { last: back ? back.object : null, this: here, next: chain ? chain.subject : null };
+}
 function setMode(m) {
   S.mode = m;
   document.getElementById('mailview').classList.toggle('gone', m !== 'mail');
@@ -458,6 +487,7 @@ function render() {
   }
   if (S.mode === 'plans') renderPlans();
   else { renderList(fd); renderRead(); }
+  renderSnack();
 }
 
 function msgRow(parent, slug, g, opts) {
@@ -602,7 +632,26 @@ function compose(box, bucket, ph) {
 // "we have a full event log, we can just put the old state back" — the
 // countdown retires; undo works later too). undoOf(responseJson, me) shapes
 // the /take-back body for this gesture; gestures without one just speak.
-function renderHere() { if (S.mode === 'plans') renderPlans(); else renderRead(); }
+function renderSnack() {
+  const el = document.getElementById('snack');
+  el.innerHTML = ''; el.classList.remove('err');
+  if (!S.pending) { el.classList.remove('on'); return; }
+  el.classList.add('on');
+  if (S.pending.err) el.classList.add('err');
+  const w = document.createElement('span');
+  w.textContent = S.pending.writing ? `${S.pending.label} · writing…` : S.pending.label;
+  el.appendChild(w);
+  if (S.pending.undoBody && !S.pending.writing) {
+    const u = document.createElement('button'); u.textContent = '↩ take it back';
+    u.onclick = takeBack; el.appendChild(u);
+  }
+  if (!S.pending.writing) {
+    const x = document.createElement('button'); x.className = 'dismiss'; x.textContent = '×';
+    x.onclick = () => { S.pending = null; renderSnack(); };
+    el.appendChild(x);
+  }
+}
+function renderHere() { if (S.mode === 'plans') renderPlans(); else renderRead(); renderSnack(); }
 function pend(label, door, undoOf) {
   (async () => {
     S.pending = { label, writing: true }; renderHere();
@@ -771,19 +820,8 @@ function renderRead() {
   }
 
   const tb = document.createElement('div'); tb.className = 'toolbar';
-  // the word on the last gesture rides above the verbs — it never blocks them
-  // (writes land at once; ↩ is the real take-back door)
-  if (S.pending) {
-    const w = document.createElement('span');
-    w.className = 'pendingword' + (S.pending.err ? ' spoke' : '');
-    w.textContent = S.pending.writing ? `${S.pending.label} · writing…` : S.pending.label;
-    tb.appendChild(w);
-    if (S.pending.undoBody) {
-      const u = document.createElement('button'); u.textContent = '↩ take it back';
-      u.onclick = takeBack; tb.appendChild(u);
-    }
-  }
-  if (!(S.pending && S.pending.writing)) {
+  // gesture feedback lives in the snackbar (her 14:13); the verbs never block
+  {
     const act = (label, fn, teach) => { const b = document.createElement('button'); b.textContent = label;
       if (teach) b.title = teach;
       b.onclick = fn; tb.appendChild(b); return b; };
@@ -1100,10 +1138,10 @@ function envelope(container, subjectPh, bodyPh, done, trubPh) {
 }
 
 // ── plans mode: last | this | next, detail docks beside the clicked column ──
-function planHomeOf(slug, g) {
+function planHomeOf(slug, g, order) {
   let best = null;
   for (const p of (g.planners.get(slug) || []))
-    if (p in PLAN_ORDER && (best === null || PLAN_ORDER[p] > PLAN_ORDER[best])) best = p;
+    if (p in order && (best === null || order[p] > order[best])) best = p;
   return best;
 }
 function planHeat(slug, g) {
@@ -1133,22 +1171,49 @@ function renderPlans() {
     }), 'precipitate a sprint from the near haze (born already-lured)');
   db('📅 a date', () => envelope(doorbar.parentElement, 'which plan? (last / this / next)',
     'by when? (e.g. 2026-07-09, end of June)', (su, lo) => {
-      const target = { last: PLAN_LAST, this: PLAN_THIS, next: PLAN_NEXT }[su.toLowerCase().trim()];
+      const target = (S.trio || {})[su.toLowerCase().trim()];
       if (!target || !lo) return;
       pend(`the date casts toward ${su}`, () =>
         POST('/sprints/predict-date', { sprint: target, when: lo }));
     }), 'a date predicts a plan — time stays out of the shape');
   root.appendChild(doorbar);
+  const trio = trinityOf(g); S.trio = trio;
+  const order = {}; if (trio.last) order[trio.last] = 0;
+  order[trio.this] = 1; if (trio.next) order[trio.next] = 2;
   const COLS = [
-    { slug: PLAN_LAST, label: 'last plan', cls: 'past' },
-    { slug: PLAN_THIS, label: 'this plan', cls: '' },
-    { slug: PLAN_NEXT, label: 'next plan', cls: '' },
+    { slug: trio.last, label: 'last plan', cls: 'past' },
+    { slug: trio.this, label: 'this plan', cls: '' },
+    { slug: trio.next, label: 'next plan', cls: '' },
   ];
   for (const plan of COLS) {
     const col = document.createElement('div');
     col.className = 'plan ' + plan.cls;
+    // an empty seat in the trinity: behind is just quiet; ahead is plannable
+    // (her 13:44: no good way to plan out future sprints)
+    if (!plan.slug) {
+      if (plan.label === 'last plan')
+        col.innerHTML = `<div class="planhead"><div class="t">—</div>` +
+          `<div class="s">no plan behind this one</div></div>`;
+      else {
+        col.innerHTML = `<div class="planhead"><div class="t">—</div>` +
+          `<div class="s">nothing ahead yet</div></div>`;
+        const b = document.createElement('button');
+        b.textContent = '✛ cut the next plan';
+        b.style.cssText = 'margin:14px;background:none;border:1px dashed var(--sight);' +
+          'color:var(--sight);border-radius:4px;padding:6px 14px;cursor:pointer;font-size:12px';
+        b.onclick = () => envelope(col, 'name the next plan', 'what it reaches for', (su, lo) => {
+          const slug = 'sprint-' + su.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '').slice(0, 40);
+          pend(`the next plan is cut — “${su.slice(0, 36)}”`, () =>
+            POST('/sprints', { slug, content: lo || su, predecessor: trio.this, short_name: su }));
+        });
+        col.appendChild(b);
+      }
+      root.appendChild(col);
+      continue;
+    }
     const lines = (g.plansBy.get(plan.slug) || [])
-      .filter(x => planHomeOf(x, g) === plan.slug)
+      .filter(x => planHomeOf(x, g, order) === plan.slug)
       .sort((a, b) => planHeat(a, g) - planHeat(b, g));
     col.innerHTML = `<div class="planhead"><div class="t">${title(plan.slug, g)}</div>` +
       `<div class="s">${plan.label} · ${lines.length} lines</div></div>`;
@@ -1213,18 +1278,8 @@ function planDetail() {
     lets.appendChild(l);
   }
   const tb = d.querySelector('.toolbar');
-  // the word on the last gesture rides above the verbs — it never blocks them
-  if (S.pending) {
-    const w = document.createElement('span');
-    w.className = 'pendingword' + (S.pending.err ? ' spoke' : '');
-    w.textContent = S.pending.writing ? `${S.pending.label} · writing…` : S.pending.label;
-    tb.appendChild(w);
-    if (S.pending.undoBody) {
-      const u = document.createElement('button'); u.textContent = '↩ take it back';
-      u.onclick = takeBack; tb.appendChild(u);
-    }
-  }
-  if (!(S.pending && S.pending.writing)) {
+  // gesture feedback lives in the snackbar (her 14:13); the verbs never block
+  {
     const act = (label, fn) => { const b = document.createElement('button');
       b.textContent = label; b.onclick = fn; tb.appendChild(b); };
     act('✓ did it', () => envelope(d, 'what you did / saw', 'more, if it wants it', (su, lo, t) =>
@@ -1248,14 +1303,15 @@ function planDetail() {
       whoAmI(me => pend('your word is on the letter', () =>
         POST(`/stories/${slug}/sign-off`, { by: me, remainder: lo ? `${su} — ${lo}` : su }),
         (j, me2) => j.remainder ? { by: me2, remainder: j.remainder } : null))));
-    if (S.pselPlan !== PLAN_THIS) act('→ bring to this plan', () =>
+    const trio = S.trio || {};
+    if (trio.this && S.pselPlan !== trio.this) act('→ bring to this plan', () =>
       pend(`“${title(slug, g).slice(0, 32)}” planned into this plan`, () =>
-        POST(`/sprints/${PLAN_THIS}/plan`, { story_slug: slug }),
-        (j, me2) => ({ by: me2, plan: { sprint: PLAN_THIS, story: slug } })));
-    if (S.pselPlan !== PLAN_NEXT) act('⇥ set into next plan', () =>
+        POST(`/sprints/${trio.this}/plan`, { story_slug: slug }),
+        (j, me2) => ({ by: me2, plan: { sprint: trio.this, story: slug } })));
+    if (trio.next && S.pselPlan !== trio.next) act('⇥ set into next plan', () =>
       pend(`“${title(slug, g).slice(0, 32)}” planned into next plan`, () =>
-        POST(`/sprints/${PLAN_NEXT}/plan`, { story_slug: slug }),
-        (j, me2) => ({ by: me2, plan: { sprint: PLAN_NEXT, story: slug } })));
+        POST(`/sprints/${trio.next}/plan`, { story_slug: slug }),
+        (j, me2) => ({ by: me2, plan: { sprint: trio.next, story: slug } })));
   }
   return d;
 }
