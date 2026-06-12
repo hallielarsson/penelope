@@ -448,7 +448,8 @@ function renderRead() {
       u.onclick = takeBack; tb.appendChild(u);
     }
   } else {
-    const act = (label, fn) => { const b = document.createElement('button'); b.textContent = label;
+    const act = (label, fn, teach) => { const b = document.createElement('button'); b.textContent = label;
+      if (teach) b.title = teach;
       b.onclick = fn; tb.appendChild(b); return b; };
     const kind = (g.propOf.get(slug) || {}).kind || '';
     if (S.selKind === 'offered') act('bring to today ›', () =>
@@ -489,7 +490,8 @@ function renderRead() {
           POST(`/stories/${slug}/banish`, {}));
       }));
       act('mine', () => whoAmI(me => pend(`yours, ${me}`, () =>
-        POST(`/stories/${slug}/assign`, { person: me }))));
+        POST(`/stories/${slug}/assign`, { person: me }))),
+        'take this line — it becomes yours (reads: with you)');
       act('not quite…', () => envelope(tb.parentElement, 'what missed?',
         'the feel, the detail — as long as it wants', (subject, long) => {
         // the miss verb (her ask 6/12): the felt miss lands against THIS story,
