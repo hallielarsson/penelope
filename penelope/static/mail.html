@@ -16,7 +16,34 @@
      dim up, ground separations made visible instead of implied */
   :root { --faint: #2a3242; --fuel: #8a6a3f; --paper: #131926; --rail: #0b0f16;
           --ink: #dde2ea; --dim: #8892a6; }
-  #app { display: grid; grid-template-columns: 188px 400px 1fr; height: 100vh; }
+  #app { display: grid; grid-template-columns: 188px 1fr; height: 100vh; }
+  #main { position: relative; overflow: hidden; }
+  .viewpane { display: flex; height: 100%; width: 100%;
+    transition: opacity .28s ease, transform .28s ease; }
+  .viewpane.gone { opacity: 0; pointer-events: none; position: absolute; inset: 0; }
+  #mailview.gone { transform: translateX(-24px); }
+  #plansview.gone { transform: translateX(24px); }
+  #mailview #list { width: 400px; flex: none; }
+  #mailview #read { flex: 1; min-width: 0; }
+  .raildiv { border-top: 1px solid var(--faint); margin: 14px 8px 8px; }
+  /* plans mode columns */
+  #plansview .plan { min-width: 250px; max-width: 320px; flex: 1;
+    border-right: 1px solid var(--faint); overflow-y: auto; }
+  #plansview .plan.past { opacity: .85; }
+  #plansview .planhead { position: sticky; top: 0; background: var(--sky-deep, #0d1118);
+    z-index: 2; padding: 12px 14px 8px; border-bottom: 1px dashed var(--faint); }
+  #plansview .planhead .t { font-size: 12.5px; font-weight: 600; color: var(--star); }
+  #plansview .planhead .s { font-size: 11px; color: var(--dim); }
+  #plansview .plan.drop-ok { outline: 2px dashed var(--sight); outline-offset: -4px; }
+  #pdetail { min-width: 320px; max-width: 460px; flex: 1.4; border-right: 1px solid var(--faint);
+    overflow-y: auto; padding: 18px 22px; background: #0e1420; }
+  #pdetail h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; color: var(--star); }
+  #pdetail .need { color: var(--sight); font-size: 12px; margin-bottom: 14px; }
+  #pdetail .need.landed { color: var(--amber); }
+  #pdetail .pbody { color: var(--ink); line-height: 1.7; font-size: 13px; white-space: pre-wrap;
+    max-width: 420px; }
+  #pdetail .close { float: right; background: none; border: none; color: var(--dim);
+    cursor: pointer; font-size: 14px; }
 
   /* folders — the perspectives */
   #folders { background: var(--rail); border-right: 1px solid var(--faint); padding: 18px 10px; }
@@ -60,6 +87,23 @@
      away from the Plain Speech legibility) — subject lines only; the thread has
      the rest one click away */
   .msg.aside-row { opacity: .55; }
+  /* physicality (her grant 6/12): letters SETTLE when a folder opens — trub
+     settles; the eye learns arrival has weight */
+  @keyframes settle { from { opacity: 0; transform: translateY(-5px); }
+                      to { opacity: 1; transform: translateY(0); } }
+  #msgs.fresh .msg { animation: settle .26s ease-out backwards; }
+  /* a landing touches down — one soft amber pulse, then still */
+  @keyframes touchdown { 0% { box-shadow: inset 3px 0 0 var(--amber); background: #1d1a12; }
+                         100% { box-shadow: none; background: none; } }
+  .msg.touchdown { animation: touchdown 1.2s ease-out; }
+  /* mass as ink-weight (her insight: strokes count) — a salt-dense line sits
+     heavier on the page than a barely-held one */
+  .msg .subj.heavy { font-weight: 600; }
+  .msg .subj.light { opacity: .85; }
+  /* the thread rises to meet you */
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); }
+                    to { opacity: 1; transform: translateY(0); } }
+  #read > * , #pdetail { animation: rise .24s ease-out; }
   .compose { padding: 10px 14px; }
   .compose button { background: none; border: 1px solid var(--faint); color: var(--dim);
     border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 12px; }
@@ -114,13 +158,18 @@
     <!-- the rail-note narration is CUT (the anxious-playtest law, 6/12):
          folder names + counts are the data; the prose was me talking over it -->
   </div>
-  <div id="list">
-    <div class="listhead"><div class="t" id="lt"></div><div class="s" id="ls"></div></div>
-    <div id="msgs"></div>
-    <div class="timecode"><span class="ahead">blue = still ahead</span> ·
-      <span class="back">amber = happened</span> · grey = set aside</div>
+  <div id="main">
+    <div id="mailview" class="viewpane">
+      <div id="list">
+        <div class="listhead"><div class="t" id="lt"></div><div class="s" id="ls"></div></div>
+        <div id="msgs"></div>
+        <div class="timecode"><span class="ahead">blue = still ahead</span> ·
+          <span class="back">amber = happened</span> · grey = set aside</div>
+      </div>
+      <div id="read"><div class="empty">open a letter. its whole past comes with it.</div></div>
+    </div>
+    <div id="plansview" class="viewpane gone"></div>
   </div>
-  <div id="read"><div class="empty">open a letter. its whole past comes with it.</div></div>
 </div>
 <!-- foot narration CUT (anxious-playtest law) — the pending word teaches the
      six-second contract at the moment of action, where teaching belongs -->
@@ -134,7 +183,18 @@ const TODAY_LIST = q.get('today') || 'sprint-session-2026-06-12';
 const YESTERDAY = q.get('yesterday') || 'sprint-consolidate-dev-surface';
 const SPRINT = q.get('sprint') || 'sprint-nail-the-plan-views';
 
-const S = { g: null, folder: 'today', sel: null, selKind: 'line', pending: null };
+const S = { g: null, folder: 'today', sel: null, selKind: 'line', pending: null,
+  mode: 'mail', psel: null, pselPlan: null };
+const PLAN_LAST = q.get('last') || 'sprint-team-26-05-25';
+const PLAN_THIS = q.get('this') || 'sprint-team-26-06-09';
+const PLAN_NEXT = q.get('next') || 'sprint-team-next';
+const PLAN_ORDER = { [PLAN_LAST]: 0, [PLAN_THIS]: 1, [PLAN_NEXT]: 2 };
+function setMode(m) {
+  S.mode = m;
+  document.getElementById('mailview').classList.toggle('gone', m !== 'mail');
+  document.getElementById('plansview').classList.toggle('gone', m !== 'plans');
+  render();
+}
 
 // who is at the mail (ask once, remember — the r96 identity pattern)
 function whoAmI(cb) {
@@ -248,12 +308,19 @@ function render() {
   const fl = document.getElementById('folderlist'); fl.innerHTML = '';
   for (const [id, name, n, hot] of F) {
     const d = document.createElement('div');
-    d.className = 'folder' + (S.folder === id ? ' here' : '');
+    d.className = 'folder' + (S.mode === 'mail' && S.folder === id ? ' here' : '');
     d.innerHTML = `<span>${name}</span><span class="n ${hot ? 'hot' : ''}">${hot ? hot + ' need you' : n}</span>`;
-    d.onclick = () => { S.folder = id; S.sel = null; render(); };
+    d.onclick = () => { S.folder = id; S.sel = null; if (S.mode !== 'mail') setMode('mail'); else render(); };
     fl.appendChild(d);
   }
-  renderList(fd); renderRead();
+  const div = document.createElement('div'); div.className = 'raildiv'; fl.appendChild(div);
+  const pl = document.createElement('div');
+  pl.className = 'folder' + (S.mode === 'plans' ? ' here' : '');
+  pl.innerHTML = `<span>⇶ The Plans</span><span class="n">3</span>`;
+  pl.onclick = () => { if (S.mode !== 'plans') setMode('plans'); };
+  fl.appendChild(pl);
+  if (S.mode === 'plans') renderPlans();
+  else { renderList(fd); renderRead(); }
 }
 
 function msgRow(parent, slug, g, opts) {
@@ -265,16 +332,24 @@ function msgRow(parent, slug, g, opts) {
     + (need.cls === 'aside' ? ' aside-row' : '');
   // subject line only — the snippet one-liners are cut (Plain Speech, her 6/12);
   // the whole letter is one click away in the thread
+  const dens = (g.propOf.get(slug) || {}).prehension_density || 0;
+  const mass = dens >= 5 ? 'heavy' : dens <= 1 ? 'light' : '';
   d.innerHTML = `<div class="row1"><span class="dot"></span>` +
     `<span class="from">${opts.from || ''}</span>` +
-    `<span class="subj">${t}</span>` +
+    `<span class="subj ${mass}">${t}</span>` +
     `<span class="word ${need.cls}">${need.word}</span></div>`;
   d.onclick = () => { S.sel = slug; S.selKind = opts.kind || 'line'; render(); };
   parent.appendChild(d); return d;
 }
 
+let lastFolder = null;
 function renderList(fd) {
   const g = S.g, box = document.getElementById('msgs'); box.innerHTML = '';
+  const fresh = lastFolder !== S.folder;
+  lastFolder = S.folder;
+  box.classList.toggle('fresh', fresh);
+  if (fresh) requestAnimationFrame(() =>
+    [...box.querySelectorAll('.msg')].forEach((m, i) => m.style.animationDelay = (i * 14) + 'ms'));
   const lt = document.getElementById('lt'), ls = document.getElementById('ls');
   if (S.folder === 'today') {
     lt.textContent = 'Today';
@@ -343,9 +418,15 @@ function compose(box, bucket, ph) {
 
 // ── the pending write: six seconds of take-it-back, then the door fires ──
 function pend(label, door) {
-  if (S.pending) { clearTimeout(S.pending.timer); clearInterval(S.pending.tick); }
+  // a new gesture FLUSHES the prior pending write instead of dropping it
+  // (the walk-ling's fix, rem-trub-walk-ling-6-12-found)
+  if (S.pending && !S.pending.spoke && !S.pending.writing && S.pending.door) {
+    clearTimeout(S.pending.timer); clearInterval(S.pending.tick);
+    const d = S.pending.door; S.pending = null;
+    d().catch(() => {});
+  } else if (S.pending) { clearTimeout(S.pending.timer); clearInterval(S.pending.tick); }
   let left = 6;
-  S.pending = { label, left };
+  S.pending = { label, left, door };
   S.pending.tick = setInterval(() => { left--; S.pending.left = left; renderRead(); }, 1000);
   S.pending.timer = setTimeout(async () => {
     clearInterval(S.pending.tick);
@@ -729,6 +810,123 @@ function envelope(container, subjectPh, bodyPh, done, trubPh) {
   wrap.appendChild(sendRow);
   container.appendChild(wrap); subj.focus();
   return wrap;
+}
+
+// ── plans mode: last | this | next, detail docks beside the clicked column ──
+function planHomeOf(slug, g) {
+  let best = null;
+  for (const p of (g.planners.get(slug) || []))
+    if (p in PLAN_ORDER && (best === null || PLAN_ORDER[p] > PLAN_ORDER[best])) best = p;
+  return best;
+}
+function planHeat(slug, g) {
+  const n = needsOf(slug, g);
+  if (n.me) return 0;
+  if (n.cls === 'landed') return 2;
+  if (n.cls === 'aside') return 3;
+  return 1;
+}
+function renderPlans() {
+  const g = S.g, root = document.getElementById('plansview');
+  root.innerHTML = '';
+  const COLS = [
+    { slug: PLAN_LAST, label: 'last plan', cls: 'past' },
+    { slug: PLAN_THIS, label: 'this plan', cls: '' },
+    { slug: PLAN_NEXT, label: 'next plan', cls: '' },
+  ];
+  for (const plan of COLS) {
+    const col = document.createElement('div');
+    col.className = 'plan ' + plan.cls;
+    const lines = (g.plansBy.get(plan.slug) || [])
+      .filter(x => planHomeOf(x, g) === plan.slug)
+      .sort((a, b) => planHeat(a, g) - planHeat(b, g));
+    col.innerHTML = `<div class="planhead"><div class="t">${title(plan.slug, g)}</div>` +
+      `<div class="s">${plan.label} · ${lines.length} lines</div></div>`;
+    for (const x of lines) {
+      const need = needsOf(x, g);
+      const d = document.createElement('div');
+      d.className = 'msg' + (S.psel === x ? ' here' : '') + (need.cls === 'aside' ? ' aside-row' : '');
+      d.innerHTML = `<div class="row1"><span class="subj">${title(x, g)}</span>` +
+        `<span class="word ${need.cls}">${need.word}</span></div>`;
+      d.draggable = true;
+      d.ondragstart = ev => ev.dataTransfer.setData('text/plain', x);
+      d.onclick = () => { S.psel = x; S.pselPlan = plan.slug; renderPlans(); };
+      col.appendChild(d);
+    }
+    col.ondragover = ev => { ev.preventDefault(); col.classList.add('drop-ok'); };
+    col.ondragleave = () => col.classList.remove('drop-ok');
+    col.ondrop = ev => {
+      ev.preventDefault(); col.classList.remove('drop-ok');
+      const x = ev.dataTransfer.getData('text/plain');
+      if (!x || (g.planners.get(x) || []).includes(plan.slug)) return;
+      pend(`“${title(x, g).slice(0, 36)}” planned into ${plan.label}`, () =>
+        POST(`/sprints/${plan.slug}/plan`, { story_slug: x }));
+    };
+    root.appendChild(col);
+    if (S.psel && S.pselPlan === plan.slug) root.appendChild(planDetail());
+  }
+}
+function planDetail() {
+  const g = S.g, slug = S.psel;
+  const p = g.propOf.get(slug) || {};
+  const need = needsOf(slug, g);
+  const d = document.createElement('div');
+  d.id = 'pdetail';
+  d.innerHTML = `<button class="close">×</button><h2></h2>` +
+    `<div class="need ${need.cls}">${need.word}</div><div class="pbody"></div>` +
+    `<div class="plets"></div><div class="toolbar"></div>`;
+  d.querySelector('h2').textContent = title(slug, g);
+  d.querySelector('.pbody').textContent = smooth(p.content) || '';
+  d.querySelector('.close').onclick = () => { S.psel = null; renderPlans(); };
+  const lets = d.querySelector('.plets');
+  for (const h of g.hits.filter(h => h.confirms === slug).slice(0, 4)) {
+    const l = document.createElement('div'); l.className = 'letter landed';
+    l.innerHTML = `<div class="head"><span class="who"></span> ${(h.perceived_at || '').slice(0, 10)}</div>` +
+      `<div class="body"></div>`;
+    l.querySelector('.who').textContent = h.perceived_by || 'someone';
+    l.querySelector('.body').textContent = smooth(h.content).slice(0, 180);
+    lets.appendChild(l);
+  }
+  const tb = d.querySelector('.toolbar');
+  if (S.pending) {
+    const w = document.createElement('span');
+    w.className = 'pendingword' + (S.pending.spoke ? ' spoke' : '');
+    w.textContent = S.pending.spoke ? S.pending.label
+      : S.pending.writing ? `${S.pending.label} · writing…`
+      : `${S.pending.label} · writing in ${S.pending.left}s`;
+    tb.appendChild(w);
+    if (!S.pending.writing && !S.pending.spoke) {
+      const u = document.createElement('button'); u.textContent = '↩ take it back';
+      u.onclick = takeBack; tb.appendChild(u);
+    }
+  } else {
+    const act = (label, fn) => { const b = document.createElement('button');
+      b.textContent = label; b.onclick = fn; tb.appendChild(b); };
+    act('✓ did it', () => envelope(d, 'what you did / saw', 'more, if it wants it', (su, lo, t) =>
+      whoAmI(me => pend(`did it — ${su.slice(0, 36)}`, () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+          felt: lo ? `did it: ${su} — ${lo}` : `did it: ${su}`, remainder: t || null }))),
+      'and trub, if any — optional'));
+    act('👍 looks right', () => envelope(d, 'your word on it', 'more, if it wants it', (su, lo, t) =>
+      whoAmI(me => pend(`looks right — ${su.slice(0, 36)}`, () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+          felt: lo ? `looks right: ${su} — ${lo}` : `looks right: ${su}`, remainder: t || null }))),
+      'and trub, if any — optional'));
+    act('not quite…', () => envelope(d, 'what missed?', 'the feel, the detail', (su, lo) =>
+      whoAmI(me => pend('the trub is recorded here', () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'miss',
+          felt: lo ? `${su} — ${lo}` : su })))));
+    act('a word…', () => envelope(d, 'just a word — no verdict', 'more, if it wants it', (su, lo) =>
+      whoAmI(me => pend('your word is on the letter', () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, remainder: lo ? `${su} — ${lo}` : su })))));
+    if (S.pselPlan !== PLAN_THIS) act('→ bring to this plan', () =>
+      pend(`“${title(slug, g).slice(0, 32)}” planned into this plan`, () =>
+        POST(`/sprints/${PLAN_THIS}/plan`, { story_slug: slug })));
+    if (S.pselPlan !== PLAN_NEXT) act('⇥ set into next plan', () =>
+      pend(`“${title(slug, g).slice(0, 32)}” planned into next plan`, () =>
+        POST(`/sprints/${PLAN_NEXT}/plan`, { story_slug: slug })));
+  }
+  return d;
 }
 
 // keys: j/k move in the list
