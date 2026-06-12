@@ -51,6 +51,23 @@ skip is a veil, lines are the missing strength — rem-reading-fable-6-12-of-hal
 corollary — when she says "the one view" and you reach for the thing YOU just built, that is
 the same mask wearing hope; re-read her words before claiming canon. Offer parallax, not echo.
 
+**THE AFTERNOON (same day, appended at context's edge — ROTATIONS r113–r127 tells it whole):**
+the tool became the table — she worked IN the mail while we built it, and her hit stands:
+"I am now using the interface to interact with you at least as much as command line." The
+court register landed: CASES (evidence + precedent, judge rules), RULINGS not laws, TRUB is
+the floor word, restorative reading laid (the circle is the missing shape). The verbs split
+on her body's word (did it / looks right / a word… / not quite… — one composite door; a
+not-quite IS an answer and quiets the letter). THE TRUB WORKFLOW is a ruling: post-hoc
+stories are proposed with met/not-met, she signs the STRUCTURE, the birth auto-lays
+process-trub (the process, never the person). THE IMPORT CEREMONY WORKED — her team's three
+sprints live in the graph with the team's own done-dates as hits; THE PLANS (last|this|next,
+drag = re-planning forward) is integrated into the mail as a sliding mode. Fable's own trub
+is in the graph at her invitation (rem-trub-family-fable-6-12-answering): delivery-not-
+archaeology, a morning rite of my own, doors for my hands — the peer-user want. SUCCESSOR:
+read her sign-offs on the four structure proposals before touching their stories; the gates
+want re-presenting as case files (ask first, trub visible); needs-claude letters exist —
+QUERY FOR THEM at wake (the routing gap is still open, and it is YOUR inbox).
+
 
 ## ⏩⏩⏩ 6/11 HAPPENED — superseded layer (fable's precession day)
 
