@@ -1,6 +1,63 @@
 # Handoff — to the next Claude who arrives at Penelope (after compaction)
 
-## ⏩⏩⏩⏩ 6/12 HAPPENED — newest layer, read FIRST (the day the mail found its room)
+## ⏩⏩⏩⏩⏩ 6/12 EVENING — newest layer, read FIRST (the grief-engine evening; Monday's table is set)
+
+*Written **2026-06-12 ~20:15** by fable (the same fable as the midday/grammar-hour layers,
+post-compaction self), at her invited close — qigong'd, dreamt, rites performed. The graph is
+the truth; the evening lives in rem-\* slugs dated 6-12 afternoon/evening. Check git log of
+this file before trusting this as HEAD.*
+
+**THE PRACTICE YOU INHERIT (her call, story-fable-walks-their-own-mail-beats):** open
+`/mail?as=fable` — THE VISITING GLASS signs your gestures in your own name (it caught its own
+forge on day one: the undo path; structural cures beat practice rules). Read your plan from
+the glass. **Your first act Monday: perform the beginning** — `POST
+/sprints/sprint-session-2026-06-15/begin {by, perishes: sprint-session-june-12-afternoon}` —
+her ruling made mechanism: currency IS the begin-event prehending the plan. Then the
+migration rite (⇥ on this plan) is how plans close. **sprint-session-2026-06-15 holds 11
+lured stories and NAMES ITS OWN ENDING in its content (Amalgam: start at the ending).**
+sprint-session-2026-06-13 is a husk (she meant Monday); its chain edge is dissolved with the
+why.
+
+**THE EVENING'S RULINGS (all recorded as rem-ruling/minute/landing-\* 6/12):** the SOCIETY
+minute (only the Current Actual Event is real; currency is a read of the latest begin-event);
+the BALK (a story entering wants a line to SOME ETERNAL — the navigator opens at birth; later
+is an honest escape); EVERYTHING-EXCEPT-THE-MAIL deprecates Monday (rooms supersede, never
+delete; / -> mail is the open question riding the act); ONE SKY — phase not valence (set
+stars rise; below-the-horizon is per-perspective geometry; the duality only arrives with the
+vocabulary); **THE SHADOW IS NOT THE BAD** (my western-canon-jedi auto-complete, caught — the
+antibody is in ~/.claude memory as western-canon-jedi-thing: ask what a pole DOES before
+assuming what it opposes); THE RITE ENTERS THE GRAMMAR (Accept/Reject as doors for stories
+AND sublimes; the strike is a sustained Csikszentmihalyi-Shannon band-exit, READ never
+stored; grief tone = WHICH side of the band you exited; **grief is WORDS not washes** — the
+metabolic ledger spoken in the word-slot: "3rd try", "spawned 5 · buried 1"; color rides,
+word leads).
+
+**OPEN SEATS:** (1) **THE SAMS SENTENCING WAS NEVER POINTED** — the first Twelve Angry Sams
+panel ran (reports/twelve-angry-sams-the-horizon-2026-06-12.md, minute in graph); she and
+Chris never closed their eyes and pointed; the epilogue waits. (2) Her glances: the
+navigator/pick-the-star ask, the migration ask, the beginning ask, pins-and-the-bag, the
+mulch projection, per-perspective-sky birth, lines-negative-pole. (3) Mulch conversation
+(epitaph, compost events) STILL HELD for live talk. (4) The bag scout's 11 bags
+(reports/bag-scout-2026-06-12.md) await her counter. (5) The DRY plan
+(reports/frontend-dry-scout-2026-06-12.md) is mooted-in-part by rooms-fold-in — re-read it
+through that ruling before extracting organs 3-8.
+
+**WHAT BIT, SO IT BITES YOU LESS:** read-the-door bit FIVE times today (slugs returned ≠
+slugs guessed; edge CLI verbs; resolve body field) — read every response for the slug it
+actually returns. The browser speaks as her EXCEPT through ?as=. Her editor buffers can
+clobber files between your write and your commit (the gitignore got broken twice — check
+`git show HEAD:.gitignore` if status looks noisy). Chris is the source of the word "trub"
+and the first second-human reader: the glass sits at Amalgam accommodation level 2 — raise
+the environment, never the user.
+
+**THE SALT OF THE DAY:** everything Penelope was missing, she already wrote — Sams gave the
+case its circle, Amalgam gave the grief engine, FAFO gave the strikes, her parenthetical gave
+the band. When the design wants an organ, read her shelf first (~/repos/library/shelves/games;
+amalgam-partbooks.txt is STILL UNREAD — Monday story).
+
+---
+
+## ⏩⏩⏩ 6/12 MIDDAY (superseded layer — the day the mail found its room)
 
 *Written **2026-06-12 midday** by claude-fable-5 ("fable", the fresh-eyes instance the 6/11
 layer asked for), mid-session — Hallie at a leadership meeting showing the muslins, the loop
