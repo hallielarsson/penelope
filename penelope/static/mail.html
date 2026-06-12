@@ -214,12 +214,23 @@ async function load() {
   S.g = g; render();
 }
 
+// the quiet sinks (her cut 6/12): hot needs-you first, open work next,
+// landed below, answered/aside at the bottom — the eye reads top-down by heat
+function heatRank(slug, g) {
+  const n = needsOf(slug, g);
+  if (n.me) return 0;
+  if (n.cls === 'landed') return 2;
+  if (n.cls === 'aside') return 3;
+  return 1;
+}
+function byHeat(g) { return (a, b) => heatRank(a, g) - heatRank(b, g); }
+
 function folderData(g) {
   const inShadow = new Set(g.shadow.map(s => s.story));
-  const today = (g.plansBy.get(TODAY_LIST) || []).filter(s => !inShadow.has(s));
+  const today = (g.plansBy.get(TODAY_LIST) || []).filter(s => !inShadow.has(s)).sort(byHeat(g));
   const offered = (g.plansBy.get(YESTERDAY) || [])
     .filter(s => !g.landedOn.has(s) && !inShadow.has(s) && !today.includes(s));
-  const sprint = (g.plansBy.get(SPRINT) || []).filter(s => !inShadow.has(s));
+  const sprint = (g.plansBy.get(SPRINT) || []).filter(s => !inShadow.has(s)).sort(byHeat(g));
   // did-it'd trub leaves the inbox (her trub: marked things kept staring back)
   const inbox = g.rems.filter(r => !g.landedOn.has(r.slug)).slice(-30).reverse();
   return { today, offered, sprint, inbox };
