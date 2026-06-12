@@ -162,6 +162,16 @@
     border-radius: 4px; font-size: 12px; padding: 5px 8px; }
   #scrap:focus { outline: none; border-color: var(--ghost); }
   #scrap::placeholder { color: var(--dim); font-style: italic; }
+  #scraplong { display: none; margin: 0 10px; width: calc(100% - 20px); box-sizing: border-box;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--faint); border-top: none;
+    border-radius: 0 0 4px 4px; font: 12px/1.6 inherit; padding: 5px 8px; resize: none; outline: none; }
+  #scraplong.open { display: block; }
+  #scraprow { display: none; margin: 6px 10px 0; align-items: center; gap: 10px; }
+  #scraprow.open { display: flex; }
+  #scrapsend { background: none; border: 1px solid var(--sight); color: var(--sight);
+    border-radius: 4px; padding: 3px 12px; cursor: pointer; font-size: 11.5px; }
+  #scrapmore { font-size: 11px; color: var(--dim); font-style: italic; cursor: pointer; }
+  #scrapmore:hover { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -176,6 +186,11 @@
          #folderlist so a render never eats what you're mid-typing. -->
     <input id="scrap" placeholder="drop a scrap…" autocomplete="off"
       title="a thought, bare — lands loose in the inbox, sorted later. s focuses this from anywhere.">
+    <textarea id="scraplong" placeholder="more, if it wants it" rows="3"></textarea>
+    <div id="scraprow">
+      <button id="scrapsend">✉ drop</button>
+      <span id="scrapmore">more…</span>
+    </div>
   </div>
   <div id="main">
     <div id="mailview" class="viewpane">
@@ -503,7 +518,12 @@ function pend(label, door) {
   } else if (S.pending) { clearTimeout(S.pending.timer); clearInterval(S.pending.tick); }
   let left = 6;
   S.pending = { label, left, door };
-  S.pending.tick = setInterval(() => { left--; S.pending.left = left; renderRead(); }, 1000);
+  // the tick touches ONLY the countdown word — a full renderRead every second
+  // was eating whatever she was mid-typing (her "auughg", 6/12)
+  S.pending.tick = setInterval(() => { left--; S.pending.left = left;
+    const w = document.querySelector('.pendingword');
+    if (w) w.textContent = `${S.pending.label} · writing in ${left}s`;
+  }, 1000);
   S.pending.timer = setTimeout(async () => {
     clearInterval(S.pending.tick);
     S.pending = { label, left: 0, writing: true }; renderRead();
@@ -848,10 +868,13 @@ function openFinder(pane, remSlug) {
 }
 
 function withNote(tb, ph, done) {
+  const dkey = 'penelope.draft.note.' + (S.sel || '') + '.' + ph.slice(0, 12);
   const i = document.createElement('input'); i.placeholder = ph; i.maxLength = 110;
+  i.value = localStorage.getItem(dkey) || '';
+  i.oninput = () => localStorage.setItem(dkey, i.value);
   let settled = false;
   const settle = ok => { if (settled) return; settled = true; const v = i.value.trim(); i.remove();
-    if (ok) done(v); };
+    if (ok) { localStorage.removeItem(dkey); done(v); } };
   i.onkeydown = e => { if (e.key === 'Enter') settle(true); if (e.key === 'Escape') settle(false); };
   i.onblur = () => settle(false);
   tb.appendChild(i); i.focus();
@@ -861,6 +884,10 @@ function withNote(tb, ph, done) {
 // grows as long as it wants. Enter on the subject sends a short letter;
 // the body is there when the letter needs one (cmd/ctrl+enter sends, esc closes).
 function envelope(container, subjectPh, bodyPh, done, trubPh) {
+  // typing survives the weather (her 6/12 "auughg"): every keystroke is held
+  // in localStorage until the letter actually sends — a render or reload that
+  // eats the box gives the words back when it reopens
+  const dkey = 'penelope.draft.' + (S.sel || S.psel || 'compose') + '.' + subjectPh.slice(0, 16);
   const wrap = document.createElement('div');
   wrap.style.cssText = 'margin-top:6px;max-width:620px';
   const subj = document.createElement('input');
@@ -875,14 +902,23 @@ function envelope(container, subjectPh, bodyPh, done, trubPh) {
   body.style.cssText = 'width:100%;box-sizing:border-box;background:var(--paper);' +
     'border:1px solid var(--faint);border-top:none;color:var(--ink);padding:6px 10px;' +
     'border-radius:0 0 4px 4px;font:13px/1.6 inherit;outline:none;resize:none;min-height:60px';
-  body.oninput = () => { body.style.height = 'auto'; body.style.height = body.scrollHeight + 'px'; };
+  body.oninput = () => { body.style.height = 'auto'; body.style.height = body.scrollHeight + 'px';
+    localStorage.setItem(dkey + '.b', body.value); };
+  subj.oninput = () => localStorage.setItem(dkey + '.s', subj.value);
+  subj.value = localStorage.getItem(dkey + '.s') || '';
+  body.value = localStorage.getItem(dkey + '.b') || '';
+  if (body.value) requestAnimationFrame(() => body.oninput());
   let settled = false;
   const settle = ok => {
     if (settled) return; settled = true;
     const s = subj.value.trim(), b = body.value.trim();
     const t = trub ? trub.value.trim() : '';
     wrap.remove();
-    if (ok && s) done(s, b, t);
+    if (ok && s) {
+      // the draft clears only when the letter truly sends
+      for (const k of ['.s', '.b', '.t']) localStorage.removeItem(dkey + k);
+      done(s, b, t);
+    }
   };
   subj.onkeydown = e => {
     if (e.key === 'Escape') settle(false);
@@ -899,6 +935,8 @@ function envelope(container, subjectPh, bodyPh, done, trubPh) {
     trub = document.createElement('input');
     trub.placeholder = trubPh;
     trub.maxLength = 110;
+    trub.oninput = () => localStorage.setItem(dkey + '.t', trub.value);
+    trub.value = localStorage.getItem(dkey + '.t') || '';
     trub.style.cssText = 'width:100%;box-sizing:border-box;background:var(--paper);' +
       'border:1px solid var(--faint);border-top:none;color:var(--fuel);padding:5px 10px;' +
       'font-size:12px;outline:none';
@@ -1079,17 +1117,48 @@ function planDetail() {
   return d;
 }
 
-// the scrap door: Enter drops it bare into the hamper; what it IS gets
-// decided at sorting, not at the door (her ADD capture, 6/12)
-document.getElementById('scrap').addEventListener('keydown', e => {
-  if (e.key === 'Escape') { e.target.value = ''; e.target.blur(); return; }
-  if (e.key !== 'Enter') return;
-  const words = e.target.value.trim();
-  if (!words) return;
-  e.target.value = '';
-  whoAmI(me => pend(`scrap dropped — ${words.slice(0, 44)}`, () =>
-    POST('/remainders', { content: words, reported_by: me })));
+// the scrap door: Enter or ✉ drops it into the hamper; what it IS gets
+// decided at sorting, not at the door (her ADD capture, 6/12). She asked
+// for the body and the button "still sadly" — they appear once words exist,
+// so the empty door stays one bare breath. Drafts survive renders + reloads.
+const scrapEl = document.getElementById('scrap'),
+      scrapLong = document.getElementById('scraplong'),
+      scrapRow = document.getElementById('scraprow');
+scrapEl.value = localStorage.getItem('penelope.draft.scrap') || '';
+scrapLong.value = localStorage.getItem('penelope.draft.scrap.long') || '';
+function scrapDress() {
+  const has = scrapEl.value.trim() || scrapLong.value.trim();
+  scrapRow.classList.toggle('open', !!has);
+  if (!has) scrapLong.classList.remove('open');
+  else if (scrapLong.value.trim()) scrapLong.classList.add('open');
+}
+function scrapDrop() {
+  const words = scrapEl.value.trim(), long = scrapLong.value.trim();
+  if (!words && !long) return;
+  scrapEl.value = ''; scrapLong.value = '';
+  localStorage.removeItem('penelope.draft.scrap');
+  localStorage.removeItem('penelope.draft.scrap.long');
+  scrapDress();
+  whoAmI(me => pend(`scrap dropped — ${(words || long).slice(0, 44)}`, () =>
+    POST('/remainders', { content: long ? `${words || 'a scrap'} — ${long}` : words,
+      short_name: long && words ? words : null, reported_by: me })));
+}
+scrapEl.addEventListener('input', () => { localStorage.setItem('penelope.draft.scrap', scrapEl.value); scrapDress(); });
+scrapLong.addEventListener('input', () => { localStorage.setItem('penelope.draft.scrap.long', scrapLong.value);
+  scrapLong.style.height = 'auto'; scrapLong.style.height = scrapLong.scrollHeight + 'px'; });
+scrapEl.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { scrapEl.blur(); return; }
+  if (e.key === 'Tab' && scrapEl.value.trim()) { e.preventDefault(); scrapLong.classList.add('open'); scrapLong.focus(); return; }
+  if (e.key === 'Enter') scrapDrop();
 });
+scrapLong.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { scrapLong.blur(); return; }
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) scrapDrop();
+});
+document.getElementById('scrapsend').onmousedown = e => e.preventDefault();
+document.getElementById('scrapsend').onclick = scrapDrop;
+document.getElementById('scrapmore').onclick = () => { scrapLong.classList.add('open'); scrapLong.focus(); };
+scrapDress();
 
 // keys: j/k move in the list · s = drop a scrap
 document.addEventListener('keydown', e => {
