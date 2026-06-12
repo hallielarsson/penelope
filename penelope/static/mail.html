@@ -5,6 +5,7 @@
 <title>The Mail</title>
 <link rel="stylesheet" href="/static/muslin-palette.css">
 <script src="/static/muslin-stage.js"></script>
+<script src="/static/penelope-common.js?v=1"></script>
 <style>
   /* THE MAIL — CANON (Hallie 6/12: "the single mail view" is the one we go canon on).
      The muslin-the-mail cloth, given real doors. The reading pane is the THREAD
@@ -288,7 +289,7 @@ const GROUNDS = [
 const YESTERDAY = q.get('yesterday') || 'sprint-consolidate-dev-surface';
 const SPRINT = q.get('sprint') || 'sprint-nail-the-plan-views';
 
-const S = { g: null, folder: 'today', sel: null, selKind: 'line', pending: null,
+const S = { g: null, folder: 'today', sel: null, selKind: 'line',
   mode: 'mail', psel: null, pselPlan: null, viewAs: null,
   // pins and the bag (her wish 6/12): pins = the stories set out on the counter
   // before trub hunting (kept across reloads); bag = the handful gathered this
@@ -680,54 +681,15 @@ function compose(box, bucket, ph) {
 }
 
 // ── the write lands at once; ↩ take it back is a REAL door (her ruling 6/12:
-// "we have a full event log, we can just put the old state back" — the
-// countdown retires; undo works later too). undoOf(responseJson, me) shapes
-// the /take-back body for this gesture; gestures without one just speak.
-function renderSnack() {
-  const el = document.getElementById('snack');
-  el.innerHTML = ''; el.classList.remove('err');
-  if (!S.pending) { el.classList.remove('on'); return; }
-  el.classList.add('on');
-  if (S.pending.err) el.classList.add('err');
-  const w = document.createElement('span');
-  w.textContent = S.pending.writing ? `${S.pending.label} · writing…` : S.pending.label;
-  el.appendChild(w);
-  if (S.pending.undoBody && !S.pending.writing) {
-    const u = document.createElement('button'); u.textContent = '↩ take it back';
-    u.onclick = takeBack; el.appendChild(u);
-  }
-  if (!S.pending.writing) {
-    const x = document.createElement('button'); x.className = 'dismiss'; x.textContent = '×';
-    x.onclick = () => { S.pending = null; renderSnack(); };
-    el.appendChild(x);
-  }
-}
-function renderHere() { if (S.mode === 'plans') renderPlans(); else renderRead(); renderSnack(); }
-function pend(label, door, undoOf, after) {
-  (async () => {
-    S.pending = { label, writing: true }; renderHere();
-    try {
-      const res = await door();
-      if (!res.ok) {
-        const detail = (await res.json().catch(() => ({}))).detail || res.status;
-        S.pending = { label: `didn’t take — ${JSON.stringify(detail).slice(0, 80)}`, spoke: true, err: true };
-        renderHere(); setTimeout(() => { if (S.pending && S.pending.spoke && !S.pending.undoBody) { S.pending = null; renderHere(); } }, 6000);
-        return;
-      }
-      const json = await res.json().catch(() => ({}));
-      // the undo signs as the same hands that gestured — through whoAmI's
-      // resolution (the visiting glass caught this path signing as the resident)
-      const me = VISITOR || localStorage.getItem('penelope.who');
-      const undoBody = (undoOf && me) ? undoOf(json, me) : null;
-      S.pending = { label, spoke: true, undoBody };
-      if (after) after(json);
-      await load();   // the read after the write IS the verification
-    } catch (e) {
-      S.pending = { label: 'didn’t take — the graph is unreachable', spoke: true, err: true };
-      renderHere();
-    }
-  })();
-}
+// "we have a full event log, we can just put the old state back"). The organ
+// lives in penelope-common.js now — extracted 6/12; this page WAS its source,
+// so the adoption deletes the local copy and changes nothing felt. The module
+// keeps the pending state (was S.pending — read it back as C.pending) and
+// drives the snackbar; we hand it our render and load.
+const C = window.PenelopeCommon;
+const pend = C.pend, takeBack = C.takeBack, renderSnack = C.renderSnack;
+C.onRender(() => { if (S.mode === 'plans') renderPlans(); else renderRead(); });
+C.onReload(() => load());
 // the bag rests as one gesture (her wish 6/12): every gathered trub resolves
 // into the story; a new story is promoted from the FIRST of the handful so it
 // is born holding its origin, and the new bag joins the counter
@@ -761,19 +723,7 @@ function bagNew(titleText) {
   j => { if (j.slug) S.balkFor = j.slug; });
 }
 
-async function takeBack() {
-  const u = S.pending && S.pending.undoBody;
-  S.pending = null;
-  if (!u) { renderHere(); return; }
-  S.pending = { label: 'putting the old state back…', writing: true }; renderHere();
-  const res = await POST('/take-back', u);
-  if (res.ok) S.pending = { label: 'taken back — the old state is back', spoke: true };
-  else {
-    const detail = (await res.json().catch(() => ({}))).detail || res.status;
-    S.pending = { label: `couldn’t take it back — ${JSON.stringify(detail).slice(0, 70)}`, spoke: true, err: true };
-  }
-  await load();
-}
+// takeBack lives in penelope-common.js with pend (one organ, one home).
 
 // ── the thread: history as correspondence (every edge a letter) ──────────
 function threadLetters(slug, g) {
