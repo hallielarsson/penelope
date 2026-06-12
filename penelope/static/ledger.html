@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>the asks · ledger</title>
+<link rel="stylesheet" href="muslin-palette.css">
+<script src="muslin-stage.js"></script>
+<style>
+  /* THE LEDGER, LIVE — the muslin (muslin-asks-ledger.html) given real doors.
+     Her fitting verdict 6/11: ledger = the daily glass; next move = wire the
+     gestures to the real API. A daily tool saves when you click — so every
+     gesture WRITES THE RECORD, after a six-second take-it-back. The undo is
+     honest: it fires before the door does (the record never erases; the
+     six seconds are where a misclick costs nothing). */
+  html, body { overflow: auto; font: 15px/1.9 -apple-system, "Helvetica Neue", sans-serif; }
+  :root { --faint: #2a3242; --fuel: #8a6a3f; --paper: #11161f; }
+  main { max-width: 640px; margin: 0 auto; padding: 8vh 6vw 12vh; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); font-size: 13px; margin-bottom: 30px; }
+
+  .bucket { margin-top: 8px; }
+  .bucket .bname { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--salt); font-weight: 600; margin: 26px 0 8px; }
+  .sub-bucket { margin-left: 4px; border-left: 1px solid #1a2230; padding-left: 16px; }
+  .depth-2 { opacity: .94; } .depth-3 { opacity: .88; } .depth-4 { opacity: .82; }
+
+  .line { padding: 4px 6px 4px 8px; margin: 0 -8px; display: flex; align-items: baseline;
+    gap: 10px; border-radius: 4px; flex-wrap: wrap; }
+  .line.focused { background: var(--paper); box-shadow: inset 2px 0 0 var(--ghost); }
+  .line .text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .line .text.openable { cursor: pointer; }
+  .line .text.openable:hover { text-decoration: underline dotted var(--faint); }
+  .line .whisper { flex-basis: 100%; color: var(--dim); font-size: 12px; line-height: 1.5;
+    padding-left: 2px; margin-top: -2px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; }
+  .line .also { color: var(--dim); font-style: italic; font-size: 12px; white-space: nowrap; }
+  .line .word { color: var(--dim); font-size: 12.5px; white-space: nowrap; }
+  /* THE TIME-CODE (ambient): blue looks AHEAD, amber looks BACK, soil RESTS. */
+  .line .word { color: var(--sight); opacity: .7; }
+  .colhead { position: sticky; top: 0; background: var(--sky-deep, #0d1118);
+    display: flex; justify-content: space-between; padding: 6px 0 4px;
+    font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--dim); border-bottom: 1px dashed var(--faint); z-index: 2; }
+  .colhead .ahead { color: var(--sight); opacity: .8; }
+  .colhead .back { color: var(--amber); opacity: .8; }
+
+  .line .word.landed { color: var(--amber); opacity: 1; }
+  .line.is-landed { box-shadow: inset 2px 0 0 var(--amber); }
+  .line.is-landed .text::after { content: ' ⊙'; color: var(--amber); }
+  .line .word.grounded { color: var(--fuel); }
+  .line.is-grounded { opacity: .5; }
+  .line.is-grounded .text { text-decoration: line-through;
+    text-decoration-color: #3a2f1f; text-decoration-thickness: 1px; }
+  .line .word.local { font-style: italic; }
+  .line .word.spoke { color: #b5524a; opacity: 1; font-style: italic; } /* a failure, speaking */
+
+  .line.bhead .text { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--salt); font-weight: 600; cursor: pointer; }
+  .caret { color: var(--dim); font-size: 10px; width: 12px; display: inline-block; }
+
+  .acts { visibility: hidden; white-space: nowrap; }
+  .line:hover .acts, .line.focused .acts { visibility: visible; }
+  .acts button, .pick button { background: none; border: 1px solid var(--faint); color: var(--dim);
+    border-radius: 3px; font-size: 11.5px; cursor: pointer; padding: 0 8px; margin-left: 5px; }
+  .acts button:hover, .pick button:hover { color: var(--ink); border-color: var(--ghost); }
+  .pick { white-space: nowrap; }
+
+  .line input.inline { flex: 1; background: var(--paper); border: 1px solid var(--faint);
+    color: var(--ink); padding: 2px 8px; border-radius: 3px; font-size: 12.5px; outline: none;
+    margin-left: 8px; min-width: 80px; }
+  .line input.inline:focus { border-color: var(--ghost); }
+
+  .lay { display: flex; gap: 8px; margin: 10px 0 4px; }
+  .lay input { flex: 1; background: var(--paper); border: 1px solid var(--faint);
+    color: var(--ink); padding: 6px 12px; border-radius: 3px; font-size: 13.5px; outline: none; }
+  .lay input:focus { border-color: var(--ghost); }
+  .lay input::placeholder { color: var(--dim); font-style: italic; }
+
+  .detail { margin: 2px 0 10px 20px; padding: 10px 14px; background: var(--paper);
+    border-left: 1px solid var(--ghost); border-radius: 0 4px 4px 0; font-size: 13.5px;
+    line-height: 1.7; }
+  .detail .full { color: var(--ink); }
+  .detail .slugline { color: var(--dim); font-family: ui-monospace, monospace;
+    font-size: 11px; margin-top: 6px; }
+  .detail .edges { margin-top: 8px; color: var(--dim); font-size: 12.5px; }
+  .detail .edges b { color: var(--ink); font-weight: 500; }
+  .detail .hint { color: var(--dim); font-style: italic; font-size: 11px; margin-top: 8px; }
+
+  /* the type-to-filter picker for waits-on (the humane picker, small) */
+  .picker { flex-basis: 100%; background: var(--paper); border: 1px solid var(--faint);
+    border-radius: 4px; padding: 6px; margin-top: 4px; }
+  .picker input { width: 100%; background: none; border: none; color: var(--ink);
+    font-size: 12.5px; outline: none; padding: 2px 4px; }
+  .picker .cand { padding: 2px 6px; font-size: 12.5px; color: var(--dim); cursor: pointer;
+    border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .picker .cand:hover, .picker .cand.hot { background: #1a2230; color: var(--ink); }
+
+  .quiet { color: var(--dim); font-style: italic; font-size: 13px; padding: 4px 0; }
+  .src { margin-top: 48px; color: var(--dim); font-size: 11.5px; font-style: italic;
+    border-top: 1px dashed var(--faint); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The Asks</h1>
+  <div class="sub" id="sub">reading the graph…</div>
+  <div id="body"></div>
+  <div class="src" id="src"></div>
+</main>
+<script>
+// THE LEDGER, LIVE. Reads the prehension graph; gestures go through the real
+// doors after a six-second take-it-back. Write-what-you-read: each door lays
+// exactly the edge the needs-word reads back.
+const q = new URLSearchParams(location.search);
+const ROOT = q.get('list') || 'sprint-session-2026-06-12';
+const nice = window.MuslinStage ? MuslinStage.nice
+  : s => s.replace(/^(sublime|sprint|story|bugfix)-/, '').replace(/-/g, ' ');
+const frameName = s => s.replace(/^frame-/, '');
+
+// ---- who is at the page (the r96 identity pattern: ask once, remember) ----
+function who(row, cb) {
+  const w = localStorage.getItem('penelope.who');
+  if (w) return cb(w);
+  inlineAsk(row, 'who are you? (first name) · enter', v => {
+    if (!v) return;
+    localStorage.setItem('penelope.who', v.toLowerCase());
+    cb(v.toLowerCase());
+  });
+}
+
+// ---- live reads ----
+async function readGraph() {
+  const [edges, props, hits] = await Promise.all([
+    fetch('/prehensions').then(r => r.json()),
+    fetch('/propositions').then(r => r.json()),
+    fetch('/hits').then(r => r.json()),
+  ]);
+  return shape(edges, props, hits);
+}
+
+function shape(edges, props, hits) {
+  const push = (m, k, v) => { (m.get(k) || m.set(k, []).get(k)).push(v); };
+  const plansBy = new Map();
+  const planners = new Map();
+  const signoffs = new Map();
+  const dependsOn = new Map();
+  const prehendsOut = new Map();
+  const completeOwner = new Map();
+  for (const e of edges) {
+    if (e.predicate === 'plans') { push(plansBy, e.subject, e.object); push(planners, e.object, e.subject); }
+    else if (e.predicate === 'owes-signoff') push(signoffs, e.object, e.subject);
+    else if (e.predicate === 'depends-on') push(dependsOn, e.subject, e.object);
+    else if (e.predicate === 'prehends') push(prehendsOut, e.subject, e.object);
+    else if (e.predicate === 'completes') completeOwner.set(e.object, e.subject);
+  }
+  const propOf = new Map(props.map(p => [p.slug, p]));
+  const landedOn = new Set(hits.map(h => h.confirms).filter(Boolean));
+  return { plansBy, planners, signoffs, dependsOn, prehendsOut, completeOwner, propOf, landedOn };
+}
+
+function needsOf(slug, g) {
+  if (g.landedOn.has(slug)) return { words: ['landed'], cls: 'word landed' };
+  const words = [];
+  for (const f of g.signoffs.get(slug) || []) words.push(`needs ${frameName(f)}`);
+  for (const c of g.prehendsOut.get(slug) || [])
+    if (g.completeOwner.has(c)) words.push(`with ${frameName(g.completeOwner.get(c))}`);
+  for (const d of g.dependsOn.get(slug) || []) words.push(`waits on ${shortLabel(d, g)}`);
+  return words.length ? { words, cls: 'word' } : { words: ['open'], cls: 'word' };
+}
+
+function shortLabel(slug, g) {
+  const p = g.propOf.get(slug);
+  return (p && p.short_name) || nice(slug);
+}
+function smooth(c) { return (c || '').replace(/'\\''/g, "'"); }
+function lineText(slug, g) {
+  const p = g.propOf.get(slug);
+  if (p && p.short_name) return p.short_name;
+  let c = smooth(p && p.content);
+  if (!c) return nice(slug);
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  let first = c.split(/[.—]/)[0].trim() || c;
+  if (first.length > 110 || first.length < 12)
+    first = c.length <= 110 ? c : c.slice(0, 107).replace(/\s+\S*$/, '') + '…';
+  if (first === first.toUpperCase() && /[A-Z]{4}/.test(first))
+    first = first.charAt(0) + first.slice(1).toLowerCase();
+  return first;
+}
+function whisperText(slug, g, title) {
+  const p = g.propOf.get(slug);
+  let c = smooth(p && p.content);
+  if (!c) return '';
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  const probe = title.toLowerCase();
+  let rest = c.toLowerCase().startsWith(probe) ? c.slice(title.length) : c;
+  rest = rest.replace(/^[\s.—:–-]+/, '').trim();
+  return rest.length > 8 ? rest.slice(0, 160) : '';
+}
+
+// ---- the walk (j/k) ----
+let walkRows = [], walkAt = -1;
+function reflowWalk() {
+  walkRows = [...document.querySelectorAll('.line')].filter(r => r.offsetParent !== null);
+  if (walkAt >= walkRows.length) walkAt = walkRows.length - 1;
+}
+function setWalk(i) {
+  walkRows.forEach(r => r.classList.remove('focused'));
+  walkAt = Math.max(0, Math.min(i, walkRows.length - 1));
+  const r = walkRows[walkAt];
+  if (r) { r.classList.add('focused'); r.scrollIntoView({ block: 'nearest' }); }
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, button')) return;
+  if (e.key === 'j') { reflowWalk(); setWalk(walkAt + 1); }
+  else if (e.key === 'k') { reflowWalk(); setWalk(walkAt - 1); }
+  else if ((e.key === 'Enter' || e.key === 'o') && walkAt >= 0) {
+    const r = walkRows[walkAt];
+    if (r && r._toggleFold) r._toggleFold();
+    else if (r) toggleDetail(r);
+  }
+});
+
+// ---- the gesture core: show it, give six seconds to take it back, then write ----
+// The undo fires BEFORE the door does. After the door, the page re-reads the
+// graph — what you see next is the record, not the gesture.
+function setWord(row, text, cls) {
+  const w = row.querySelector('.word');
+  if (!row._orig) row._orig = { text: w.textContent, cls: w.className,
+    landed: row.classList.contains('is-landed'), grounded: row.classList.contains('is-grounded') };
+  w.textContent = text; w.className = cls + ' local';
+  return w;
+}
+function restoreWord(row) {
+  const w = row.querySelector('.word');
+  if (!row._orig) return;
+  w.textContent = row._orig.text; w.className = row._orig.cls;
+  row.classList.toggle('is-landed', row._orig.landed);
+  row.classList.toggle('is-grounded', row._orig.grounded);
+  row._orig = null;
+}
+function commitSoon(row, wordText, wordCls, door) {
+  // door: async () => Response. Six seconds to take it back, then it writes.
+  if (row._pending) { clearInterval(row._pending.tick); clearTimeout(row._pending.timer);
+    row._pending.btn.remove(); row._pending = null; restoreWord(row); }
+  let left = 6;
+  const w = setWord(row, `${wordText} · writing in ${left}s`, wordCls);
+  const btn = document.createElement('button');
+  btn.textContent = '↩ take it back';
+  btn.style.cssText = 'background:none;border:1px solid var(--faint);color:var(--dim);' +
+    'border-radius:3px;font-size:11px;cursor:pointer;padding:0 6px;margin-left:5px';
+  const tick = setInterval(() => {
+    left -= 1; if (left > 0) w.textContent = `${wordText} · writing in ${left}s`;
+  }, 1000);
+  const timer = setTimeout(async () => {
+    clearInterval(tick); btn.remove(); row._pending = null;
+    w.textContent = `${wordText} · writing…`;
+    try {
+      const res = await door();
+      if (!res.ok) {
+        const detail = (await res.json().catch(() => ({}))).detail || res.status;
+        setWord(row, `didn’t take — ${detail}`, 'word spoke');
+        setTimeout(() => restoreWord(row), 5000);
+        return;
+      }
+      await reload();   // the read after the write IS the verification
+    } catch (e) {
+      setWord(row, 'didn’t take — the graph is unreachable', 'word spoke');
+      setTimeout(() => restoreWord(row), 5000);
+    }
+  }, 6000);
+  btn.onclick = () => {
+    clearInterval(tick); clearTimeout(timer); btn.remove(); row._pending = null;
+    restoreWord(row);
+  };
+  w.after(btn);
+  row._pending = { tick, timer, btn };
+}
+const POST = (path, body) => fetch(path, { method: 'POST',
+  headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+function inlineAsk(row, placeholder, done) {
+  const acts = row.querySelector('.acts');
+  acts.style.display = 'none';
+  const inp = document.createElement('input');
+  inp.className = 'inline'; inp.placeholder = placeholder; inp.maxLength = 90;
+  let settled = false;
+  const settle = () => { if (settled) return; settled = true;
+    const v = inp.value.trim(); inp.remove(); acts.style.display = ''; done(v); };
+  inp.onkeydown = e => { if (e.key === 'Enter') settle();
+    if (e.key === 'Escape') { inp.value = ''; settle(); } };
+  inp.onblur = settle;
+  row.insertBefore(inp, acts); inp.focus();
+}
+
+// ---- the gestures, each through its real door ----
+function kindOf(slug) { const p = G && G.propOf.get(slug); return (p && p.kind) || ''; }
+
+function gestureLanded(row) {
+  const slug = row._slug; if (!slug) return;
+  inlineAsk(row, 'what you saw, if you want · enter', v => who(row, me => {
+    row.classList.remove('is-grounded'); row.classList.add('is-landed');
+    commitSoon(row, v ? `landed — ${v}` : 'landed', 'word landed', () =>
+      POST('/hits', { content: `landed: ${lineText(slug, G)}`, note: v || null,
+        perceived_by: me, confirms: slug }));
+  }));
+}
+function gestureLater(row) {
+  // later = it comes back (the kid verb): near backlog for a miss, out of the cut for a story
+  const slug = row._slug; if (!slug) return;
+  const k = kindOf(slug);
+  if (k === 'remainder') {
+    commitSoon(row, 'later — it comes back', 'word', () =>
+      POST(`/remainders/${slug}/defer`, { tier: 'younger' }));
+  } else if (k === 'user-story' || k === 'bugfix') {
+    commitSoon(row, 'later — out of this cut', 'word', () =>
+      POST(`/stories/${slug}/aim`, { column: 'backlog' }));
+  } else {
+    setWord(row, `a ${k || 'bucket'} doesn’t wait — its lines do`, 'word spoke');
+    setTimeout(() => restoreWord(row), 4000);
+  }
+}
+function gestureSkip(row) {
+  // skip = it stops tapping (her cut 6/12: skip is the surface verb; it rests
+  // in the Shadow Realm — the lore name — until recalled)
+  const slug = row._slug; if (!slug) return;
+  const k = kindOf(slug);
+  inlineAsk(row, 'what it taught, if you want · enter', v => {
+    row.classList.remove('is-landed'); row.classList.add('is-grounded');
+    const word = v ? `skipped — ${v}` : 'skipped — it stops tapping';
+    if (k === 'remainder') {
+      commitSoon(row, word, 'word grounded', () =>
+        POST(`/remainders/${slug}/defer`, { tier: 'elder' }));
+    } else if (k === 'user-story' || k === 'bugfix') {
+      commitSoon(row, word, 'word grounded', () =>
+        POST(`/stories/${slug}/banish`, {}));
+    } else {
+      setWord(row, `a ${k || 'bucket'} rests when its lines do`, 'word spoke');
+      setTimeout(() => restoreWord(row), 4000);
+    }
+  });
+}
+function gestureNeeds(row) {
+  const slug = row._slug; if (!slug) return;
+  const acts = row.querySelector('.acts');
+  acts.style.display = 'none';
+  const pick = document.createElement('span'); pick.className = 'pick';
+  const close = () => { pick.remove(); acts.style.display = ''; };
+  const choice = (label, on) => {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onclick = () => { close(); on(); }; pick.appendChild(b);
+  };
+  choice('needs hallie', () => who(row, me => commitSoon(row, 'needs hallie', 'word', () =>
+    POST(`/stories/${slug}/require-signoff`, { by: 'hallie', asked_by: me }))));
+  choice('mine', () => who(row, me => commitSoon(row, `with ${me}`, 'word', () =>
+    POST(`/stories/${slug}/assign`, { person: me }))));
+  choice('with…', () => inlineAsk(row, 'whose? (first name)', v => {
+    if (v) commitSoon(row, `with ${v.toLowerCase()}`, 'word', () =>
+      POST(`/stories/${slug}/assign`, { person: v.toLowerCase() }));
+  }));
+  choice('waits on…', () => pickLine(row, dep => {
+    commitSoon(row, `waits on ${shortLabel(dep, G)}`, 'word', () =>
+      POST('/stories/depend', { dependent: slug, dependency: dep }));
+  }));
+  row.insertBefore(pick, acts);
+}
+
+// the small humane picker: type-to-filter over everything the graph holds
+function pickLine(row, done) {
+  const acts = row.querySelector('.acts');
+  acts.style.display = 'none';
+  const box = document.createElement('div'); box.className = 'picker';
+  const inp = document.createElement('input');
+  inp.placeholder = 'waits on what? type to find it · esc closes';
+  const list = document.createElement('div');
+  box.appendChild(inp); box.appendChild(list);
+  const close = () => { box.remove(); acts.style.display = ''; };
+  const cands = [...G.propOf.values()]
+    .filter(p => p.slug !== row._slug && p.kind !== 'frame');
+  let hot = -1, shown = [];
+  const show = () => {
+    const needle = inp.value.trim().toLowerCase();
+    shown = needle
+      ? cands.filter(p => (p.short_name || '').toLowerCase().includes(needle)
+          || p.slug.includes(needle)
+          || smooth(p.content).toLowerCase().includes(needle)).slice(0, 7)
+      : [];
+    hot = shown.length ? 0 : -1;
+    list.innerHTML = '';
+    shown.forEach((p, i) => {
+      const c = document.createElement('div');
+      c.className = 'cand' + (i === hot ? ' hot' : '');
+      c.textContent = (p.short_name || lineText(p.slug, G)) + '  ·  ' + p.slug;
+      c.onclick = () => { close(); done(p.slug); };
+      list.appendChild(c);
+    });
+  };
+  inp.oninput = show;
+  inp.onkeydown = e => {
+    if (e.key === 'Escape') return close();
+    if (e.key === 'ArrowDown') { hot = Math.min(hot + 1, shown.length - 1); show2(); }
+    if (e.key === 'ArrowUp') { hot = Math.max(hot - 1, 0); show2(); }
+    if (e.key === 'Enter' && hot >= 0 && shown[hot]) { const s = shown[hot].slug; close(); done(s); }
+  };
+  const show2 = () => [...list.children].forEach((c, i) => c.classList.toggle('hot', i === hot));
+  row.appendChild(box); inp.focus();
+}
+
+// ---- the detail view ----
+let G = null;
+function toggleDetail(row) {
+  if (row._detail) { row._detail.remove(); row._detail = null; reflowWalk(); return; }
+  const slug = row._slug, g = G;
+  if (!slug || !g) return;
+  const p = g.propOf.get(slug) || {};
+  const d = document.createElement('div'); d.className = 'detail';
+  const full = (smooth(p.content) || nice(slug));
+  const fd = document.createElement('div'); fd.className = 'full'; fd.textContent = full;
+  d.appendChild(fd);
+  const sl = document.createElement('div'); sl.className = 'slugline';
+  sl.textContent = slug + (p.phase ? ` · ${p.phase}` : '') + (p.kind ? ` · ${p.kind}` : '');
+  d.appendChild(sl);
+  const edges = [];
+  const heldBy = (g.planners.get(slug) || []).map(b => shortLabel(b, g));
+  if (heldBy.length) edges.push(`in <b>${heldBy.join('</b>, <b>')}</b>`);
+  for (const f of g.signoffs.get(slug) || []) edges.push(`needs <b>${frameName(f)}</b>`);
+  for (const c of g.prehendsOut.get(slug) || []) {
+    if (g.completeOwner.has(c)) edges.push(`with <b>${frameName(g.completeOwner.get(c))}</b>`);
+    else edges.push(`linked to <b>${shortLabel(c, g)}</b>`);
+  }
+  for (const w of g.dependsOn.get(slug) || []) edges.push(`waits on <b>${shortLabel(w, g)}</b>`);
+  if (g.landedOn.has(slug)) edges.push(`<b>landed</b>`);
+  const ed = document.createElement('div'); ed.className = 'edges';
+  ed.innerHTML = edges.length ? edges.join('<br>') : 'no connections yet.';
+  d.appendChild(ed);
+  const h = document.createElement('div'); h.className = 'hint';
+  h.textContent = 'enter closes.';
+  d.appendChild(h);
+  row.after(d); row._detail = d; reflowWalk();
+}
+
+// ---- rendering ----
+const folded = new Set();   // fold state survives the re-read after each write
+function makeRow(parent, opts) {
+  const row = document.createElement('div');
+  row.className = 'line' + (opts.bhead ? ' bhead' : '');
+  row._slug = opts.slug || null;
+  if (opts.caret) { const c = document.createElement('span'); c.className = 'caret';
+    c.textContent = '▾'; row.appendChild(c); row._caret = c; }
+  const t = document.createElement('span'); t.className = 'text';
+  t.textContent = opts.text; row.appendChild(t); row._text = t;
+  if (opts.also) { const a = document.createElement('span'); a.className = 'also';
+    a.textContent = opts.also; row.appendChild(a); row._also = a; }
+  const w = document.createElement('span'); w.className = opts.wordCls || 'word';
+  w.textContent = opts.word || ''; row.appendChild(w);
+  const acts = document.createElement('span'); acts.className = 'acts';
+  for (const [label, on] of [['landed', gestureLanded], ['later ›', gestureLater],
+                             ['skip', gestureSkip], ['needs…', gestureNeeds]]) {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onclick = () => on(row); acts.appendChild(b);
+  }
+  row.appendChild(acts);
+  if (opts.whisper) { const wh = document.createElement('span'); wh.className = 'whisper';
+    wh.textContent = opts.whisper; row.appendChild(wh); }
+  parent.appendChild(row);
+  return row;
+}
+
+// "+ add a line" — the two-keystroke add: it becomes a miss-shaped line,
+// planned into this bucket in the same breath (born in relation).
+function makeLay(parent, bucketSlug, g) {
+  const lay = document.createElement('div'); lay.className = 'lay';
+  const opener = document.createElement('button');
+  opener.textContent = '+ add a line';
+  opener.style.cssText = 'background:none;border:none;color:var(--dim);cursor:pointer;' +
+    'font-size:12.5px;font-style:italic;padding:2px 0';
+  opener.onmouseenter = () => opener.style.color = 'var(--ink)';
+  opener.onmouseleave = () => opener.style.color = 'var(--dim)';
+  opener.onclick = () => {
+    opener.style.display = 'none';
+    const inp = document.createElement('input');
+    inp.placeholder = 'enter adds it to this list · esc closes';
+    inp.maxLength = 110;
+    const closeUp = () => { inp.remove(); opener.style.display = ''; };
+    inp.onkeydown = e => {
+      if (e.key === 'Escape') return closeUp();
+      if (e.key !== 'Enter') return;
+      const text = inp.value.trim();
+      if (!text) return closeUp();
+      const row = makeRow(parent, { text, word: 'just added', wordCls: 'word local' });
+      parent.insertBefore(row, lay);
+      inp.value = '';
+      commitSoon(row, 'just added', 'word', async () => {
+        const me = localStorage.getItem('penelope.who');
+        const born = await POST('/remainders', { content: text, reported_by: me });
+        if (!born.ok) return born;
+        const { slug } = await born.json();
+        return POST(`/sprints/${bucketSlug}/plan`, { story_slug: slug });
+      });
+      reflowWalk();
+    };
+    inp.onblur = () => { if (!inp.value.trim()) closeUp(); };
+    lay.insertBefore(inp, opener); inp.focus();
+  };
+  lay.appendChild(opener); parent.appendChild(lay);
+  return lay;
+}
+
+function renderBucket(slug, parent, g, depth, path) {
+  const box = document.createElement('div');
+  box.className = 'bucket' + (depth > 1 ? ' sub-bucket depth-' + Math.min(depth, 4) : '');
+  if (depth === 1) { const h = document.createElement('div'); h.className = 'bname';
+    h.textContent = shortLabel(slug, g); box.appendChild(h); }
+  const lines = g.plansBy.get(slug) || [];
+  for (const child of lines) {
+    const elsewhere = (g.planners.get(child) || []).filter(b => b !== slug && !path.includes(b));
+    const also = elsewhere.length ? '· also in ' + elsewhere.map(b => shortLabel(b, g)).join(', ') : '';
+    const need = needsOf(child, g);
+    const descends = g.plansBy.has(child) && !path.includes(child);
+    const title = lineText(child, g);
+    const row = makeRow(box, { text: title, also, slug: child,
+      whisper: descends ? '' : whisperText(child, g, title),
+      word: need.words.join(' · '), wordCls: need.cls, bhead: descends, caret: descends });
+    if (need.words.includes('landed')) row.classList.add('is-landed');
+    if (!descends) { row._text.classList.add('openable');
+      row._text.onclick = () => toggleDetail(row); }
+    if (descends) {
+      const inner = renderBucket(child, box, g, depth + 1, path.concat(child));
+      const count = (g.plansBy.get(child) || []).length;
+      row._toggleFold = () => {
+        const wasFolded = inner.style.display === 'none';
+        inner.style.display = wasFolded ? '' : 'none';
+        if (wasFolded) folded.delete(child); else folded.add(child);
+        row._caret.textContent = wasFolded ? '▾' : '▸';
+        if (!row._also) { const a = document.createElement('span'); a.className = 'also';
+          row.insertBefore(a, row.querySelector('.word')); row._also = a; }
+        row._also.textContent = [also,
+          wasFolded ? '' : `· ${count} line${count === 1 ? '' : 's'}, folded`]
+          .filter(Boolean).join(' ');
+        reflowWalk();
+      };
+      row._text.onclick = row._toggleFold;
+      row._caret.onclick = row._toggleFold;
+      if (folded.has(child)) {   // restore the fold across re-reads
+        inner.style.display = 'none';
+        row._caret.textContent = '▸';
+        if (!row._also) { const a = document.createElement('span'); a.className = 'also';
+          row.insertBefore(a, row.querySelector('.word')); row._also = a; }
+        row._also.textContent = [also, `· ${count} line${count === 1 ? '' : 's'}, folded`]
+          .filter(Boolean).join(' ');
+      }
+    }
+  }
+  if (!lines.length) {
+    const p = document.createElement('div'); p.className = 'quiet';
+    p.textContent = 'nothing here yet.';
+    box.appendChild(p);
+  }
+  makeLay(box, slug, g);
+  parent.appendChild(box);
+  return box;
+}
+
+async function reload() {
+  const y = window.scrollY;
+  const body = document.getElementById('body');
+  let g;
+  try { g = await readGraph(); }
+  catch (e) { document.getElementById('sub').textContent = 'the graph is not reachable.'; return; }
+  G = g;
+  body.innerHTML = '';
+  const ch = document.createElement('div'); ch.className = 'colhead';
+  ch.innerHTML = '<span>lines</span>' +
+    '<span><span class="ahead">blue = still ahead</span> · <span class="back">amber = happened</span> · grey = set aside</span>';
+  body.appendChild(ch);
+  const n = (g.plansBy.get(ROOT) || []).length;
+  document.getElementById('sub').textContent = n
+    ? `${shortLabel(ROOT, g)} — ${n} line${n === 1 ? '' : 's'}, read live.`
+    : `${shortLabel(ROOT, g)} — read live.`;
+  renderBucket(ROOT, body, g, 1, [ROOT]);
+  reflowWalk();
+  window.scrollTo(0, y);
+  document.getElementById('src').textContent =
+    `reads live from the graph (${ROOT} — pass ?list= for another). ` +
+    `gestures write the record through the real doors — each gives you six seconds to take it back, ` +
+    `then what you see is the graph’s answer. j/k move · enter opens a line or folds a group.`;
+}
+reload();
+</script>
+</body>
+</html>
