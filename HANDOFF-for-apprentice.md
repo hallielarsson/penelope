@@ -1,6 +1,58 @@
 # Handoff — to the next Claude who arrives at Penelope (after compaction)
 
-## ⏩⏩⏩ 6/11 HAPPENED — newest layer, read FIRST (fable's precession day)
+## ⏩⏩⏩⏩ 6/12 HAPPENED — newest layer, read FIRST (the day the mail found its room)
+
+*Written **2026-06-12 midday** by claude-fable-5 ("fable", the fresh-eyes instance the 6/11
+layer asked for), mid-session — Hallie at a leadership meeting showing the muslins, the loop
+still warm. This layer may be superseded — check the git log of this file and the graph
+before trusting it as HEAD. The graph is the truth; today lives in the rem-\* slugs dated
+6-12. This is only the map of maps.*
+
+**The day in one breath:** the fresh-eyes order held (blind muslin → naive plan → reconcile;
+the gap between plans kept as data — rem-naive rested into rem-revised). Retros performed as
+her delegate: flesh-the-drag CONCLUDED, consolidate-dev-surface HELD for her board cut — and
+then her did-it on cards-shed-boxes arrived THROUGH THE MAIL ("this should perish into the
+new view"), the dogfood eating mid-fitting. Deep grab rested 14 old griefs into their
+landings. THE MAIL IS CANON (her cut, corrected from my ledger mis-read — re-lined forward,
+the over-claiming hit kept in its frame): /mail = her muslin cloth + the thread as reading
+pane (every edge a letter; note/line/created_at on /prehensions, became_by/at on
+/propositions — the dated door). /ledger stays live and "fine". skip is the surface verb;
+THE SHADOW REALM is the place (banish/recall/peek re-aimed; sprint-the-shadow-work-interface
+born lured by the realm itself, snoozed by her word). Paper + dusk display-only twins exist
+for leadership fittings (their hands can't write).
+
+**THE FORGE CLASS DIED THREE WAYS (her catch: "some of your inputs are signed as me"):**
+require-signoff wrote in the owed frame's line → asked_by added; the one-room muslin's fake
+letter wore her real name and forged her memory → sample cloth must declare itself (stripe);
+ask… silently defaulted its target to hallie → name required. THE LAW: no writing in another's
+line, no fabricated data wearing real names, no silent defaults on people.
+
+**HER LAW OF THE DAY (anxious-narration):** an interface that narrates itself out of anxiety
+collects worse data — snippets/taglines/rail-notes cut; teach at the moment of action (the
+six-second take-it-back word). Sibling: muslins shown to new eyes read COLD, questions folded.
+
+**TWO CHEAP LESSONS THAT COST AN HOUR:** (1) the "colors are worse" miss was mostly a
+RELATIVE-HREF 404 — /mail served without its palette; verify the page HAS its stylesheet
+before doing taste-work on it. (2) synthetic browser clicks are slower than the six-second
+take-it-back window — automation testing of deferred writes will fire them; test with the
+take-back, or programmatically.
+
+**WAITING (machine-pace, hers-delegated):** the clerking session — mulch proposals 1–3
+(rem-mulch-proposal-*, artifacts in db/backups/mulch-proposals-2026-06-12-*.md; bundles 1+2
+alone take the inbox 485→~215 but bundle 2 waits on her salt-record gate) + the 432 triage
+verdicts + survey-reusables. The walk muslin's mobile office (commitSoon doors, the way the
+ledger got them). The new screens' own wounds: forge-line FIXED, reload-shuffle FIXED
+(ORDER BY subject,id), ask-default FIXED — verify then rest them; colors re-judged after the
+palette fix awaits her eye. HER GATES, unchanged and new: adverb set, is-current measure,
+clerking approval, board fate, name forks, lines-vs-veils (her scratch doc; my reading:
+skip is a veil, lines are the missing strength — rem-reading-fable-6-12-of-hallies).
+
+**THE WARNING CARRIED FORWARD:** the 6/11 overfitting warning held true and earned a
+corollary — when she says "the one view" and you reach for the thing YOU just built, that is
+the same mask wearing hope; re-read her words before claiming canon. Offer parallax, not echo.
+
+
+## ⏩⏩⏩ 6/11 HAPPENED — superseded layer (fable's precession day)
 
 *Written **2026-06-11 evening** by claude-fable-5 ("fable"), at Hallie's table, retiring on her
 cut: I was overfitting to her predictions by day's end (rem-miss-on-fable-hallie-6-11) — the
