@@ -5,6 +5,7 @@
 <title>the asks · ledger</title>
 <link rel="stylesheet" href="/static/muslin-palette.css">
 <script src="/static/muslin-stage.js"></script>
+<script src="/static/penelope-common.js?v=1"></script>
 <style>
   /* THE LEDGER, LIVE — the muslin (muslin-asks-ledger.html) given real doors.
      Her fitting verdict 6/11: ledger = the daily glass; next move = wire the
@@ -122,12 +123,17 @@ const nice = window.MuslinStage ? MuslinStage.nice
 const frameName = s => s.replace(/^frame-/, '');
 
 // ---- who is at the page (the r96 identity pattern: ask once, remember) ----
+// identity resolves through penelope-common.js so the visiting glass (?as=)
+// is honored here too, not only at the mail — the forgery fix. The inline
+// ask stays the ledger's own dress for a first-time name.
+const C = window.PenelopeCommon || null;
+const viewKey = C ? C.viewKey : () => localStorage.getItem('penelope.who');
 function who(row, cb) {
-  const w = localStorage.getItem('penelope.who');
+  const w = viewKey();
   if (w) return cb(w);
   inlineAsk(row, 'who are you? (first name) · enter', v => {
     if (!v) return;
-    localStorage.setItem('penelope.who', v.toLowerCase());
+    localStorage.setItem(C ? C.KEYS.who : 'penelope.who', v.toLowerCase());
     cb(v.toLowerCase());
   });
 }
@@ -165,7 +171,7 @@ function shape(edges, props, hits) {
 }
 
 function needsOf(slug, g) {
-  const me = localStorage.getItem('penelope.who');
+  const me = viewKey();
   if (g.landedOn.has(slug)) return { words: ['landed'], cls: 'word landed', me: false };
   // a not-quite IS an answer (mail parity 6/12: the demand outlived the response) —
   // a withheld sign-off quiets the line and hands the ball back to the builder
@@ -271,6 +277,8 @@ function restoreWord(row) {
 }
 function commitSoon(row, wordText, wordCls, door) {
   // door: async () => Response. Six seconds to take it back, then it writes.
+  // COUNTDOWN-ERA pend — PenelopeCommon.pend (immediate write + real /take-back)
+  // supersedes this; adoption waits on Hallie's per-page glance, it changes the felt behavior.
   if (row._pending) { clearInterval(row._pending.tick); clearTimeout(row._pending.timer);
     row._pending.btn.remove(); row._pending = null; restoreWord(row); }
   let left = 6;
@@ -645,7 +653,7 @@ function makeLay(parent, bucketSlug, g) {
         const row = makeRow(parent, { text: subject, word: 'just added', wordCls: 'word local' });
         parent.insertBefore(row, lay);
         commitSoon(row, 'just added', 'word', async () => {
-          const me = localStorage.getItem('penelope.who');
+          const me = viewKey();   // the visiting glass signs the add too
           const born = await POST('/remainders', {
             content: long ? `${subject} — ${long}` : subject,
             short_name: long ? subject : null,

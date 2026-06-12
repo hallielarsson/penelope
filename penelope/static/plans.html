@@ -69,6 +69,7 @@
   <span class="when" id="when"></span>
 </div>
 <div id="row"></div>
+<script src="/static/penelope-common.js?v=1"></script>
 <script>
 // THE PLANS, LIVE. Reads the graph; gestures write through the doors with the
 // six-second take-it-back (flush-on-overlap, the walk's improvement). A story
@@ -81,13 +82,18 @@ const NEXT = q.get('next') || 'sprint-team-next';
 const ORDER = { [LAST]: 0, [THIS]: 1, [NEXT]: 2 };
 
 const S = { g: null, sel: null, selPlan: null, pending: null };
-function whoAmI(cb) {
+// identity through penelope-common.js — the visiting glass (?as=) signs in
+// the visitor's own name here too, not only at the mail (the forgery fix).
+// Fallback below only if the script 404s.
+const C = window.PenelopeCommon || null;
+const whoAmI = C ? C.whoAmI : function (cb) {
   const w = localStorage.getItem('penelope.who');
   if (w) return cb(w);
   const v = prompt('who are you? (first name)');
   if (!v || !v.trim()) return;
   localStorage.setItem('penelope.who', v.trim().toLowerCase()); cb(v.trim().toLowerCase());
-}
+};
+const viewKey = C ? C.viewKey : () => localStorage.getItem('penelope.who');
 const POST = (path, body) => fetch(path, { method: 'POST',
   headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 function smooth(c) { return (c || '').replace(/'\\''/g, "'"); }
@@ -101,7 +107,7 @@ function title(slug, g) {
   return f;
 }
 function needsOf(slug, g) {
-  const me = localStorage.getItem('penelope.who');
+  const me = viewKey();
   if (g.landedOn.has(slug)) return { word: 'landed', cls: 'landed', me: false };
   for (const e of (g.byObject.get(slug) || [])) {
     if (e.predicate !== 'prehends') continue;
@@ -196,6 +202,8 @@ function render() {
 }
 
 // six-second take-it-back; a new gesture FLUSHES the prior write (the walk's fix)
+// COUNTDOWN-ERA pend — PenelopeCommon.pend (immediate write + real /take-back)
+// supersedes this; adoption waits on Hallie's per-page glance, it changes the felt behavior.
 function pend(label, door) {
   if (S.pending && !S.pending.spoke) { clearTimeout(S.pending.timer); clearInterval(S.pending.tick);
     const fire = S.pending.fire; S.pending = null; if (fire) fire(); }

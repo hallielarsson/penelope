@@ -84,6 +84,7 @@
 <div id="timekey"><span class="ahead">blue = still ahead</span> ·
   <span class="back">amber = happened</span> · grey = set aside</div>
 <div id="pendbar"></div>
+<script src="/static/penelope-common.js?v=1"></script>
 <script>
 // THE WALK — one card at a time through a bucket of lines, reading live and
 // writing through the real doors. A card with plans-children is itself a
@@ -95,15 +96,19 @@ const nice = s => (s || '').replace(/^(sublime|sprint|story|bugfix|rem|hit|art|n
 const POST = (path, body) => fetch(path, { method: 'POST',
   headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
-// who is at the walk (ask once, remember — the same key the mail uses)
-function whoAmI(cb) {
+// who is at the walk — identity through penelope-common.js so the visiting
+// glass (?as=) signs in the visitor's own name here too, not only at the
+// mail (the forgery fix). Fallback below only if the script 404s.
+const C = window.PenelopeCommon || null;
+const whoAmI = C ? C.whoAmI : function (cb) {
   const w = localStorage.getItem('penelope.who');
   if (w) return cb(w);
   const v = prompt('who are you? (first name)');
   if (!v || !v.trim()) return;
   localStorage.setItem('penelope.who', v.trim().toLowerCase());
   cb(v.trim().toLowerCase());
-}
+};
+const viewKey = C ? C.viewKey : () => localStorage.getItem('penelope.who');
 
 function smooth(c) { return (c || '').replace(/'\\''/g, "'"); }
 function title(slug, g) {
@@ -117,7 +122,7 @@ function title(slug, g) {
   return f;
 }
 function needsOf(slug, g) {
-  const me = localStorage.getItem('penelope.who');
+  const me = viewKey();
   if (g.landedOn.has(slug)) return { word: 'landed', cls: 'landed', me: false };
   // a not-quite IS an answer (her trub: the demand outlived the response) —
   // a withheld sign-off quiets the letter and hands the ball back to the builder
@@ -207,6 +212,9 @@ function btn(label, on, parent, cls) {
 // ── the pending write: six seconds of take-it-back, then the door fires ──
 // a new gesture while one waits commits the earlier one right away — rapid
 // review must never lose a write.
+// COUNTDOWN-ERA pend — PenelopeCommon.pend supersedes this (immediate write +
+// real /take-back; the local undo below survives there as the onLocalUndo
+// hook); adoption waits on Hallie's per-page glance, it changes the felt behavior.
 let pending = null;
 let spoke = null;
 function say(words) {
