@@ -1,1 +1,13 @@
-./hallie-ref-mats/*
+.edge/
+node_modules/
+__pycache__/
+*.pyc
+*.egg-info/
+.env
+
+db/backups/
+.claude/scheduled_tasks.lock
+
+# hers — reference materials and the running scratch; never committed
+hallie-ref-mats/
+hallies-running-scratch/
