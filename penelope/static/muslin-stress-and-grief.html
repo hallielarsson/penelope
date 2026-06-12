@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — stress &amp; grief</title>
+<link rel="stylesheet" href="/static/muslin-palette.css">
+<style>
+  /* MUSLIN: STRESS & GRIEF (her forever-design, 6/12 — Amalgam's two-stage
+     metabolism at planning scale; FAFO-with-strikes is the worked precedent).
+     Stress = recent load, clearable. Grief = stress unrested too long; it
+     COLORS the part it sits on. The last mark forces the rite: Accept or
+     Reject — both generative. CLOTH ONLY; cloth C reads the live graph. */
+  html, body { background: #0c1018; color: #dde2ea; margin: 0;
+    font: 13.5px/1.6 -apple-system, "Helvetica Neue", sans-serif; }
+  #wrap { max-width: 720px; margin: 28px auto 90px; padding: 0 22px; }
+  h1 { font-size: 14px; color: var(--star, #e8d9a0); }
+  .tag { font-size: 10px; color: #8892a6; letter-spacing: .08em; text-transform: uppercase; }
+  .cloth { margin: 36px 0; }
+  .cloth h2 { font-size: 12.5px; color: #b9c6e8; margin-bottom: 3px; }
+  .cloth .note { font-size: 11.5px; color: #8892a6; font-style: italic; margin-bottom: 12px; }
+  .water { font-size: 9px; color: #46557a; letter-spacing: .06em; float: right; }
+
+  /* A — the tones: the same letter in four states of grief */
+  .row { display: flex; gap: 8px; align-items: center; background: #10151f;
+    border: 1px solid #2a3242; border-radius: 5px; padding: 9px 13px; margin: 7px 0;
+    position: relative; }
+  .row .dot { width: 6px; height: 6px; border-radius: 3px; background: #b9c6e8; flex: none; }
+  .row .subj { flex: 1; font-size: 13px; }
+  .row .word { font-size: 11px; color: #b9c6e8; opacity: .75; }
+  .row .tone { font-size: 9.5px; color: #46557a; position: absolute; right: 10px; top: -7px;
+    background: #0c1018; padding: 0 5px; }
+  /* denial: washed out, slightly too fine — it downplays itself */
+  .row.denial { opacity: .62; }
+  .row.denial .subj { color: #9aa3b5; font-weight: 300; }
+  .row.denial .word::after { content: " — it's fine"; color: #5a6478; font-style: italic; }
+  /* anxiety: hot edge, slight jitter on hover, the dot too bright */
+  .row.anxiety { border-color: #7a4a3a; box-shadow: inset 2px 0 0 #b5524a22; }
+  .row.anxiety .dot { background: #c97a5a; box-shadow: 0 0 5px 1px rgba(201,122,90,.5); }
+  .row.anxiety:hover { transform: translateX(1px); }
+  /* depression: heavy, sunken, slow — it sits lower than its row */
+  .row.depression { background: #0b0e14; border-color: #1a2030; margin-top: 13px; }
+  .row.depression .subj { color: #6a7488; }
+  .row.depression .dot { background: #3a4458; }
+  .row.depression .word { opacity: .4; }
+
+  /* B — the grieving star */
+  .skyband { position: relative; height: 56px; border-radius: 5px; overflow: hidden;
+    background: linear-gradient(#0a0e16 0%, #0d1320 60%, #141a28 60%, #161c28 100%); }
+  .skyband .hz { position: absolute; left: 0; right: 0; top: 60%; height: 1px; background: #46557a; }
+  .bstar { position: absolute; transform: translate(-50%,-50%); border-radius: 50%;
+    background: var(--star, #e8d9a0); box-shadow: 0 0 6px 1px rgba(232,217,160,.5); }
+  .bstar.grieving { animation: gutter 3.2s ease-in-out infinite; }
+  @keyframes gutter { 0%,100% { box-shadow: 0 0 6px 1px rgba(232,217,160,.5); opacity: 1; }
+    62% { box-shadow: 0 0 2px 0 rgba(201,122,90,.35); opacity: .55; }
+    70% { box-shadow: 0 0 7px 2px rgba(201,122,90,.4); opacity: .9; } }
+  .blabel { position: absolute; font-size: 9.5px; color: #8892a6; transform: translateX(-50%); }
+
+  /* C — the aging inbox (live) */
+  .agecol { border: 1px solid #2a3242; border-radius: 5px; overflow: hidden; }
+  .ageband { display: flex; align-items: center; gap: 10px; padding: 8px 13px;
+    border-bottom: 1px solid #161c28; font-size: 12px; }
+  .ageband .n { font-size: 11px; color: #8892a6; margin-left: auto; }
+
+  /* D — the rite */
+  .rite { background: #0e1420; border: 1px solid #3a3242; border-radius: 7px;
+    padding: 20px 24px; max-width: 540px; }
+  .rite h3 { font-size: 14px; color: var(--star, #e8d9a0); margin: 0 0 4px; }
+  .rite .sub { font-size: 12px; color: #b08a6e; margin-bottom: 14px; }
+  .rite .belief { font-size: 13px; color: #dde2ea; font-style: italic; border-left: 2px solid #46557a;
+    padding-left: 12px; margin: 12px 0 18px; }
+  .rite .paths { display: flex; gap: 14px; }
+  .path { flex: 1; border: 1px solid #2a3242; border-radius: 6px; padding: 12px 14px; cursor: pointer; }
+  .path:hover { border-color: #46557a; background: #10151f; }
+  .path h4 { font-size: 12.5px; margin: 0 0 6px; color: #b9c6e8; }
+  .path p { font-size: 11.5px; color: #8892a6; margin: 0; line-height: 1.55; }
+  .ritefoot { font-size: 10.5px; color: #5a6478; font-style: italic; margin-top: 14px; }
+  .strikes { display: flex; gap: 5px; margin: 6px 0 14px; }
+  .pip { width: 9px; height: 9px; border-radius: 5px; border: 1px solid #46557a; }
+  .pip.on { background: #c97a5a; border-color: #c97a5a; }
+
+  details { margin-top: 34px; font-size: 11.5px; color: #8892a6; background: #0b0f16;
+    border: 1px solid #2a3242; border-radius: 5px; padding: 8px 12px; }
+  details summary { cursor: pointer; }
+  details ol { line-height: 1.75; }
+  .picked { font-size: 12px; color: var(--star, #e8d9a0); font-style: italic; min-height: 16px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>stress &amp; grief — the engine, in cloth</h1>
+  <div class="tag">muslin · stress is recent load, clearable · grief colors the part · the last mark forces the rite</div>
+
+  <div class="cloth">
+    <h2>A — the tones <span class="water">invented cloth</span></h2>
+    <div class="note">the same letter, neutral and in the three griefs. Tone is FELT, never labeled
+      (the little tags float there for the muslin only). The question is loudness.</div>
+    <div class="row"><span class="dot"></span><span class="subj">The reflow design lands</span><span class="word">open</span><span class="tone">neutral</span></div>
+    <div class="row denial"><span class="dot"></span><span class="subj">The reflow design lands</span><span class="word">open</span><span class="tone">denial — it downplays itself</span></div>
+    <div class="row anxiety"><span class="dot"></span><span class="subj">The reflow design lands</span><span class="word">open</span><span class="tone">anxiety — hot edge, too-bright dot</span></div>
+    <div class="row depression"><span class="dot"></span><span class="subj">The reflow design lands</span><span class="word">open</span><span class="tone">depression — sunken, heavy, slow</span></div>
+  </div>
+
+  <div class="cloth">
+    <h2>B — the grieving star <span class="water">invented cloth</span></h2>
+    <div class="note">grief on a PART, where a part is a star's whole area: the star itself gutters —
+      its light unsteadies. You'd see it in the navigator's sky and the counter before any list told you.</div>
+    <div class="skyband">
+      <div class="hz"></div>
+      <span class="bstar" style="left:26%;top:34%;width:9px;height:9px"></span>
+      <span class="blabel" style="left:26%;top:62%">steady</span>
+      <span class="bstar grieving" style="left:64%;top:38%;width:9px;height:9px"></span>
+      <span class="blabel" style="left:64%;top:62%">grieving — its trub has sat too long</span>
+    </div>
+  </div>
+
+  <div class="cloth">
+    <h2>C — the aging inbox <span class="water">live read</span></h2>
+    <div class="note">stress as weather, not number: the real open trub, banded by age. The deeper
+      bands press warmer. (Live: this is your actual hamper right now.)</div>
+    <div class="agecol" id="agecol">reading the live graph…</div>
+  </div>
+
+  <div class="cloth">
+    <h2>D — the rite <span class="water">invented cloth</span></h2>
+    <div class="note">an area struck out: its last grief mark. The rite interrupts NOTHING — it waits
+      in the mail like any letter, but the area stays grief-toned until performed. Both doors
+      are generative; neither is punishment. (FAFO strikes shown as pips — her mapping.)</div>
+    <div class="rite">
+      <h3>the rite — Perfect Sprint Planning has carried its grief too long</h3>
+      <div class="strikes"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span></div>
+      <div class="sub">four strikes: its trub re-surfaced unrested four times across three cuts</div>
+      <div class="belief">the belief this area carries: “a fortnight cut from Trello cards is already a plan”</div>
+      <div class="paths">
+        <div class="path" onclick="document.querySelector('.picked').textContent='ACCEPT — muslin, nothing saved: the belief re-lines, the area gains a move (a new door or read it did not have)'">
+          <h4>Accept a new truth</h4>
+          <p>The belief re-lines: write what this area actually taught. The area GAINS A MOVE —
+            a new door or read born from the lesson. Grief clears; the tone lifts.</p>
+        </div>
+        <div class="path" onclick="document.querySelector('.picked').textContent='REJECT — muslin, nothing saved: the belief moves to another part; this area is recrafted or rests below the horizon'">
+          <h4>Reject the part</h4>
+          <p>This shape of the work is not really ours. The belief moves to another area; this one
+            is recrafted or set below the horizon — hoped to return as something that fits.</p>
+        </div>
+      </div>
+      <div class="picked"></div>
+      <div class="ritefoot">the author chooses, not the character — your call as the planner,
+        even when the work itself cannot choose. Accept and Reject can each be done again later.</div>
+    </div>
+  </div>
+
+  <details open>
+    <summary>five questions — the design hour, folded</summary>
+    <ol>
+      <li><b>What is a part?</b> A star's whole area (B), a plan, or a perspective? Amalgam's grief
+        sits on body-parts; Penelope's body is the graph. Where does grief LIVE?</li>
+      <li><b>Loudness:</b> in A, is denial's wash too quiet to notice (which is denial-true but
+        useless) — and is anxiety's hot edge already too much screen-yelling?</li>
+      <li><b>Stress vs grief at the glass:</b> C shows stress as age-weather. Should stress be visible
+        at all, or only grief (stress is normal load — the band — and only unrested-too-long deserves pixels)?</li>
+      <li><b>The strike count:</b> what marks a strike at planning scale — trub re-surfacing unrested
+        across N cuts? A story banished and recalled N times? Her FAFO loops use 3; what's the planning number?</li>
+      <li><b>The rite's force:</b> it waits like a letter (no modal, no interruption) but the tone
+        stays until performed. Right? Or should a struck-out area refuse new work (the balk's
+        bigger sibling) until the rite is done?</li>
+    </ol>
+  </details>
+</div>
+
+<script>
+// cloth C: the live hamper, banded by age — stress as weather
+(async () => {
+  const rems = await fetch('/remainders').then(r => r.json()).catch(() => []);
+  const now = Date.now();
+  const bands = [
+    { label: 'today — fresh, no tone', max: 1, bg: '#10151f', edge: '#2a3242' },
+    { label: 'this week — warm', max: 7, bg: '#131520', edge: '#3a3242' },
+    { label: 'over a week — pressing', max: 30, bg: '#171522', edge: '#4a3a42' },
+    { label: 'over a month — grief forming', max: 1e9, bg: '#1a1420', edge: '#5a4248' },
+  ];
+  const counts = bands.map(() => 0);
+  for (const r of rems) {
+    const d = (now - new Date(r.reported_at).getTime()) / 86400000;
+    for (let i = 0; i < bands.length; i++) if (d <= bands[i].max) { counts[i]++; break; }
+  }
+  const col = document.getElementById('agecol');
+  col.innerHTML = '';
+  bands.forEach((b, i) => {
+    const d = document.createElement('div'); d.className = 'ageband';
+    d.style.background = b.bg; d.style.borderLeft = '3px solid ' + b.edge;
+    d.innerHTML = `<span>${b.label}</span><span class="n">${counts[i]} trub</span>`;
+    col.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
