@@ -87,7 +87,7 @@ html, body {
 }
 #sb-new { font-weight: 700; }
 
-/* New Jersey peek modal (r13 — the outer darkness, made visible/recoverable) */
+/* Shadow Realm peek modal (r13 — the outer darkness, made visible/recoverable) */
 #nj-modal { position: fixed; inset: 0; background: rgba(9,30,66,.55); display: none; align-items: center; justify-content: center; z-index: 60; }
 #nj-modal.open { display: flex; }
 .nj-panel { width: min(90vw, 520px); max-height: 80vh; overflow-y: auto; background: #1b2a4a; color: #fff; border-radius: 10px; box-shadow: 0 12px 40px rgba(9,30,66,.6); padding: 16px 18px; }
@@ -369,7 +369,7 @@ body.sprints-mode #sprintbar { display: none; }
 .card .backlog-tag {
   font-size: 10px; font-style: italic; color: var(--ink-soft);
 }
-.card .backlog-elder::before  { content: "🌙 New Jersey (deferred) · "; }
+.card .backlog-elder::before  { content: "🌙 Shadow Realm (skipped) · "; }
 .card .backlog-younger::before { content: "↩ Connecticut (near) · "; }
 
 /* ── gravity field (the signature view) — nodes are Trello/UML card boxes ── */

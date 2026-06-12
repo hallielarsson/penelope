@@ -58,7 +58,8 @@ export interface TopologyDeps {
  *  topology isn't laid yet (no NJ/CT) — same early-out as the monolith. */
 export function renderTopologyHeader(root: HTMLElement, topo: TopologyRead, deps: TopologyDeps): void {
   const near = (topo.sublimes || []).find((s) => s.slug === "sublime-ct-near-future");
-  const far = (topo.sublimes || []).find((s) => s.slug === "sublime-nj-all-future");
+  const far = (topo.sublimes || []).find((s) => s.slug === "sublime-the-shadow-below-the-horizon")
+    || (topo.sublimes || []).find((s) => s.slug === "sublime-nj-all-future");
   if (!near && !far) return; // topology not laid yet — nothing to head
 
   const wrap = document.createElement("div");
@@ -100,7 +101,7 @@ export function renderTopologyHeader(root: HTMLElement, topo: TopologyRead, deps
   };
 
   const ctCard = sublimeCard(near, "🌫 Connecticut", "Near Future — cuts coalesce here", true);
-  const njCard = sublimeCard(far, "🌙 New Jersey", "All Future — the far horizon", false);
+  const njCard = sublimeCard(far, "🌙 The Shadow Realm", "below the horizon — not now", false);
   if (ctCard) lights.appendChild(ctCard);
   if (njCard) lights.appendChild(njCard);
   wrap.appendChild(lights);

@@ -872,15 +872,18 @@ def _frame_slug(who: str) -> str:
 
 
 def require_signoff(conn: psycopg.Connection, story: str, by: str,
-                    note: str | None = None) -> int:
+                    note: str | None = None, asked_by: str | None = None) -> int:
     """Lay a PROJECTED sign-off (§12.2): IAP --owes-signoff-on--> story. The IAP is a
     frame-occasion; this is the single primitive all three onramps call (policy / frames-it-
     is-for / accrual — §12.4). It does NOT stop work; it sits as the event that must perish
     into actuality before the story reads closed FROM THIS FRAME. The frame becomes first
-    (FK), then the projection-edge; idempotent (re-requiring revives, never duplicates)."""
+    (FK), then the projection-edge; idempotent (re-requiring revives, never duplicates).
+
+    `asked_by` is the actor laying the ask; the edge speaks in THEIR line, never the owed
+    frame's (Hallie 6/12: "some of your inputs are signed as me" — the by-as-line forge)."""
     frame = _frame_slug(by)
-    become(conn, frame, f"the frame {by} signs from", became_by=by)
-    return prehend(conn, frame, "owes-signoff", story, line=by, note=note)
+    become(conn, frame, f"the frame {by} signs from", became_by=(asked_by or by))
+    return prehend(conn, frame, "owes-signoff", story, line=(asked_by or by), note=note)
 
 
 def closure_by_frame(conn: psycopg.Connection, story: str) -> dict:

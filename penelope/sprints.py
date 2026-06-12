@@ -182,22 +182,27 @@ def board_columns(conn: psycopg.Connection) -> dict:
     return {"current_sprint": cur_sprint, "columns": cols}
 
 
-NJ = "sublime-nj-all-future"
+# The Shadow Realm (Hallie 6/12: "skip" is the surface verb; the realm is the place).
+# It superseded New Jersey 6/11 (sublime-the-shadow-below-the-horizon --supersedes--> NJ);
+# her + Chris's team cut: things we are not paying attention to now — a REGION below the
+# horizon, not a star. The lore keeps "banish to the Shadow Realm"; the button says skip.
+SHADOW = "sublime-the-shadow-below-the-horizon"
+NJ = SHADOW  # old name kept as alias for any straggler import; same realm
 
 
 def banish(conn: psycopg.Connection, story_slug: str) -> None:
-    """Send a story to New Jersey, native (Hallie 6/10: banished = lured by NJ).
-    NJ is a sublime — it lures, never contains — so banishment is the edge
-    `sublime-nj-all-future --lures--> story`, read live. The future timer that
-    throws stories back toward Connecticut is its own act, not built yet;
-    time stays out of the shape."""
+    """Skip a story to the Shadow Realm, native (banished = lured by the shadow).
+    The shadow is a sublime-region — it lures, never contains — so skipping is the
+    edge `the-shadow --lures--> story`, read live. The future timer that throws
+    stories back toward Connecticut is its own act, not built yet; time stays out
+    of the shape."""
     from . import service
-    service.prehend(conn, NJ, "lures", story_slug,
-                    note="banished — out of sight until recalled (or, someday, the timer)")
+    service.prehend(conn, SHADOW, "lures", story_slug,
+                    note="skipped — resting in the Shadow Realm until recalled (or, someday, the timer)")
 
 
 def new_jersey(conn: psycopg.Connection) -> list[dict]:
-    """What's currently banished — so New Jersey isn't a black hole (r13). A
+    """What's currently skipped — so the Shadow Realm isn't a black hole (r13). A
     banished thing being invisible AND unrecoverable felt like deletion ("it went
     the fuck away"); this makes the outer darkness at least PEEKABLE. Read from
     the NJ lure edges; stories and bugfixes only (NJ also lures sublimes and
@@ -212,7 +217,7 @@ def new_jersey(conn: psycopg.Connection) -> list[dict]:
                AND (lp.object LIKE 'story%%' OR lp.object LIKE 'bugfix%%')
              ORDER BY lp.created_at DESC
             """,
-            (NJ,),
+            (SHADOW,),
         )
         return [
             {"story": slug, "title": short_name or content,
@@ -222,11 +227,11 @@ def new_jersey(conn: psycopg.Connection) -> list[dict]:
 
 
 def recall(conn: psycopg.Connection, story_slug: str) -> bool:
-    """Pull a story BACK from New Jersey early (un-banish) — the missing undo.
-    Dissolves the NJ lure (recorded, not deleted; the banishment stays in the
-    record as a dissolved edge). Returns whether anything was banished to recall."""
+    """Pull a story BACK from the Shadow Realm early (un-skip) — the missing undo.
+    Dissolves the shadow lure (recorded, not deleted; the skip stays in the
+    record as a dissolved edge). Returns whether anything was skipped to recall."""
     from . import service
-    return service.dissolve(conn, NJ, "lures", story_slug) > 0
+    return service.dissolve(conn, SHADOW, "lures", story_slug) > 0
 
 
 def _live_planners(conn: psycopg.Connection, story_slug: str) -> list[str]:

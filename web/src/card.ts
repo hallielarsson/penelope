@@ -222,7 +222,7 @@ export function remainderHtml(rem: RemainderInput): string {
     `<div class="meta"><span>${rem.reported_by || "anon"}</span></div>` +
     `<div class="rem-actions">` +
     `<button class="promote">Promote → bugfix</button>` +
-    `<button class="defer">Defer → New Jersey</button>` +
+    `<button class="defer">skip → the Shadow Realm</button>` +
     `</div>`
   );
 }

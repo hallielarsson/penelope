@@ -117,7 +117,7 @@ export function remainderHtml(rem) {
         `<div class="meta"><span>${rem.reported_by || "anon"}</span></div>` +
         `<div class="rem-actions">` +
         `<button class="promote">Promote → bugfix</button>` +
-        `<button class="defer">Defer → New Jersey</button>` +
+        `<button class="defer">skip → the Shadow Realm</button>` +
         `</div>`);
 }
 /** Prehend a remainder into its pure model. The long title is the full content

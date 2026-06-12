@@ -663,8 +663,9 @@ def name_story(slug: str, body: NameIn) -> dict:
 
 @app.post("/stories/{slug}/banish")
 def banish_story(slug: str) -> dict:
-    """Send a story to New Jersey — banished = lured by the far sublime (Hallie 6/10).
-    Not deletion; an NJ lure edge, dissolvable by recall."""
+    """Skip a story to the Shadow Realm — skipped = lured by the region below the
+    horizon (Hallie 6/12: skip is the surface verb; "banish to the Shadow Realm" is
+    the lore). Not deletion; a shadow lure edge, dissolvable by recall."""
     with db.connect() as conn:
         try:
             inertia_engine.inertia_of(conn, slug)
@@ -672,13 +673,14 @@ def banish_story(slug: str) -> dict:
             raise HTTPException(404, f"no story: {slug}")
         sprint_engine.banish(conn, slug)
         conn.commit()
-    return {"story": slug, "banished_to": "new-jersey"}
+    return {"story": slug, "banished_to": "the-shadow-realm"}
 
 
-@app.get("/new-jersey")
+@app.get("/shadow-realm")
+@app.get("/new-jersey")  # the old door stays open; same realm, earlier name
 def peek_new_jersey() -> list[dict]:
-    """Peek into New Jersey — what's banished (r13). So the outer darkness isn't a
-    black hole: a banished story being invisible AND unrecoverable felt like deletion."""
+    """Peek into the Shadow Realm — what's skipped (r13). So the outer darkness isn't a
+    black hole: a skipped story being invisible AND unrecoverable felt like deletion."""
     with db.connect() as conn:
         return sprint_engine.new_jersey(conn)
 
@@ -836,6 +838,7 @@ def accept_story(slug: str, body: AcceptIn) -> dict:
 class RequireSignoffIn(BaseModel):
     by: str                            # the IAP frame that owes the sign-off
     note: str | None = None            # why this frame must sign (the felt obligation)
+    asked_by: str | None = None        # who lays the ask — speaks in their own line, not by's
 
 
 class SignOffIn(BaseModel):
@@ -877,7 +880,7 @@ def require_signoff(slug: str, body: RequireSignoffIn) -> dict:
             inertia_engine.inertia_of(conn, slug)
         except KeyError:
             raise HTTPException(404, f"no story: {slug}")
-        service.require_signoff(conn, slug, body.by, note=body.note)
+        service.require_signoff(conn, slug, body.by, note=body.note, asked_by=body.asked_by)
         conn.commit()
         closure = service.closure_by_frame(conn, slug)
     return {"slug": slug, "owes": f"frame-{body.by.removeprefix('frame-')}", **closure}

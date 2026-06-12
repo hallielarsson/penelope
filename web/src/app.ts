@@ -230,7 +230,7 @@ function aimCard(c: any): HTMLElement {
     +   `<button class="assignb">＋ assign</button>`
     +   `<button class="moveb" title="move this story into a sprint (a click, not a drag — keyboard-ok, always works)">↪ move ▾</button>`
     +   `<button class="dependsb" title="this story depends on another (a change in the ground re-racks this one) — cross-sprint dep">⇲ depends ▾</button>`
-    +   `<button class="banish" title="send to New Jersey — out of sight until it resurfaces">🌙 New Jersey</button>`
+    +   `<button class="banish" title="skip — rests in the Shadow Realm until recalled">🌫 skip</button>`
     + `</div>`
     + `<form class="signoff-form" hidden>`
     +   `<input class="so-felt" type="text" placeholder="how was it? what you felt…">`
@@ -938,7 +938,7 @@ async function showNewJersey(): Promise<void> {
   document.getElementById("nj-modal")!.classList.add("open");
   list.innerHTML = "<div class='empty'>loading…</div>";
   const banished = await api("/new-jersey").catch(() => []);
-  if (!banished.length) { list.innerHTML = "<div class='empty'>New Jersey is empty — nothing banished.</div>"; return; }
+  if (!banished.length) { list.innerHTML = "<div class='empty'>The Shadow Realm is empty — nothing skipped.</div>"; return; }
   list.innerHTML = "";
   banished.forEach((b: any) => {
     const row = document.createElement("div");
