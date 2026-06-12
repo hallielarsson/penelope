@@ -1116,6 +1116,162 @@ def accept(conn: psycopg.Connection, slug: str, by: str = "hallie",
             "closed_all": closure["closed_all"], "open_frames": closure["open"]}
 
 
+# ── take-back: undo as re-prehension, not a countdown (Hallie 6/12) ─────────────────
+# "countdown jarring and maybe unnecessary — we have a full event log, we can just put
+# the old state back." Writes land at once; THIS is the door that puts the old state
+# back. Dissolution is the grammar's undo: dissolved_at is set, the row stays —
+# supersedes-not-delete. NB: spike.dissolve(subject, predicate, object) records no
+# authorship of the dissolution itself, so the take-back's why rides in the edge's
+# note (revised through the prehend door while the edge is still live — a note
+# revision on a live edge, never a revive).
+
+class TooOldToTakeBack(Exception):
+    """The gesture is older than the take-back window. Deeper history corrections go
+    through re-lining (re-prehending from a truer frame), not take-back."""
+
+
+TAKE_BACK_WINDOW = "24 hours"
+
+
+def take_back(conn: psycopg.Connection, by: str, *, hit: str | None = None,
+              remainder: str | None = None, plan: dict | None = None,
+              edge_id: int | None = None) -> dict:
+    """Take back a fresh gesture — precise reversal, typed by what is being unsaid:
+
+      hit       — the hit's lands-on edge(s) dissolve; a sign-off verdict is unsaid and
+                  the story's closure reopens (closure reads lands-on live).
+      remainder — a just-dropped scrap leaves every read: its felt-miss / prehends edges
+                  dissolve, and the taker's frame divides-into it (GET /remainders reads
+                  open = no live divides-into, so the rest happens THROUGH the grammar;
+                  the occasion stays, rested and annotated — never deleted).
+      plan      — the sprint --plans--> story edge dissolves (the native un-plan).
+      edge_id   — escape hatch: one prehension by id, ONLY if it speaks in `by`'s line
+                  (you can only take back your own gesture).
+
+    Guardrail: refuses (TooOldToTakeBack) when the target is older than
+    TAKE_BACK_WINDOW — take-back is for fresh gestures. Raises LookupError when the
+    target doesn't exist or is already dissolved/rested; PermissionError when edge_id's
+    line isn't `by`'s. All-or-nothing: any refusal rolls the whole gesture back
+    (the caller commits)."""
+    line = (by or "").removeprefix("frame-").strip()
+    if not line:
+        raise ValueError("'by' is required — a take-back is somebody's gesture")
+    mark = f"taken back by {line}"
+    s = SCHEMA
+    _age = f"created_at < now() - interval '{TAKE_BACK_WINDOW}'"
+    took: list[dict] = []
+
+    def _take(eid: int, subj: str, pred: str, obj: str, note: str | None,
+              too_old: bool) -> None:
+        if too_old:
+            raise TooOldToTakeBack(
+                f"{subj} --{pred}--> {obj} is older than {TAKE_BACK_WINDOW}; take-back "
+                "is for fresh gestures — correct deeper history by re-lining")
+        # annotate-then-dissolve, one transaction: the edge is LIVE here, so the prehend
+        # is purely a note revision (no revive); the dissolution then carries its why.
+        prehend(conn, subj, pred, obj, note=(f"{note} — {mark}" if note else mark))
+        dissolve(conn, subj, pred, obj)
+        took.append({"id": eid, "subject": subj, "predicate": pred, "object": obj})
+
+    with conn.cursor() as cur:
+        if hit is not None:
+            cur.execute(
+                f"""SELECT id, subject, predicate, object, note, {_age}
+                      FROM {s}.live_prehension
+                     WHERE subject = %s AND predicate = 'lands-on'""",
+                (hit,))
+            rows = cur.fetchall()
+            if not rows:
+                raise LookupError(f"no live lands-on edge from {hit} — no such hit, "
+                                  "or its verdict is already taken back")
+            for r in rows:
+                _take(*r)
+            return {"by": line, "took_back": took, "hit": hit}
+
+        if remainder is not None:
+            cur.execute(
+                f"SELECT became_at < now() - interval '{TAKE_BACK_WINDOW}' "
+                f"  FROM {s}.occasion WHERE slug = %s", (remainder,))
+            row = cur.fetchone()
+            if row is None:
+                raise LookupError(f"no occasion: {remainder}")
+            cur.execute(
+                f"""SELECT subject FROM {s}.live_prehension
+                     WHERE object = %s AND predicate = 'divides-into' LIMIT 1""",
+                (remainder,))
+            di = cur.fetchone()
+            if di:
+                raise LookupError(f"{remainder} is already rested — {di[0]} divided "
+                                  "into it; nothing to take back")
+            if row[0]:
+                raise TooOldToTakeBack(
+                    f"{remainder} was dropped more than {TAKE_BACK_WINDOW} ago; take-back "
+                    "is for fresh gestures — correct deeper history by re-lining")
+            # the edges it stands on: every frame's felt-miss at it, and the ties it laid
+            # on stories at sign-off (rem --prehends--> story). All dissolve — it leaves
+            # the native open-miss reads (reads_as_open_miss, closure misses).
+            cur.execute(
+                f"""SELECT id, subject, predicate, object, note, {_age}
+                      FROM {s}.live_prehension
+                     WHERE (object = %s AND predicate = 'felt-miss')
+                        OR (subject = %s AND predicate = 'prehends')""",
+                (remainder, remainder))
+            for r in cur.fetchall():
+                _take(*r)
+            # and it leaves GET /remainders THROUGH THE GRAMMAR: that read computes open
+            # as "no live divides-into at it" (spike.remainder view), so the taker's own
+            # frame divides into the miss — the gesture returns to its author. The
+            # occasion stays, rested + annotated; un-take-back = dissolve this edge.
+            frame = _frame_slug(line)
+            become(conn, frame, f"the frame {line} takes back from", became_by=line)
+            rid = prehend(conn, frame, "divides-into", remainder, line=line, note=mark)
+            return {"by": line, "took_back": took, "remainder": remainder,
+                    "rested_via": {"id": rid, "subject": frame,
+                                   "predicate": "divides-into", "object": remainder}}
+
+        if plan is not None:
+            sprint, story = plan.get("sprint"), plan.get("story")
+            if not sprint or not story:
+                raise ValueError("plan takes {'sprint': <slug>, 'story': <slug>}")
+            cur.execute(
+                f"""SELECT id, subject, predicate, object, note, {_age}
+                      FROM {s}.live_prehension
+                     WHERE subject = %s AND predicate = 'plans' AND object = %s""",
+                (sprint, story))
+            row = cur.fetchone()
+            if row is None:
+                raise LookupError(f"no live plans edge {sprint} --plans--> {story} — "
+                                  "never planned, or already taken back")
+            _take(*row)
+            return {"by": line, "took_back": took,
+                    "plan": {"sprint": sprint, "story": story}}
+
+        if edge_id is not None:
+            # base table read (the app role has SELECT): a 'gone' edge must distinguish
+            # never-existed from already-dissolved, which live_prehension can't say.
+            cur.execute(
+                f"""SELECT id, subject, predicate, object, note, line, dissolved_at,
+                           prehended_at < now() - interval '{TAKE_BACK_WINDOW}'
+                      FROM {s}.prehension WHERE id = %s""",
+                (edge_id,))
+            row = cur.fetchone()
+            if row is None:
+                raise LookupError(f"no prehension #{edge_id}")
+            eid, subj, pred, obj, note, eline, dissolved_at, too_old = row
+            if dissolved_at is not None:
+                raise LookupError(f"prehension #{edge_id} is already dissolved — "
+                                  "nothing live to take back")
+            if (eline or "").removeprefix("frame-") != line:
+                raise PermissionError(
+                    f"prehension #{edge_id} speaks in line {eline!r}, not {line!r} — "
+                    "you can only take back your own gesture")
+            _take(eid, subj, pred, obj, note, too_old)
+            return {"by": line, "took_back": took}
+
+    raise ValueError("nothing to take back — give exactly one of "
+                     "hit / remainder / plan / edge_id")
+
+
 def occasion_count(conn: psycopg.Connection) -> int:
     """How many occasions the grammar holds — a tiny read that proves the service is
     pointed at a live, populated schema (used by the health/readiness check)."""

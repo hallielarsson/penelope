@@ -894,6 +894,51 @@ def story_closure(slug: str) -> dict:
         return service.closure_by_frame(conn, slug)
 
 
+# ── take-back: undo as re-prehension (Hallie 6/12, story-put-the-old-state-back) ──
+class TakeBackPlanIn(BaseModel):
+    sprint: str
+    story: str
+
+
+class TakeBackIn(BaseModel):
+    by: str                              # who takes back — undo is somebody's gesture
+    hit: str | None = None               # a sign-off verdict unsaid (its lands-on dissolves)
+    remainder: str | None = None         # a just-dropped scrap unsaid (leaves every read)
+    plan: TakeBackPlanIn | None = None   # a plans-edge unsaid (the native un-plan)
+    edge_id: int | None = None           # escape hatch: one prehension, own line only
+
+
+@app.post("/take-back")
+def take_back(body: TakeBackIn) -> dict:
+    """Put the old state back. Writes land at once; THIS door is the undo — a precise
+    reversal through the grammar (dissolved_at set, rows stay; supersedes-not-delete),
+    never a time-window guess. Exactly one target: hit / remainder / plan / edge_id.
+    Fresh gestures only (24h) — deeper history corrections go through re-lining.
+    Returns what dissolved (ids + predicates) so the UI can show the door it opened."""
+    given = [name for name, v in (("hit", body.hit), ("remainder", body.remainder),
+                                  ("plan", body.plan), ("edge_id", body.edge_id))
+             if v is not None]
+    if len(given) != 1:
+        raise HTTPException(
+            422, f"give exactly one of hit / remainder / plan / edge_id (got {given or 'none'})")
+    with db.connect() as conn:
+        try:
+            out = service.take_back(
+                conn, body.by, hit=body.hit, remainder=body.remainder,
+                plan=(body.plan.model_dump() if body.plan else None),
+                edge_id=body.edge_id)
+        except service.TooOldToTakeBack as e:
+            raise HTTPException(409, str(e))
+        except PermissionError as e:
+            raise HTTPException(403, str(e))
+        except LookupError as e:
+            raise HTTPException(404, str(e))
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        conn.commit()
+    return out
+
+
 # ── retrospective interface (r14) ──────────────────────────────────────────
 @app.get("/retro")
 def retro_overview() -> list[dict]:
