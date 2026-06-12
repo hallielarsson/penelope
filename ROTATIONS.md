@@ -1545,3 +1545,39 @@ in-band all week: 57 hits beside 92 griefs. Tomorrow laid out in sprint-consolid
 Tufte reading first, cards shed their boxes, graph-through-focus-modal muslin, picker dedup
 hunt, views consolidation; held for her hand: one-verb re-aim signature, sublime-stars
 direction, board's final fate.
+
+## r109–r112 — the mail finds its room (6/12, fresh-eyes fable + her eye, live)
+Fresh instance arrived as the having-slept other side the 6/11 layer asked for. The order
+protected the resource: blind muslin FIRST (the one room — rite/mail/thread as one place at
+three times of day), naive day plan recorded, THEN the reconciliation read; naive rested into
+revised, the gap kept as data. Parallax recorded: the wardrobe never cut the doorway.
+- r109 morning: retros performed as her delegate (panel of four lenses, sense of the meeting):
+  flesh-the-drag CONCLUDED (her GOOOOOD was the hand the r95 hit waited on); consolidate-dev-
+  surface HELD OPEN — re-aiming its volatiles would read her intent on the board fate; dissent
+  recorded. DEEP GRAB: drone trawled all 488 open misses; 14 quiet joys rested into their
+  landings with commit evidence; the board-fate resolve REFUSED (panel context outranks drone).
+  Housekeeping: orphaned 6/11 reorg landed, clobbered .gitignore healed, main fast-forwarded.
+- r110 THE LEDGER WENT LIVE (/ledger) — gestures through real doors, six-second take-it-back
+  (undo fires BEFORE the door; the record never erases). Then her cuts, rapid: skip is the
+  surface verb, THE SHADOW REALM is the place (NJ's supersession completed in code: banish/
+  recall/peek aim at the shadow; every surface renamed). THE FORGE CLASS DIED THREE WAYS:
+  require-signoff wrote in the owed frame's line (asked_by added, her catch: "some of your
+  inputs are signed as me"); the one-room muslin's fake letter wore her real name and forged
+  her memory (sample cloth now declares itself); ask… silently defaulted its target to hallie
+  (name now required — no silent defaults on people).
+- r111 THE MAIL IS CANON (her cut, corrected from my ledger mis-read; re-lined forward, hit
+  kept in its frame). /mail = muslin-the-mail cloth + the thread as reading pane (every edge
+  a letter: note/line/created_at now ride /prehensions; became_by/at now ride /propositions —
+  the dated door landed in passing). Shadow Realm is a folder; yesterday OFFERS its leftovers.
+  sprint-the-shadow-work-interface born lured by the realm itself — a snoozed sprint, her word.
+- r112 her eye-pass: ROOT CAUSE of "colors are worse" = the palette 404ing under /mail
+  (relative hrefs); flow regression = letters boxed instead of on air; both fixed. THE
+  ANXIOUS-PLAYTEST LAW (hers, load-bearing): an interface that narrates itself out of anxiety
+  collects worse data — snippets/taglines/rail-notes CUT, teaching moved to the moment of
+  action. Table + ledger muslins mulched .SUPERSEDED. Paper + dusk display-only twins sewn for
+  her leadership fitting, questions folded for after the cold read. HER FIRST REAL VERDICT
+  THROUGH THE TOOL: 09:54, did-it on cards-shed-boxes, felt note "this should perish into the
+  new view" — the dogfood ate mid-fitting.
+OPEN: her gates (adverb set, is-current, clerking approval, board fate, lines-vs-veils —
+her scratch doc read, the skip-is-a-veil reading laid); mulch-drone proposals pending;
+the walk's mobile office unwired; the 6/12 handoff layer owed at day's end.
