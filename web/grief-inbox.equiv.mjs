@@ -31,7 +31,7 @@ function OLD_headHtml(openCount, metabolized) {
   return `<h2>🕯 Grief Inbox</h2>`
     + `<p>The raw misses — “this doesn’t work right.” <b>${openCount} open</b>`
     + (metabolized != null ? ` · <span class="gi-done">${metabolized} already metabolized</span>` : ``)
-    + `. Promote a miss into a fix, or defer it to New Jersey. (Aims live on the <b>Board</b>.)</p>`;
+    + `. Promote a miss into a fix, or skip it to the Shadow Realm. (Aims live on the <b>Board</b>.)</p>`;
 }
 function OLD_laneHtml(openCount) {
   return `<h2><span class="dot"></span>Remainders (raw misses)<span class="count">${openCount}</span></h2>`;
