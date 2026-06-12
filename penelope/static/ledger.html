@@ -54,6 +54,9 @@
     text-decoration-color: #3a2f1f; text-decoration-thickness: 1px; }
   .line .word.local { font-style: italic; }
   .line .word.spoke { color: #b5524a; opacity: 1; font-style: italic; } /* a failure, speaking */
+  /* a not-quite IS an answer (mail parity 6/12): quiet, not screaming */
+  .line .word.aside { color: var(--dim); opacity: .85; font-style: italic; }
+  .line.is-aside { opacity: .6; }
 
   .line.bhead .text { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase;
     color: var(--salt); font-weight: 600; cursor: pointer; }
@@ -147,7 +150,9 @@ function shape(edges, props, hits) {
   const dependsOn = new Map();
   const prehendsOut = new Map();
   const completeOwner = new Map();
+  const byObject = new Map();
   for (const e of edges) {
+    push(byObject, e.object, e);
     if (e.predicate === 'plans') { push(plansBy, e.subject, e.object); push(planners, e.object, e.subject); }
     else if (e.predicate === 'owes-signoff') push(signoffs, e.object, e.subject);
     else if (e.predicate === 'depends-on') push(dependsOn, e.subject, e.object);
@@ -156,18 +161,43 @@ function shape(edges, props, hits) {
   }
   const propOf = new Map(props.map(p => [p.slug, p]));
   const landedOn = new Set(hits.map(h => h.confirms).filter(Boolean));
-  return { plansBy, planners, signoffs, dependsOn, prehendsOut, completeOwner, propOf, landedOn };
+  return { plansBy, planners, signoffs, dependsOn, prehendsOut, completeOwner, byObject, propOf, landedOn };
 }
 
 function needsOf(slug, g) {
-  if (g.landedOn.has(slug)) return { words: ['landed'], cls: 'word landed' };
-  const words = [];
-  for (const f of g.signoffs.get(slug) || []) words.push(`needs ${frameName(f)}`);
+  const me = localStorage.getItem('penelope.who');
+  if (g.landedOn.has(slug)) return { words: ['landed'], cls: 'word landed', me: false };
+  // a not-quite IS an answer (mail parity 6/12: the demand outlived the response) —
+  // a withheld sign-off quiets the line and hands the ball back to the builder
+  for (const e of (g.byObject.get(slug) || [])) {
+    if (e.predicate !== 'prehends') continue;
+    const mp = g.propOf.get(e.subject);
+    const m = mp && (mp.content || '').match(/^(\w+) signed MISS on/);
+    if (m) return (me && m[1] === me)
+      ? { words: ['you said not quite — with the builder'], cls: 'word aside', me: false }
+      : { words: [`${m[1]} said not quite`], cls: 'word aside', me: false };
+  }
+  const words = []; let needsMe = false;
+  for (const f of g.signoffs.get(slug) || []) {
+    if (me && f === 'frame-' + me) { words.push('needs you'); needsMe = true; }
+    else words.push(`needs ${frameName(f)}`);
+  }
   for (const c of g.prehendsOut.get(slug) || [])
     if (g.completeOwner.has(c)) words.push(`with ${frameName(g.completeOwner.get(c))}`);
   for (const d of g.dependsOn.get(slug) || []) words.push(`waits on ${shortLabel(d, g)}`);
-  return words.length ? { words, cls: 'word' } : { words: ['open'], cls: 'word' };
+  return words.length ? { words, cls: 'word', me: needsMe } : { words: ['open'], cls: 'word', me: false };
 }
+
+// the quiet sinks (mail parity 6/12): hot needs-you first, open work next,
+// landed below, answered/aside at the bottom — the eye reads top-down by heat
+function heatRank(slug, g) {
+  const n = needsOf(slug, g);
+  if (n.me) return 0;
+  if (n.cls.includes('landed')) return 2;
+  if (n.cls.includes('aside')) return 3;
+  return 1;
+}
+function byHeat(g) { return (a, b) => heatRank(a, g) - heatRank(b, g); }
 
 function shortLabel(slug, g) {
   const p = g.propOf.get(slug);
@@ -293,17 +323,143 @@ function inlineAsk(row, placeholder, done) {
   row.insertBefore(inp, acts); inp.focus();
 }
 
+// the envelope (her miss 6/12, via the mail): a short line + a body that
+// grows as long as it wants. Enter on the subject sends a short letter;
+// the body is there when the letter needs one (cmd/ctrl+enter sends, esc closes).
+// done(subject, body, trub) fires on send — callers guard an empty subject
+// where the letter needs one (skip's note is allowed to be empty).
+function envelope(container, subjectPh, bodyPh, done, trubPh, onClose) {
+  const acts = container.querySelector ? container.querySelector('.acts') : null;
+  if (acts) acts.style.display = 'none';
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'flex-basis:100%;margin-top:6px;max-width:620px';
+  const subj = document.createElement('input');
+  subj.placeholder = subjectPh + ' · enter sends · esc closes';
+  subj.maxLength = 110;
+  subj.style.cssText = 'width:100%;box-sizing:border-box;background:var(--paper);' +
+    'border:1px solid var(--faint);color:var(--ink);padding:6px 10px;border-radius:4px 4px 0 0;' +
+    'font-size:13px;outline:none';
+  const body = document.createElement('textarea');
+  body.placeholder = bodyPh;
+  body.rows = 3;
+  body.style.cssText = 'width:100%;box-sizing:border-box;background:var(--paper);' +
+    'border:1px solid var(--faint);border-top:none;color:var(--ink);padding:6px 10px;' +
+    'border-radius:0 0 4px 4px;font:13px/1.6 inherit;outline:none;resize:none;min-height:60px';
+  body.oninput = () => { body.style.height = 'auto'; body.style.height = body.scrollHeight + 'px'; };
+  let settled = false;
+  const settle = ok => {
+    if (settled) return; settled = true;
+    const s = subj.value.trim(), b = body.value.trim();
+    const t = trub ? trub.value.trim() : '';
+    wrap.remove();
+    if (acts) acts.style.display = '';
+    if (onClose) onClose();
+    if (ok) done(s, b, t);
+  };
+  subj.onkeydown = e => {
+    if (e.key === 'Escape') settle(false);
+    if (e.key === 'Enter') { if (body.value.trim()) body.focus(); else settle(true); }
+    if (e.key === 'Tab') { e.preventDefault(); body.focus(); }
+  };
+  body.onkeydown = e => {
+    if (e.key === 'Escape') settle(false);
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) settle(true);
+  };
+  // the trub rider (her multi: yay AND trub on the same commit)
+  let trub = null;
+  if (trubPh) {
+    trub = document.createElement('input');
+    trub.placeholder = trubPh;
+    trub.maxLength = 110;
+    trub.style.cssText = 'width:100%;box-sizing:border-box;background:var(--paper);' +
+      'border:1px solid var(--faint);border-top:none;color:var(--fuel);padding:5px 10px;' +
+      'font-size:12px;outline:none';
+    trub.onkeydown = e => { if (e.key === 'Escape') settle(false);
+      if (e.key === 'Enter') settle(true); };
+  }
+  // the visible send (her trub 6/12: cmd+enter is invisible knowledge)
+  const sendRow = document.createElement('div');
+  sendRow.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:6px';
+  const send = document.createElement('button');
+  send.textContent = '✉ send';
+  send.style.cssText = 'background:none;border:1px solid var(--sight);color:var(--sight);' +
+    'border-radius:4px;padding:4px 16px;cursor:pointer;font-size:12.5px';
+  send.onmousedown = e => e.preventDefault();   // beat the inputs' blur
+  send.onclick = () => settle(true);
+  const hint = document.createElement('span');
+  hint.textContent = 'esc closes';
+  hint.style.cssText = 'font-size:11px;color:var(--dim);font-style:italic';
+  sendRow.appendChild(send); sendRow.appendChild(hint);
+  wrap.appendChild(subj); wrap.appendChild(body);
+  if (trub) wrap.appendChild(trub);
+  wrap.appendChild(sendRow);
+  container.appendChild(wrap); subj.focus();
+  return wrap;
+}
+
 // ---- the gestures, each through its real door ----
 function kindOf(slug) { const p = G && G.propOf.get(slug); return (p && p.kind) || ''; }
 
-function gestureLanded(row) {
+// the verb split (her ruling 6/12): "did it" = I did the work; "looks right" =
+// I approve; "a word" = no verdict; "not quite" = the felt miss lands HERE.
+// All four go through the composite sign-off door, same as the mail.
+function bucketSpeaks(row, k, saying) {
+  setWord(row, `a ${k || 'bucket'} ${saying} — its lines do`, 'word spoke');
+  setTimeout(() => restoreWord(row), 4000);
+}
+function gestureDidIt(row) {
   const slug = row._slug; if (!slug) return;
-  inlineAsk(row, 'what you saw, if you want · enter', v => who(row, me => {
-    row.classList.remove('is-grounded'); row.classList.add('is-landed');
-    commitSoon(row, v ? `landed — ${v}` : 'landed', 'word landed', () =>
-      POST('/hits', { content: `landed: ${lineText(slug, G)}`, note: v || null,
-        perceived_by: me, confirms: slug }));
-  }));
+  const k = kindOf(slug);
+  if (k === 'sprint' || k === 'sublime') return bucketSpeaks(row, k, 'doesn’t sign');
+  envelope(row, 'what you did / saw', 'more, if it wants it', (subject, long, t) => {
+    if (!subject) return;
+    who(row, me => {
+      row.classList.remove('is-grounded'); row.classList.add('is-landed');
+      commitSoon(row, `did it — ${subject.slice(0, 40)}`, 'word landed', () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+          felt: long ? `did it: ${subject} — ${long}` : `did it: ${subject}`,
+          remainder: t || null }));
+    });
+  }, 'and trub, if any — optional');
+}
+function gestureLooksRight(row) {
+  const slug = row._slug; if (!slug) return;
+  const k = kindOf(slug);
+  if (k === 'sprint' || k === 'sublime') return bucketSpeaks(row, k, 'doesn’t sign');
+  envelope(row, 'your word on it', 'more, if it wants it', (subject, long, t) => {
+    if (!subject) return;
+    who(row, me => {
+      row.classList.remove('is-grounded'); row.classList.add('is-landed');
+      commitSoon(row, `looks right — ${subject.slice(0, 40)}`, 'word landed', () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+          felt: long ? `looks right: ${subject} — ${long}` : `looks right: ${subject}`,
+          remainder: t || null }));
+    });
+  }, 'and trub, if any — optional');
+}
+function gestureAWord(row) {
+  const slug = row._slug; if (!slug) return;
+  const k = kindOf(slug);
+  if (k === 'sprint' || k === 'sublime') return bucketSpeaks(row, k, 'doesn’t sign');
+  envelope(row, 'just a word — no verdict', 'more, if it wants it', (subject, long) => {
+    if (!subject) return;
+    who(row, me => commitSoon(row, 'your word is on the letter', 'word', () =>
+      POST(`/stories/${slug}/sign-off`, { by: me,
+        remainder: long ? `${subject} — ${long}` : subject })));
+  });
+}
+function gestureNotQuite(row) {
+  const slug = row._slug; if (!slug) return;
+  const k = kindOf(slug);
+  if (k === 'sprint' || k === 'sublime') return bucketSpeaks(row, k, 'doesn’t sign');
+  envelope(row, 'what missed?', 'the feel, the detail — as long as it wants', (subject, long) => {
+    if (!subject) return;
+    // the felt miss lands against THIS line, right where you are —
+    // sign-off door, verdict miss, your own line
+    who(row, me => commitSoon(row, 'the trub is recorded here', 'word', () =>
+      POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'miss',
+        felt: long ? `${subject} — ${long}` : subject })));
+  });
 }
 function gestureLater(row) {
   // later = it comes back (the kid verb): near backlog for a miss, out of the cut for a story
@@ -325,18 +481,21 @@ function gestureSkip(row) {
   // in the Shadow Realm — the lore name — until recalled)
   const slug = row._slug; if (!slug) return;
   const k = kindOf(slug);
-  inlineAsk(row, 'what it taught, if you want · enter', v => {
+  if (!(k === 'remainder' || k === 'user-story' || k === 'bugfix')) {
+    setWord(row, `a ${k || 'bucket'} rests when its lines do`, 'word spoke');
+    setTimeout(() => restoreWord(row), 4000);
+    return;
+  }
+  envelope(row, 'what it taught, if you want', 'more, if it wants it', (subject, long) => {
     row.classList.remove('is-landed'); row.classList.add('is-grounded');
-    const word = v ? `skipped — ${v}` : 'skipped — it stops tapping';
+    const note = [subject, long].filter(Boolean).join(' — ');
+    const word = note ? `skipped — ${note}` : 'skipped — it stops tapping';
     if (k === 'remainder') {
       commitSoon(row, word, 'word grounded', () =>
         POST(`/remainders/${slug}/defer`, { tier: 'elder' }));
-    } else if (k === 'user-story' || k === 'bugfix') {
+    } else {
       commitSoon(row, word, 'word grounded', () =>
         POST(`/stories/${slug}/banish`, {}));
-    } else {
-      setWord(row, `a ${k || 'bucket'} rests when its lines do`, 'word spoke');
-      setTimeout(() => restoreWord(row), 4000);
     }
   });
 }
@@ -454,8 +613,10 @@ function makeRow(parent, opts) {
   const w = document.createElement('span'); w.className = opts.wordCls || 'word';
   w.textContent = opts.word || ''; row.appendChild(w);
   const acts = document.createElement('span'); acts.className = 'acts';
-  for (const [label, on] of [['landed', gestureLanded], ['later ›', gestureLater],
-                             ['skip', gestureSkip], ['needs…', gestureNeeds]]) {
+  for (const [label, on] of [['✓ did it', gestureDidIt], ['👍 looks right', gestureLooksRight],
+                             ['a word…', gestureAWord], ['later ›', gestureLater],
+                             ['skip', gestureSkip], ['not quite…', gestureNotQuite],
+                             ['needs…', gestureNeeds]]) {
     const b = document.createElement('button'); b.textContent = label;
     b.onclick = () => on(row); acts.appendChild(b);
   }
@@ -478,29 +639,24 @@ function makeLay(parent, bucketSlug, g) {
   opener.onmouseleave = () => opener.style.color = 'var(--dim)';
   opener.onclick = () => {
     opener.style.display = 'none';
-    const inp = document.createElement('input');
-    inp.placeholder = 'enter adds it to this list · esc closes';
-    inp.maxLength = 110;
-    const closeUp = () => { inp.remove(); opener.style.display = ''; };
-    inp.onkeydown = e => {
-      if (e.key === 'Escape') return closeUp();
-      if (e.key !== 'Enter') return;
-      const text = inp.value.trim();
-      if (!text) return closeUp();
-      const row = makeRow(parent, { text, word: 'just added', wordCls: 'word local' });
-      parent.insertBefore(row, lay);
-      inp.value = '';
-      commitSoon(row, 'just added', 'word', async () => {
-        const me = localStorage.getItem('penelope.who');
-        const born = await POST('/remainders', { content: text, reported_by: me });
-        if (!born.ok) return born;
-        const { slug } = await born.json();
-        return POST(`/sprints/${bucketSlug}/plan`, { story_slug: slug });
-      });
-      reflowWalk();
-    };
-    inp.onblur = () => { if (!inp.value.trim()) closeUp(); };
-    lay.insertBefore(inp, opener); inp.focus();
+    envelope(lay, 'add a line', 'more, if the letter wants it — as long as it likes',
+      (subject, long) => {
+        if (!subject) return;
+        const row = makeRow(parent, { text: subject, word: 'just added', wordCls: 'word local' });
+        parent.insertBefore(row, lay);
+        commitSoon(row, 'just added', 'word', async () => {
+          const me = localStorage.getItem('penelope.who');
+          const born = await POST('/remainders', {
+            content: long ? `${subject} — ${long}` : subject,
+            short_name: long ? subject : null,
+            reported_by: me });
+          if (!born.ok) return born;
+          const { slug } = await born.json();
+          return POST(`/sprints/${bucketSlug}/plan`, { story_slug: slug });
+        });
+        reflowWalk();
+      },
+      null, () => { opener.style.display = ''; });
   };
   lay.appendChild(opener); parent.appendChild(lay);
   return lay;
@@ -511,7 +667,8 @@ function renderBucket(slug, parent, g, depth, path) {
   box.className = 'bucket' + (depth > 1 ? ' sub-bucket depth-' + Math.min(depth, 4) : '');
   if (depth === 1) { const h = document.createElement('div'); h.className = 'bname';
     h.textContent = shortLabel(slug, g); box.appendChild(h); }
-  const lines = g.plansBy.get(slug) || [];
+  // the quiet sinks: needs-me first, open next, landed below, answered at the bottom
+  const lines = (g.plansBy.get(slug) || []).slice().sort(byHeat(g));
   for (const child of lines) {
     const elsewhere = (g.planners.get(child) || []).filter(b => b !== slug && !path.includes(b));
     const also = elsewhere.length ? '· also in ' + elsewhere.map(b => shortLabel(b, g)).join(', ') : '';
@@ -522,6 +679,7 @@ function renderBucket(slug, parent, g, depth, path) {
       whisper: descends ? '' : whisperText(child, g, title),
       word: need.words.join(' · '), wordCls: need.cls, bhead: descends, caret: descends });
     if (need.words.includes('landed')) row.classList.add('is-landed');
+    if (need.cls.includes('aside')) row.classList.add('is-aside');
     if (!descends) { row._text.classList.add('openable');
       row._text.onclick = () => toggleDetail(row); }
     if (descends) {
