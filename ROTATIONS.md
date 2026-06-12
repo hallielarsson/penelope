@@ -1612,3 +1612,23 @@ take it; then her correction: make-it-take-it is the MALADAPTIVE success loop, r
 OPEN: her ruling on the four structure proposals (three signed); the gates re-presented as
 case files (her not-quites asked for their trub visible); mulch clerking session; bearings
 drill-down (left rail); shadow folders (not by volume yet); the > arrow word; mine verb fate.
+
+## r128–r130 + the grammar hour (6/12 late, fable at context's edge)
+Her rulings cascaded, minutes apart, the CASE FILE finally legible (my trub: she asked three
+times before the ask led the letter): THE VERB IS PREHENDS, migration starts there; Whitehead
+INSIDE where his word exists, plain words OUTSIDE (reminder text bridges — Appetition
+(reaches for it)); the qualifiers are ADVERBS-AS-KEYWORDS, magic-card discipline: FUNCTIONAL
+keywords carry rules text the engine honors, flavor is visibly flavor, EXTENSIBLE by case
+never speculation; NOT A TAXONOMY — keywords are RECOGNITIONS of behavior already operating
+in shadow; keywords COMPRESS LONGHAND (the edge notes are the longhand; mining = deep-grab
+over notes; the 22 predicates were premature keywords, hence the zoo's bugs); DATA-MODEL
+GUARD: the keyword is READ not stored — keyword-occasions carry rules text, mapping as
+edges, no column/enum/FK; overturning a ruling re-reads the graph without touching an edge.
+Awaiting only her glance: the five seed minutes + the dark seat's reminder text
+(story-origin-for-the-migration-story-story owes her).
+Also: STANDING-IN landed beside looking-as (one situate control, two parts — her landing:
+both are situated observations, different bits prehended); the TIGHT LOOP experiment
+sub-sprint prehends the team fortnight, two cards borrowed across cadence (r130, story-first).
+Second trub-workflow performance: four afternoon builds proposed + signed-or-owed;
+process-trub cumulative 8 — the pattern is data; STORY-FIRST is the practice now, and the
+one-breath start-work door is the proposed cure. Looking-as + screens mulch r129.
