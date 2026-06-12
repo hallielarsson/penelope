@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Plans</title>
+<link rel="stylesheet" href="/static/muslin-palette.css">
+<style>
+  /* THE PLANS — LIVE (her cut 6/12: sprints-as-plans-in-sequence; the board is
+     prehended by this). last plan | this plan | next plan, the detail docking
+     beside the column you clicked, migration through the real doors with the
+     six-second take-it-back. A story re-planned forward shows in its LATEST
+     column — the earlier plan edge stays as lineage (migration, never erasure). */
+  html, body { overflow: hidden; font: 13.5px/1.55 -apple-system, "Helvetica Neue", sans-serif; }
+  :root { --faint: #2a3242; --paper: #131926; --rail: #0b0f16;
+          --ink: #dde2ea; --dim: #8892a6; --fuel: #8a6a3f; }
+  #bar { padding: 10px 18px; border-bottom: 1px solid var(--faint); display: flex;
+    gap: 14px; align-items: baseline; }
+  #bar h1 { font-size: 13px; font-weight: 600; margin: 0; color: var(--star); }
+  #bar .when { font-size: 11px; color: var(--dim); }
+  #row { display: flex; height: calc(100vh - 41px); overflow-x: auto; }
+  .plan { min-width: 270px; max-width: 330px; flex: 1; border-right: 1px solid var(--faint);
+    overflow-y: auto; }
+  .plan.past { opacity: .85; }
+  .planhead { position: sticky; top: 0; background: var(--sky-deep, #0d1118); z-index: 2;
+    padding: 12px 14px 8px; border-bottom: 1px dashed var(--faint); }
+  .planhead .t { font-size: 12.5px; font-weight: 600; color: var(--star); }
+  .planhead .s { font-size: 11px; color: var(--dim); }
+  .msg { padding: 8px 14px; border-bottom: 1px solid #161c28; cursor: pointer; color: var(--ink); }
+  .msg:hover { background: #10151f; }
+  .msg.here { background: #1c2536; box-shadow: inset 2px 0 0 var(--sight); }
+  .msg.here .subj { color: var(--star); }
+  .msg .subj { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: block; }
+  .msg .word { font-size: 11px; color: var(--sight); opacity: .7; }
+  .msg .word.landed { color: var(--amber); opacity: 1; }
+  .msg .word.aside { color: var(--dim); opacity: .8; font-style: italic; }
+  .msg.dimrow { opacity: .55; }
+  .msg[draggable="true"] { cursor: grab; }
+  .plan.drop-ok { outline: 2px dashed var(--sight); outline-offset: -4px; }
+
+  #detail { min-width: 340px; max-width: 470px; flex: 1.4; border-right: 1px solid var(--faint);
+    overflow-y: auto; padding: 18px 22px; background: #0e1420; }
+  #detail h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; color: var(--star); }
+  #detail .need { color: var(--sight); font-size: 12px; margin-bottom: 14px; }
+  #detail .need.landed { color: var(--amber); }
+  #detail .body { color: var(--ink); line-height: 1.7; font-size: 13px; white-space: pre-wrap;
+    max-width: 430px; }
+  .letter { max-width: 430px; margin: 14px 0 0; padding-left: 12px;
+    border-left: 2px solid var(--faint); }
+  .letter .head { font-size: 11px; color: var(--dim); margin-bottom: 2px; }
+  .letter .head .who { color: var(--salt); }
+  .letter .body2 { color: var(--dim); font-size: 12.5px; line-height: 1.6; }
+  .letter.landed { border-left-color: var(--amber); }
+  .letter.landed .head .who { color: var(--amber); }
+  #detail .verbs { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 16px; }
+  #detail .verbs button, .pendrow button { background: none; border: 1px solid var(--faint);
+    color: var(--dim); border-radius: 4px; padding: 4px 11px; cursor: pointer; font-size: 12px; }
+  #detail .verbs button:hover { color: var(--ink); border-color: var(--ghost); }
+  #detail .close { float: right; background: none; border: none; color: var(--dim);
+    cursor: pointer; font-size: 14px; }
+  .pendrow { margin-top: 12px; font-size: 12px; color: var(--sight); font-style: italic;
+    display: flex; gap: 10px; align-items: center; }
+  .pendrow.spoke { color: #b5524a; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>The Plans</h1>
+  <span class="when" id="when"></span>
+</div>
+<div id="row"></div>
+<script>
+// THE PLANS, LIVE. Reads the graph; gestures write through the doors with the
+// six-second take-it-back (flush-on-overlap, the walk's improvement). A story
+// planned into several of the trio renders in its LATEST plan; earlier plan
+// edges remain as lineage. Migration is re-planning forward, never moving.
+const q = new URLSearchParams(location.search);
+const LAST = q.get('last') || 'sprint-team-26-05-25';
+const THIS = q.get('this') || 'sprint-team-26-06-09';
+const NEXT = q.get('next') || 'sprint-team-next';
+const ORDER = { [LAST]: 0, [THIS]: 1, [NEXT]: 2 };
+
+const S = { g: null, sel: null, selPlan: null, pending: null };
+function whoAmI(cb) {
+  const w = localStorage.getItem('penelope.who');
+  if (w) return cb(w);
+  const v = prompt('who are you? (first name)');
+  if (!v || !v.trim()) return;
+  localStorage.setItem('penelope.who', v.trim().toLowerCase()); cb(v.trim().toLowerCase());
+}
+const POST = (path, body) => fetch(path, { method: 'POST',
+  headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+function smooth(c) { return (c || '').replace(/'\\''/g, "'"); }
+function title(slug, g) {
+  const p = g.propOf.get(slug);
+  if (p && p.short_name) return p.short_name;
+  let c = smooth(p && p.content); if (!c) return slug.replace(/^(story|bugfix|rem)-/, '').replace(/-/g, ' ');
+  c = c.replace(/^[A-Z][A-Z\s]+(\([^)]*\))?:\s*/, '');
+  let f = c.split(/[.—]/)[0].trim() || c;
+  if (f.length > 90 || f.length < 12) f = c.length <= 90 ? c : c.slice(0, 87).replace(/\s+\S*$/, '') + '…';
+  return f;
+}
+function needsOf(slug, g) {
+  const me = localStorage.getItem('penelope.who');
+  if (g.landedOn.has(slug)) return { word: 'landed', cls: 'landed', me: false };
+  for (const e of (g.byObject.get(slug) || [])) {
+    if (e.predicate !== 'prehends') continue;
+    const mp = g.propOf.get(e.subject);
+    const m = mp && (mp.content || '').match(/^(\w+) signed MISS on/);
+    if (m) return (me && m[1] === me)
+      ? { word: 'you said not quite — with the builder', cls: 'aside', me: false }
+      : { word: `${m[1]} said not quite`, cls: 'aside', me: false };
+  }
+  const sig = g.signoffs.get(slug) || [];
+  if (me && sig.some(f => f === 'frame-' + me)) return { word: 'needs you', cls: '', me: true };
+  if (sig.length) return { word: 'needs ' + sig.map(f => f.replace('frame-', '')).join(', '), cls: '', me: false };
+  return { word: 'open', cls: '', me: false };
+}
+function heatRank(slug, g) {
+  const n = needsOf(slug, g);
+  if (n.me) return 0;
+  if (n.cls === 'landed') return 2;
+  if (n.cls === 'aside') return 3;
+  return 1;
+}
+
+async function load() {
+  const [edges, props, hits] = await Promise.all([
+    fetch('/prehensions').then(r => r.json()),
+    fetch('/propositions').then(r => r.json()),
+    fetch('/hits').then(r => r.json()),
+  ]);
+  const push = (m, k, v) => { (m.get(k) || m.set(k, []).get(k)).push(v); };
+  const g = { plansBy: new Map(), plansOf: new Map(), signoffs: new Map(),
+    byObject: new Map(), propOf: new Map(props.map(p => [p.slug, p])),
+    landedOn: new Set(hits.map(h => h.confirms).filter(Boolean)), hits };
+  for (const e of edges) {
+    push(g.byObject, e.object, e);
+    if (e.predicate === 'plans') { push(g.plansBy, e.subject, e.object); push(g.plansOf, e.object, e.subject); }
+    else if (e.predicate === 'owes-signoff') push(g.signoffs, e.object, e.subject);
+  }
+  S.g = g; render();
+  const when = [LAST, THIS, NEXT].map(s => title(s, g)).join('  →  ');
+  document.getElementById('when').textContent = when;
+}
+
+// a story shows in its LATEST plan of the trio (migration forward; lineage stays)
+function homeOf(slug, g) {
+  let best = null;
+  for (const p of (g.plansOf.get(slug) || []))
+    if (p in ORDER && (best === null || ORDER[p] > ORDER[best])) best = p;
+  return best;
+}
+
+const PLANS = [
+  { slug: LAST, label: 'last plan', cls: 'past' },
+  { slug: THIS, label: 'this plan', cls: '' },
+  { slug: NEXT, label: 'next plan', cls: '' },
+];
+
+function render() {
+  const g = S.g, row = document.getElementById('row');
+  row.innerHTML = '';
+  for (const plan of PLANS) {
+    const col = document.createElement('div');
+    col.className = 'plan ' + plan.cls;
+    const lines = (g.plansBy.get(plan.slug) || [])
+      .filter(s => homeOf(s, g) === plan.slug)
+      .sort((a, b) => heatRank(a, g) - heatRank(b, g));
+    col.innerHTML = `<div class="planhead"><div class="t">${title(plan.slug, g)}</div>` +
+      `<div class="s">${plan.label} · ${lines.length} lines</div></div>`;
+    for (const s of lines) {
+      const need = needsOf(s, g);
+      const d = document.createElement('div');
+      d.className = 'msg' + (S.sel === s ? ' here' : '') + (need.cls === 'aside' ? ' dimrow' : '');
+      d.innerHTML = `<span class="subj">${title(s, g)}</span><span class="word ${need.cls}">${need.word}</span>`;
+      d.draggable = true;
+      d.ondragstart = ev => ev.dataTransfer.setData('text/plain', s);
+      d.onclick = () => { S.sel = s; S.selPlan = plan.slug; render(); };
+      col.appendChild(d);
+    }
+    // drag-and-fill: dropping here PLANS the story into this cut (a real edge);
+    // the old plan edge stays — migration, not moving
+    col.ondragover = ev => { ev.preventDefault(); col.classList.add('drop-ok'); };
+    col.ondragleave = () => col.classList.remove('drop-ok');
+    col.ondrop = ev => {
+      ev.preventDefault(); col.classList.remove('drop-ok');
+      const s = ev.dataTransfer.getData('text/plain');
+      if (!s || (g.plansOf.get(s) || []).includes(plan.slug)) return;
+      pend(`“${title(s, g).slice(0, 36)}” planned into ${plan.label}`, () =>
+        POST(`/sprints/${plan.slug}/plan`, { story_slug: s }));
+    };
+    row.appendChild(col);
+    if (S.sel && S.selPlan === plan.slug) row.appendChild(detailPane());
+  }
+}
+
+// six-second take-it-back; a new gesture FLUSHES the prior write (the walk's fix)
+function pend(label, door) {
+  if (S.pending && !S.pending.spoke) { clearTimeout(S.pending.timer); clearInterval(S.pending.tick);
+    const fire = S.pending.fire; S.pending = null; if (fire) fire(); }
+  let left = 6;
+  const fire = async () => {
+    S.pending = { label, writing: true }; render();
+    try {
+      const res = await door();
+      if (!res.ok) {
+        const detail = (await res.json().catch(() => ({}))).detail || res.status;
+        S.pending = { label: `didn’t take — ${JSON.stringify(detail).slice(0, 70)}`, spoke: true };
+        render(); setTimeout(() => { S.pending = null; render(); }, 5000); return;
+      }
+      S.pending = null; await load();
+    } catch (e) {
+      S.pending = { label: 'didn’t take — the graph is unreachable', spoke: true };
+      render(); setTimeout(() => { S.pending = null; render(); }, 5000);
+    }
+  };
+  S.pending = { label, left, fire };
+  S.pending.tick = setInterval(() => { left--; if (S.pending) { S.pending.left = left; render(); } }, 1000);
+  S.pending.timer = setTimeout(() => { clearInterval(S.pending.tick); fire(); }, 6000);
+  render();
+}
+function takeBack() {
+  if (!S.pending) return;
+  clearTimeout(S.pending.timer); clearInterval(S.pending.tick);
+  S.pending = null; render();
+}
+
+function envelope(container, subjectPh, bodyPh, done, trubPh) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'margin-top:12px;max-width:430px';
+  const mk = (tag, ph, css) => { const el = document.createElement(tag); el.placeholder = ph;
+    el.style.cssText = css; return el; };
+  const base = 'width:100%;box-sizing:border-box;background:var(--paper);border:1px solid var(--faint);' +
+    'color:var(--ink);padding:6px 10px;font-size:13px;outline:none;';
+  const subj = mk('input', subjectPh + ' · enter sends · esc closes', base + 'border-radius:4px 4px 0 0');
+  const body = mk('textarea', bodyPh, base + 'border-top:none;resize:none;min-height:54px;font:13px/1.6 inherit');
+  body.rows = 3;
+  const trub = trubPh ? mk('input', trubPh, base + 'border-top:none;color:var(--fuel);font-size:12px') : null;
+  let settled = false;
+  const settle = ok => { if (settled) return; settled = true;
+    const s = subj.value.trim(), b = body.value.trim(), t = trub ? trub.value.trim() : '';
+    wrap.remove(); if (ok && s) done(s, b, t); };
+  subj.onkeydown = e => { if (e.key === 'Escape') settle(false);
+    if (e.key === 'Enter') { if (body.value.trim()) body.focus(); else settle(true); } };
+  body.onkeydown = e => { if (e.key === 'Escape') settle(false);
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) settle(true); };
+  if (trub) trub.onkeydown = e => { if (e.key === 'Escape') settle(false);
+    if (e.key === 'Enter') settle(true); };
+  const send = document.createElement('button');
+  send.textContent = '✉ send';
+  send.style.cssText = 'background:none;border:1px solid var(--sight);color:var(--sight);' +
+    'border-radius:0 0 4px 4px;padding:4px 16px;cursor:pointer;font-size:12.5px;width:100%';
+  send.onmousedown = e => e.preventDefault();
+  send.onclick = () => settle(true);
+  wrap.appendChild(subj); wrap.appendChild(body);
+  if (trub) wrap.appendChild(trub);
+  wrap.appendChild(send);
+  container.appendChild(wrap); subj.focus();
+}
+
+function detailPane() {
+  const g = S.g, slug = S.sel;
+  const p = g.propOf.get(slug) || {};
+  const need = needsOf(slug, g);
+  const d = document.createElement('div');
+  d.id = 'detail';
+  d.innerHTML = `<button class="close">×</button><h2></h2>` +
+    `<div class="need ${need.cls}">${need.word}</div><div class="body"></div>` +
+    `<div id="letters"></div><div class="verbs"></div><div class="pendslot"></div>`;
+  d.querySelector('h2').textContent = title(slug, g);
+  d.querySelector('.body').textContent = smooth(p.content) || '';
+  d.querySelector('.close').onclick = () => { S.sel = null; render(); };
+  // landings as letters (the evidence in the case file)
+  const lets = d.querySelector('#letters');
+  for (const h of g.hits.filter(h => h.confirms === slug).slice(0, 4)) {
+    const l = document.createElement('div'); l.className = 'letter landed';
+    l.innerHTML = `<div class="head"><span class="who"></span> ${(h.perceived_at || '').slice(0, 10)}</div>` +
+      `<div class="body2"></div>`;
+    l.querySelector('.who').textContent = h.perceived_by || 'someone';
+    l.querySelector('.body2').textContent = smooth(h.content).slice(0, 200);
+    lets.appendChild(l);
+  }
+  const verbs = d.querySelector('.verbs');
+  if (S.pending) {
+    const pr = document.createElement('div');
+    pr.className = 'pendrow' + (S.pending.spoke ? ' spoke' : '');
+    pr.textContent = S.pending.spoke ? S.pending.label
+      : S.pending.writing ? `${S.pending.label} · writing…`
+      : `${S.pending.label} · writing in ${S.pending.left}s`;
+    if (!S.pending.writing && !S.pending.spoke) {
+      const u = document.createElement('button'); u.textContent = '↩ take it back';
+      u.onclick = takeBack; pr.appendChild(u);
+    }
+    verbs.appendChild(pr);
+  } else {
+    const act = (label, fn) => { const b = document.createElement('button');
+      b.textContent = label; b.onclick = fn; verbs.appendChild(b); };
+    act('✓ did it', () => envelope(d, 'what you did / saw', 'more, if it wants it', (su, lo, t) =>
+      whoAmI(me => pend(`did it — ${su.slice(0, 36)}`, () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+          felt: lo ? `did it: ${su} — ${lo}` : `did it: ${su}`, remainder: t || null }))),
+      'and trub, if any — optional'));
+    act('👍 looks right', () => envelope(d, 'your word on it', 'more, if it wants it', (su, lo, t) =>
+      whoAmI(me => pend(`looks right — ${su.slice(0, 36)}`, () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'hit',
+          felt: lo ? `looks right: ${su} — ${lo}` : `looks right: ${su}`, remainder: t || null }))),
+      'and trub, if any — optional'));
+    act('not quite…', () => envelope(d, 'what missed?', 'the feel, the detail', (su, lo) =>
+      whoAmI(me => pend('the trub is recorded here', () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'miss',
+          felt: lo ? `${su} — ${lo}` : su })))));
+    act('a word…', () => envelope(d, 'just a word — no verdict', 'more, if it wants it', (su, lo) =>
+      whoAmI(me => pend('your word is on the letter', () =>
+        POST(`/stories/${slug}/sign-off`, { by: me, remainder: lo ? `${su} — ${lo}` : su })))));
+    if (S.selPlan !== THIS) act('→ bring to this plan', () =>
+      pend(`“${title(slug, g).slice(0, 32)}” planned into this plan`, () =>
+        POST(`/sprints/${THIS}/plan`, { story_slug: slug })));
+    if (S.selPlan !== NEXT) act('⇥ set into next plan', () =>
+      pend(`“${title(slug, g).slice(0, 32)}” planned into next plan`, () =>
+        POST(`/sprints/${NEXT}/plan`, { story_slug: slug })));
+  }
+  return d;
+}
+load();
+</script>
+</body>
+</html>
