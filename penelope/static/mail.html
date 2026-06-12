@@ -1217,6 +1217,16 @@ function renderPlans() {
       .sort((a, b) => planHeat(a, g) - planHeat(b, g));
     col.innerHTML = `<div class="planhead"><div class="t">${title(plan.slug, g)}</div>` +
       `<div class="s">${plan.label} · ${lines.length} lines</div></div>`;
+    if (plan.label === 'this plan') {
+      const open = lines.filter(x => needsOf(x, g).cls !== 'landed').length;
+      const mb = document.createElement('button');
+      mb.textContent = `⇥ the migration · ${open} open`;
+      mb.title = 'the boundary rite: each open line gets one word — comes along, landed, or rests';
+      mb.style.cssText = 'margin:8px 14px;background:none;border:1px dashed var(--sight);' +
+        'color:var(--sight);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:11.5px';
+      mb.onclick = () => { S.migrate = !S.migrate; S.psel = null; renderPlans(); };
+      col.querySelector('.planhead').appendChild(mb);
+    }
     for (const x of lines) {
       const need = needsOf(x, g);
       const d = document.createElement('div');
@@ -1239,8 +1249,65 @@ function renderPlans() {
         (j, me) => ({ by: me, plan: { sprint: plan.slug, story: x } }));
     };
     root.appendChild(col);
+    if (plan.label === 'this plan' && S.migrate) root.appendChild(migrationPane(trio, g, order));
     if (S.psel && S.pselPlan === plan.slug) root.appendChild(planDetail());
   }
+}
+
+// THE MIGRATION (her 6/12: a plan migration step — minimal ritual). One pane,
+// three verbs per open line, every gesture a real door with the snackbar undo.
+function migrationPane(trio, g, order) {
+  const d = document.createElement('div');
+  d.id = 'pdetail';
+  const open = (g.plansBy.get(trio.this) || [])
+    .filter(x => planHomeOf(x, g, order) === trio.this)
+    .filter(x => needsOf(x, g).cls !== 'landed');
+  d.innerHTML = `<button class="close">×</button><h2>the migration</h2>` +
+    `<div class="need">${open.length ? open.length + ' open — one word each' :
+      'the plan is clear — everything has its word'}</div><div class="mlines"></div>`;
+  d.querySelector('.close').onclick = () => { S.migrate = false; renderPlans(); };
+  const box = d.querySelector('.mlines');
+  for (const x of open) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 0;' +
+      'border-bottom:1px solid #161c28';
+    const t = document.createElement('span');
+    t.textContent = title(x, g);
+    t.style.cssText = 'flex:1;font-size:12.5px;color:var(--ink);overflow:hidden;' +
+      'text-overflow:ellipsis;white-space:nowrap';
+    t.title = title(x, g);
+    row.appendChild(t);
+    const small = (label, teach, fn, disabled) => {
+      const b = document.createElement('button');
+      b.textContent = label; b.title = teach || '';
+      b.style.cssText = 'background:none;border:1px solid var(--faint);color:var(--dim);' +
+        'border-radius:4px;padding:2px 9px;cursor:pointer;font-size:11.5px;flex:none' +
+        (disabled ? ';opacity:.4;cursor:default' : '');
+      if (!disabled) { b.onclick = fn;
+        b.onmouseenter = () => { b.style.color = 'var(--ink)'; };
+        b.onmouseleave = () => { b.style.color = 'var(--dim)'; }; }
+      row.appendChild(b);
+    };
+    small('⇥ comes along', trio.next ? 'carries into the next plan' : 'cut the next plan first (the empty column offers it)',
+      () => pend(`“${title(x, g).slice(0, 30)}” comes along`, () =>
+        POST(`/sprints/${trio.next}/plan`, { story_slug: x }),
+        (j, me) => ({ by: me, plan: { sprint: trio.next, story: x } })), !trio.next);
+    small('✓ landed', 'it happened — say what you saw', () =>
+      envelope(row.parentElement, 'what landed', 'more, if it wants it', (su, lo) =>
+        whoAmI(me => pend(`landed — ${su.slice(0, 30)}`, () =>
+          POST(`/stories/${x}/sign-off`, { by: me, verdict: 'hit',
+            felt: lo ? `did it: ${su} — ${lo}` : `did it: ${su}` }),
+          (j, me2) => j.hit ? { by: me2, hit: j.hit } : null))));
+    small('🌙 rests', 'stops tapping — the Shadow Realm holds it', () => {
+      const kind = (g.propOf.get(x) || {}).kind || '';
+      if (kind === 'remainder') pend(`“${title(x, g).slice(0, 30)}” rests`, () =>
+        POST(`/remainders/${x}/defer`, { tier: 'elder' }));
+      else pend(`“${title(x, g).slice(0, 30)}” rests`, () =>
+        POST(`/stories/${x}/banish`, {}));
+    });
+    box.appendChild(row);
+  }
+  return d;
 }
 function planDetail() {
   const g = S.g, slug = S.psel;
