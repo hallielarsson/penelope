@@ -519,9 +519,21 @@ function openFinder(pane, remSlug) {
   const restInto = story => pend(`rests into “${title(story, g)}”`, () =>
     POST(`/remainders/${remSlug}/resolve`, { into_slug: story }));
   const makeHere = (parent) => {
+    // the asking happens INSIDE the open finder (her miss 6/12: asking into a
+    // removed box is silence) — close only after the name settles
     const t = (g.propOf.get(remSlug) || {}).content || '';
-    withNote(box, 'name the new story · enter', name => {
-      if (!name) return;
+    list.innerHTML = '';
+    const ni = document.createElement('input');
+    ni.placeholder = 'name the new story · enter makes it · esc backs out';
+    ni.maxLength = 90;
+    ni.style.cssText = 'width:100%;background:none;border:1px solid var(--faint);border-radius:3px;' +
+      'color:var(--ink);font-size:12.5px;outline:none;padding:4px 8px;box-sizing:border-box;margin-top:4px';
+    ni.onkeydown = e => {
+      if (e.key === 'Escape') { ni.remove(); render(); return; }
+      if (e.key !== 'Enter') return;
+      const name = ni.value.trim();
+      if (!name) { ni.remove(); render(); return; }
+      close();
       pend(`a new story holds it — “${name.slice(0, 40)}”`, async () => {
         const born = await POST(`/remainders/${remSlug}/promote`,
           { kind: 'story', title: t, short_name: name });
@@ -532,7 +544,8 @@ function openFinder(pane, remSlug) {
         if (parent.startsWith('sprint')) return POST(`/sprints/${parent}/plan`, { story_slug: promoted_to });
         return { ok: true, json: async () => ({}) };
       });
-    });
+    };
+    list.appendChild(ni); ni.focus();
   };
   const render = () => {
     list.innerHTML = '';
@@ -563,7 +576,7 @@ function openFinder(pane, remSlug) {
         row(`${p.kind === 'sublime' ? '✦ ' : ''}${p.short_name || title(k, g)}${deeper ? '  ›' : ''}`,
           p.kind === 'sublime' ? 'star' : '', () => { path.push(k); render(); });
     }
-    if (here) row('+ make a new story here', 'make', () => { close(); makeHere(here); });
+    if (here) row('+ make a new story here', 'make', () => makeHere(here));
     if (path.length) row('‹ back up', '', () => { path.pop(); render(); });
   };
   inp.oninput = render;
