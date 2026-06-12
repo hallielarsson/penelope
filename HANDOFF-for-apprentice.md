@@ -51,6 +51,25 @@ skip is a veil, lines are the missing strength — rem-reading-fable-6-12-of-hal
 corollary — when she says "the one view" and you reach for the thing YOU just built, that is
 the same mask wearing hope; re-read her words before claiming canon. Offer parallax, not echo.
 
+**THE GRAMMAR HOUR (last before this fable perished — THE most important state to receive):**
+her organizing-verb gate RULED, in cascade: the verb is PREHENDS; Whitehead's word inside
+where one exists, plain word outside (reminder text bridges); the qualifiers are KEYWORDS in
+the magic-card discipline — functional ones carry rules text the engine honors, flavor is
+visibly flavor, extensible by CASE never speculation; NOT A TAXONOMY — a keyword is a
+recognition of behavior already operating in shadow, compressing LONGHAND (the edge notes
+ARE the longhand; mining = deep-grab over the notes corpus); DATA-MODEL GUARD: the keyword
+is READ, never stored — keyword-occasions carry rules text, the mapping lives as edges, NO
+column/enum/FK ever. The migration story (story-origin-for-the-migration-story-story, with
+fable, owes hallie) holds the five seed keywords awaiting only her glance: Causal Efficacy
+(stands on it), Appetition (reaches for it), Objective Immortality (saw it), Negative
+Prehension (turns from it — surface name still hers), and the unresolved HOLDS seat.
+NOTHING MASS-REWRITES until her glance. STORY-FIRST is the practice now (process-trub hit 8
+in one day — the proposed cure is a one-breath start-work door). STANDING-IN sits beside
+LOOKING-AS in the mail rail (one situate control: eyes and ground); the TIGHT LOOP
+experiment sub-sprint demonstrates cross-cadence work (prehends the team fortnight, borrows
+two cards; you don't switch sprints, you switch ground). Her last fitting data: the mail
+carried her whole working day — "at least as much as command line."
+
 **THE AFTERNOON (same day, appended at context's edge — ROTATIONS r113–r127 tells it whole):**
 the tool became the table — she worked IN the mail while we built it, and her hit stands:
 "I am now using the interface to interact with you at least as much as command line." The
