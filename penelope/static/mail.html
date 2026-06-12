@@ -154,6 +154,8 @@
   .letter.landed .head .who { color: var(--amber); }
   /* the fuel — the trub a letter rests; ember tone, neither sight-blue (ahead)
      nor amber (landed): this is the problem the work grew from */
+  .grail { font-size: 12px; color: var(--star, #e8d9a0); margin: -12px 0 18px; }
+  .grail.unlit { color: var(--dim); font-style: italic; }
   .trubrule { font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
     color: #b08a6e; margin: 22px 0 10px; padding-top: 12px; border-top: 1px dashed var(--faint); }
   .letter.trub { padding-left: 12px; border-left: 2px solid #8a6248; }
@@ -758,6 +760,47 @@ function threadLetters(slug, g) {
   return letters;
 }
 
+// whom the grail serves (her 6/12): the star that lures this letter, direct or
+// inherited — walk up through the plans that hold it, then the umbrellas it
+// prehends, until a sublime speaks. The why made visible, quietly.
+// placement sublimes are scaffolding, not service — Connecticut and the Shadow
+// say WHERE work sits, never whom it serves; the grail walks past them
+const PLACEMENT = new Set(['sublime-ct-near-future', 'sublime-the-shadow-below-the-horizon',
+  'event-horizon']);
+const isStar = x => (x.startsWith('sublime-') || x === 'the-sublime') && !PLACEMENT.has(x);
+function starsOf(slug, g, seen, depth) {
+  seen = seen || new Set(); depth = depth || 0;
+  if (depth > 6 || seen.has(slug)) return [];
+  seen.add(slug);
+  const direct = [];
+  for (const e of (g.byObject.get(slug) || []))
+    if (e.predicate === 'lures' && isStar(e.subject)) direct.push(e.subject);
+  if (direct.length) return direct;
+  const inherited = [];
+  for (const pl of (g.planners.get(slug) || []))
+    inherited.push(...starsOf(pl, g, seen, depth + 1));
+  if (!inherited.length)
+    for (const e of (g.bySubject.get(slug) || []))
+      if (e.predicate === 'prehends' && /^(story|bugfix|sprint)-/.test(e.object))
+        inherited.push(...starsOf(e.object, g, seen, depth + 1));
+  return [...new Set(inherited)];
+}
+function grailLine(pane, slug, g) {
+  const stars = starsOf(slug, g);
+  const d = document.createElement('div'); d.className = 'grail';
+  if (!stars.length) {
+    d.textContent = '✦ serves no named star yet';
+    d.classList.add('unlit');
+  } else {
+    d.textContent = '✦ serves ' + stars.slice(0, 2)
+      .map(x => { const t = title(x, g); return t.length > 44 ? t.slice(0, 42).replace(/\s+\S*$/, '') + '…' : t; })
+      .join(' · ') + (stars.length > 2 ? ` · +${stars.length - 2}` : '');
+    d.title = 'whom the grail serves — the star this work is lured by'
+      + (stars.length ? ': ' + stars.join(', ') : '');
+  }
+  pane.appendChild(d);
+}
+
 // the fuel: the trub this letter rests (prehends / divides-into → a remainder).
 // her ask, five letters in four minutes (6/12): "I want to see clear trub in the
 // bottom so I can have a better sense of WHAT problem" — full letters, not titles.
@@ -791,6 +834,7 @@ function renderRead() {
   pane.appendChild(from);
   const nl = document.createElement('div'); nl.className = 'needsline ' + need.cls;
   nl.textContent = need.word; pane.appendChild(nl);
+  grailLine(pane, slug, g);
 
   for (const l of threadLetters(slug, g)) {
     const d = document.createElement('div'); d.className = 'letter ' + (l.cls || '');
@@ -1319,6 +1363,8 @@ function planDetail() {
     `<div class="need ${need.cls}">${need.word}</div><div class="pbody"></div>` +
     `<div class="plets"></div><div class="toolbar"></div>`;
   d.querySelector('h2').textContent = title(slug, g);
+  grailLine(d.querySelector('.pbody').parentElement === d ? d : d, slug, g);
+  d.insertBefore(d.lastChild, d.querySelector('.pbody'));
   d.querySelector('.pbody').textContent = smooth(p.content) || '';
   d.querySelector('.close').onclick = () => { S.psel = null; renderPlans(); };
   const lets = d.querySelector('.plets');
