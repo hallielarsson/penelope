@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>muslin — the micro-horizon</title>
+<link rel="stylesheet" href="/static/muslin-palette.css">
+<style>
+  /* MUSLIN: THE MICRO-HORIZON (her hmm, 6/12 — "the picker isn't getting the
+     idea across"). The picker as a one-line SKY: stars at constant positions,
+     glow = live lure-mass, set stars resting below the line. Phase, not
+     valence — one population, one sky. GESTURES ARE CLOTH; the reads are live. */
+  html, body { background: #0c1018; color: #dde2ea; overflow-x: hidden;
+    font: 13.5px/1.6 -apple-system, "Helvetica Neue", sans-serif; margin: 0; }
+  #wrap { max-width: 700px; margin: 28px auto 80px; padding: 0 22px; }
+  h1 { font-size: 14px; color: var(--star, #e8d9a0); }
+  .tag { font-size: 10px; color: #8892a6; letter-spacing: .08em; text-transform: uppercase; }
+  .variant { margin: 34px 0; }
+  .variant h2 { font-size: 12.5px; color: #b9c6e8; font-weight: 600; margin-bottom: 4px; }
+  .variant .note { font-size: 11.5px; color: #8892a6; margin-bottom: 12px; font-style: italic; }
+
+  /* a fake letter for context — invented cloth, watermarked */
+  .letter { background: #10151f; border: 1px solid #2a3242; border-radius: 6px;
+    padding: 16px 20px; position: relative; }
+  .letter .water { position: absolute; top: 6px; right: 10px; font-size: 9px;
+    color: #46557a; letter-spacing: .06em; }
+  .letter h3 { font-size: 14.5px; margin: 0 0 2px; color: var(--star, #e8d9a0); }
+  .letter .needs { font-size: 11.5px; color: #b9c6e8; margin-bottom: 10px; }
+  .letter .unlit { font-size: 12px; color: #8892a6; font-style: italic; }
+
+  /* THE SKY — the picker itself */
+  .sky { position: relative; height: 64px; margin: 10px 0 4px; cursor: crosshair;
+    background: linear-gradient(#0a0e16 0%, #0d1320 58%, #131926 58%, #161c28 100%);
+    border-radius: 4px; overflow: hidden; }
+  .sky .horizon { position: absolute; left: 0; right: 0; top: 58%; height: 1px;
+    background: #46557a; opacity: .8; }
+  .star { position: absolute; transform: translate(-50%, -50%); cursor: pointer;
+    text-align: center; transition: transform .15s ease; }
+  .star:hover { transform: translate(-50%, -50%) scale(1.35); z-index: 3; }
+  .star .pt { display: block; border-radius: 50%; background: var(--star, #e8d9a0);
+    margin: 0 auto; box-shadow: 0 0 6px 1px rgba(232,217,160,.55); }
+  .star.set .pt { background: #5a6478; box-shadow: 0 0 3px 0 rgba(90,100,120,.4); }
+  .star .nm { display: none; position: absolute; top: -18px; left: 50%;
+    transform: translateX(-50%); white-space: nowrap; font-size: 10.5px;
+    color: #dde2ea; background: #0b0f16; border: 1px solid #2a3242;
+    padding: 1px 7px; border-radius: 3px; z-index: 4; }
+  .star:hover .nm { display: block; }
+  .skyline { display: flex; justify-content: space-between; font-size: 10px;
+    color: #8892a6; padding: 0 2px; }
+  .picked { margin-top: 10px; font-size: 12px; color: var(--star, #e8d9a0);
+    font-style: italic; min-height: 16px; }
+
+  /* variant B: named sky — labels always on, magnitudes as size only */
+  .sky.named { height: 110px; }
+  .sky.named .star.bright .nm { display: block; background: none; border: none;
+    color: #8892a6; font-size: 9.5px; }
+  .sky.named .star.bright.lvl1 .nm { top: 10px; }
+  .sky.named .star.bright.lvl2 .nm { top: -30px; }
+  .sky.named .star.set .nm { color: #5a6478; }
+
+  /* variant C: the gap — unlit fraction of the current plan as visible dark */
+  .gapnote { font-size: 10.5px; color: #b08a6e; margin-top: 4px; }
+  .gapband { position: absolute; top: 0; bottom: 42%; right: 0;
+    background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(176,138,110,.05) 7px 9px);
+    border-left: 1px dashed rgba(176,138,110,.35); }
+  .gapband .glabel { position: absolute; top: 4px; right: 6px; font-size: 9px; color: #b08a6e; }
+
+  details { margin-top: 30px; font-size: 11.5px; color: #8892a6; background: #0b0f16;
+    border: 1px solid #2a3242; border-radius: 5px; padding: 8px 12px; }
+  details summary { cursor: pointer; }
+  details ol { line-height: 1.7; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>the micro-horizon</h1>
+  <div class="tag">muslin · the sky is live, the picks are cloth · every letter here is invented</div>
+
+  <div class="variant" id="vA">
+    <h2>A — the quiet sky</h2>
+    <div class="note">stars at their constant places (each star always rises at the same spot —
+      constellations work by constancy); glow &amp; size = live lure-mass; set stars rest below
+      the horizon line. Hover names them; touch picks.</div>
+    <div class="letter">
+      <span class="water">invented cloth</span>
+      <h3>The Beginning Event</h3>
+      <div class="needs">needs you</div>
+      <div class="unlit">✦ serves no named star yet — touch its star:</div>
+      <div class="sky" data-variant="A"><div class="horizon"></div></div>
+      <div class="picked"></div>
+    </div>
+  </div>
+
+  <div class="variant" id="vB">
+    <h2>B — the named sky</h2>
+    <div class="note">same sky, names always visible (no hover-hunting — her hands, not a
+      tooltip safari). Taller; reads more like a chart, less like a night.</div>
+    <div class="letter">
+      <span class="water">invented cloth</span>
+      <h3>Drift and orphans surface</h3>
+      <div class="needs">open</div>
+      <div class="unlit">✦ serves no named star yet — touch its star:</div>
+      <div class="sky named" data-variant="B"><div class="horizon"></div></div>
+      <div class="picked"></div>
+    </div>
+  </div>
+
+  <div class="variant" id="vC">
+    <h2>C — the sky with its gap</h2>
+    <div class="note">the quiet sky plus the honest dark: the hatched region is the UNLIT
+      fraction of the current plan (letters serving no star), drawn as missing sky.
+      The gap is a number you can feel.</div>
+    <div class="letter">
+      <span class="water">invented cloth</span>
+      <h3>Planning the not-today</h3>
+      <div class="needs">with fable</div>
+      <div class="unlit">✦ serves no named star yet — touch its star:</div>
+      <div class="sky" data-variant="C"><div class="horizon"></div></div>
+      <div class="picked"></div>
+    </div>
+  </div>
+
+  <details>
+    <summary>three questions — after you've touched some stars</summary>
+    <ol>
+      <li>Constancy: each star keeps one position forever (hash of its name). Does the sky
+        start to feel like a PLACE after three picks — or does position read as meaning
+        it doesn't have?</li>
+      <li>Phase: set stars (all their lured work landed/rested) sit below the line, dim but
+        touchable — picking one recalls it into the living sky. Right that they stay
+        pickable, or should rest mean rest?</li>
+      <li>Which variant carries the cosmology: quiet (A), named (B), or gapped (C)?
+        And does the gap band (C) teach, or shame?</li>
+    </ol>
+  </details>
+</div>
+
+<script>
+// THE MICRO-HORIZON, cloth. Live reads; picks simulate only.
+const PLACEMENT = new Set(['sublime-ct-near-future', 'sublime-the-shadow-below-the-horizon', 'event-horizon']);
+const isStar = x => (x.startsWith('sublime-') || x === 'the-sublime') && !PLACEMENT.has(x);
+
+// a star's place is constant — hash of its name → x. Constellations are constancy.
+function placeOf(slug) {
+  let h = 0;
+  for (let i = 0; i < slug.length; i++) h = ((h << 5) - h + slug.charCodeAt(i)) | 0;
+  // golden-angle spread: constant per name, naturally anti-clustering
+  return 6 + ((Math.abs(h) * 0.6180339887) % 1) * 88;
+}
+function nice(s) {
+  return s.replace(/^sublime-(proposed-)?/, '').replace(/^the-/, '').replace(/-/g, ' ');
+}
+
+async function load() {
+  const [edges, props, hits] = await Promise.all([
+    fetch('/prehensions').then(r => r.json()),
+    fetch('/propositions').then(r => r.json()),
+    fetch('/hits').then(r => r.json()),
+  ]);
+  const propOf = new Map(props.map(p => [p.slug, p]));
+  const landed = new Set(hits.map(h => h.confirms).filter(Boolean));
+  // mass + phase per star: RISEN if any lured work is still open; SET if all rested
+  const stars = new Map();
+  for (const e of edges) {
+    if (e.predicate !== 'lures' || !isStar(e.subject)) continue;
+    const s = stars.get(e.subject) || { slug: e.subject, mass: 0, live: 0 };
+    s.mass++;
+    if (!landed.has(e.object)) s.live++;
+    stars.set(e.subject, s);
+  }
+  // the unlit fraction for variant C: letters in the current plan serving no star
+  // (approximated live: lured objects vs planned objects of the current session cut)
+  const planned = edges.filter(e => e.predicate === 'plans' && e.subject === 'sprint-session-june-12-afternoon')
+    .map(e => e.object);
+  const lit = new Set(edges.filter(e => e.predicate === 'lures').map(e => e.object));
+  const unlitFrac = planned.length
+    ? planned.filter(x => !lit.has(x)).length / planned.length : 0.4;
+
+  for (const sky of document.querySelectorAll('.sky')) {
+    let starIdx = 0;
+    const variant = sky.dataset.variant;
+    const picked = sky.parentElement.querySelector('.picked');
+    if (variant === 'C' && unlitFrac > 0) {
+      const band = document.createElement('div');
+      band.className = 'gapband';
+      band.style.width = (unlitFrac * 100 * 0.9) + '%';
+      band.innerHTML = `<span class="glabel">${Math.round(unlitFrac * 100)}% of this plan unlit</span>`;
+      sky.appendChild(band);
+    }
+    for (const s of stars.values()) {
+      const el = document.createElement('div');
+      const set = s.live === 0;
+      el.className = 'star' + (set ? ' set' : '')
+        + (s.mass >= 3 ? ' bright' : '') + ' lvl' + (starIdx++ % 3);
+      const size = Math.max(4, Math.min(13, 3 + Math.sqrt(s.mass) * 2.4));
+      el.style.left = placeOf(s.slug) + '%';
+      // risen stars float by liveness; set stars rest just under the line
+      el.style.top = set ? (66 + (placeOf(s.slug) % 22)) + '%'
+                         : (46 - Math.min(34, Math.sqrt(s.live) * 13)) + '%';
+      const sn = (propOf.get(s.slug) || {}).short_name;
+      const name = sn || nice(s.slug);
+      el.innerHTML = `<span class="pt" style="width:${size}px;height:${size}px"></span>` +
+        `<span class="nm"></span>`;
+      el.querySelector('.nm').textContent =
+        `${name} · ${s.live} live${set ? ' · set' : ''}`;
+      el.onclick = () => {
+        picked.textContent = set
+          ? `✦ ${name} rises — this letter recalls it into the living sky · muslin, nothing saved`
+          : `✦ now serves ${name} · muslin, nothing saved`;
+      };
+      sky.appendChild(el);
+    }
+  }
+}
+load();
+</script>
+</body>
+</html>
