@@ -105,6 +105,35 @@
   .bagchip { background: none; border: 1px solid var(--sight); color: var(--sight);
     border-radius: 10px; padding: 2px 10px; cursor: pointer; font-size: 11.5px; }
   .bagchip.down { border-color: var(--faint); color: var(--dim); }
+  /* the navigator — browse AND search; the sky is the header, the list is the
+     instrument (her ruling 6/12: sky shows, list does) */
+  #stargate { max-width: 480px; margin: 4px 0 18px; background: #0d1320;
+    border: 1px solid var(--faint); border-radius: 6px; padding: 10px 12px; }
+  .navsky { position: relative; height: 44px; border-radius: 4px; overflow: hidden; cursor: default;
+    background: linear-gradient(#0a0e16 0%, #0d1320 60%, #141a28 60%, #161c28 100%); }
+  .navhz { position: absolute; left: 0; right: 0; top: 60%; height: 1px; background: #46557a; opacity: .8; }
+  .navstar { position: absolute; transform: translate(-50%, -50%); border-radius: 50%;
+    background: var(--star, #e8d9a0); box-shadow: 0 0 5px 1px rgba(232,217,160,.5); }
+  .navstar.navset { background: #5a6478; box-shadow: 0 0 3px 0 rgba(90,100,120,.4); }
+  .balkline { font-size: 12px; color: var(--star, #e8d9a0); font-style: italic; margin: 10px 0 0; }
+  .navsearch { width: 100%; box-sizing: border-box; margin-top: 10px; background: var(--paper);
+    border: 1px solid var(--faint); color: var(--ink); border-radius: 4px;
+    padding: 6px 10px; font-size: 12.5px; outline: none; }
+  .navsearch:focus { border-color: var(--ghost); }
+  .navlist { max-height: 250px; overflow-y: auto; margin-top: 6px; }
+  .navrow { padding: 7px 4px; border-bottom: 1px solid #161c28; }
+  .navhead { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+  .navnm { flex: 1; font-size: 13px; color: var(--ink); overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .navmass { font-size: 10.5px; color: var(--dim); flex: none; }
+  .navpick { background: none; border: 1px solid var(--star, #e8d9a0);
+    color: var(--star, #e8d9a0); border-radius: 4px; padding: 2px 10px;
+    cursor: pointer; font-size: 11px; flex: none; }
+  .navwhy { font-size: 11px; color: var(--sight); font-style: italic; margin-top: 2px; }
+  .navlured { font-size: 11.5px; color: var(--dim); margin: 6px 0 2px 8px; line-height: 1.6; }
+  .navlater { margin-top: 10px; font-size: 11px; color: var(--dim); cursor: pointer;
+    font-style: italic; }
+  .navlater:hover { color: var(--ink); }
   .starchip { background: none; border: 1px solid var(--star, #e8d9a0); color: var(--star, #e8d9a0);
     border-radius: 10px; padding: 1px 8px; cursor: pointer; font-size: 11px; margin: 0 4px 3px 0; }
   .bagbar input { flex: 1; min-width: 170px; background: var(--paper); color: var(--ink);
@@ -503,6 +532,13 @@ function render() {
   if (S.mode === 'plans') renderPlans();
   else { renderList(fd); renderRead(); }
   renderSnack();
+  if (S.balkFor && S.mode === 'mail' && S.hasLureDoor) {
+    const b = S.balkFor; S.balkFor = null;
+    S.sel = b; S.selKind = 'line'; renderRead();
+    const pane = document.getElementById('read');
+    navigator(pane, b, S.g,
+      'it has no line to any eternal yet — whom does this story serve?');
+  } else if (S.balkFor) S.balkFor = null;
 }
 
 function msgRow(parent, slug, g, opts) {
@@ -667,7 +703,7 @@ function renderSnack() {
   }
 }
 function renderHere() { if (S.mode === 'plans') renderPlans(); else renderRead(); renderSnack(); }
-function pend(label, door, undoOf) {
+function pend(label, door, undoOf, after) {
   (async () => {
     S.pending = { label, writing: true }; renderHere();
     try {
@@ -684,6 +720,7 @@ function pend(label, door, undoOf) {
       const me = VISITOR || localStorage.getItem('penelope.who');
       const undoBody = (undoOf && me) ? undoOf(json, me) : null;
       S.pending = { label, spoke: true, undoBody };
+      if (after) after(json);
       await load();   // the read after the write IS the verification
     } catch (e) {
       S.pending = { label: 'didn’t take — the graph is unreachable', spoke: true, err: true };
@@ -718,7 +755,10 @@ function bagNew(titleText) {
     }
     S.pins.add(promoted_to); savePins();
     return { ok: true, json: async () => ({ slug: promoted_to }) };
-  });
+  }, null,
+  // THE BALK (her ruling 6/12): a story going in wants a line to some eternal —
+  // the navigator opens on the newborn at once; later stays an honest escape
+  j => { if (j.slug) S.balkFor = j.slug; });
 }
 
 async function takeBack() {
@@ -807,6 +847,166 @@ function knownStars(g) {
   out.add('sublime-perfect-penelope');
   return [...out];
 }
+// the star ranking: prehension-space similarity (her yes-on-3, 6/12) — a
+// letter's plan-siblings and umbrella already serve stars; rank by that
+// company, each with its because in one plain sentence. Rank, never
+// infer-and-mutate: suggestions are lures, the pick stays a hand.
+function rankStars(slug, g) {
+  const score = new Map();
+  const bump = (star, pts, why) => {
+    const sc = score.get(star) || { pts: 0, whys: [] };
+    sc.pts += pts;
+    if (why && sc.whys.length < 2 && !sc.whys.includes(why)) sc.whys.push(why);
+    score.set(star, sc);
+  };
+  for (const pl of (g.planners.get(slug) || []))
+    for (const sib of (g.plansBy.get(pl) || [])) {
+      if (sib === slug) continue;
+      for (const e of (g.byObject.get(sib) || []))
+        if (e.predicate === 'lures' && isStar(e.subject))
+          bump(e.subject, 1, `plan-sibling “${title(sib, g).slice(0, 26)}” serves it`);
+    }
+  for (const e of (g.bySubject.get(slug) || [])) {
+    if (e.predicate !== 'prehends' || !/^(story|bugfix)-/.test(e.object)) continue;
+    for (const e2 of (g.byObject.get(e.object) || []))
+      if (e2.predicate === 'lures' && isStar(e2.subject))
+        bump(e2.subject, 2, `its umbrella “${title(e.object, g).slice(0, 22)}” serves it`);
+  }
+  return score;
+}
+function allStars(g) {
+  const stars = new Map();
+  for (const [sl, p] of g.propOf)
+    if (isStar(sl)) stars.set(sl, { slug: sl, mass: 0, live: 0 });
+  for (const e of (S.g ? [] : [])) {} // (edges walked below)
+  for (const [, edges] of g.bySubject)
+    for (const e of edges)
+      if (e.predicate === 'lures' && isStar(e.subject)) {
+        const st = stars.get(e.subject) || { slug: e.subject, mass: 0, live: 0 };
+        st.mass++;
+        if (!g.landedOn.has(e.object)) st.live++;
+        stars.set(e.subject, st);
+      }
+  return stars;
+}
+// a star's constant place — golden spread; constellations are constancy
+function placeOf(sl) {
+  let h = 0;
+  for (let i = 0; i < sl.length; i++) h = ((h << 5) - h + sl.charCodeAt(i)) | 0;
+  return 6 + ((Math.abs(h) * 0.6180339887) % 1) * 88;
+}
+
+// THE NAVIGATOR (her ruling: browse AND search; the sky as header — sky shows,
+// list does). Opened by the grail line and by the balk at story birth.
+function navigator(host, slug, g, balkWords) {
+  const old = document.getElementById('stargate');
+  if (old) old.remove();
+  const d = document.createElement('div');
+  d.id = 'stargate';
+  const stars = allStars(g);
+  const ranks = rankStars(slug, g);
+  // the sky header — orientation only
+  const sky = document.createElement('div'); sky.className = 'navsky';
+  const hz = document.createElement('div'); hz.className = 'navhz'; sky.appendChild(hz);
+  for (const st of stars.values()) {
+    const el = document.createElement('span');
+    const set = st.live === 0;
+    el.className = 'navstar' + (set ? ' navset' : '');
+    const size = Math.max(3, Math.min(10, 2 + Math.sqrt(st.mass) * 2));
+    el.style.cssText = `left:${placeOf(st.slug)}%;top:${set ? 74 : 48 - Math.min(30, Math.sqrt(st.live) * 11)}%;` +
+      `width:${size}px;height:${size}px`;
+    el.title = title(st.slug, g);
+    sky.appendChild(el);
+  }
+  d.appendChild(sky);
+  if (balkWords) {
+    const b = document.createElement('div'); b.className = 'balkline';
+    b.textContent = balkWords; d.appendChild(b);
+  }
+  const inp = document.createElement('input');
+  inp.className = 'navsearch';
+  inp.placeholder = 'whom does it serve? type to search · esc closes';
+  d.appendChild(inp);
+  const list = document.createElement('div'); list.className = 'navlist';
+  d.appendChild(list);
+  const fuzzy = (q, t) => {
+    q = q.toLowerCase(); t = t.toLowerCase();
+    let i = 0;
+    for (const ch of t) if (ch === q[i]) i++;
+    return i >= q.length;
+  };
+  const pick = (st, name) => whoAmI(me =>
+    pend(`✦ now serves ${name}`, () =>
+      POST(`/stories/${slug}/lure`, { sublime: st.slug, by: me }),
+      (j, me2) => j.edge_id ? { by: me2, edge_id: j.edge_id } : null));
+  const draw = () => {
+    const q = inp.value.trim();
+    list.innerHTML = '';
+    const rows = [...stars.values()]
+      .map(st => ({ st, r: ranks.get(st.slug) }))
+      .filter(x => !q || fuzzy(q, title(x.st.slug, g)) || fuzzy(q, x.st.slug))
+      .sort((a, b) => ((b.r ? b.r.pts : 0) - (a.r ? a.r.pts : 0)) || (b.st.mass - a.st.mass));
+    for (const { st, r } of rows.slice(0, 12)) {
+      const name = title(st.slug, g);
+      const row = document.createElement('div'); row.className = 'navrow';
+      const head = document.createElement('div'); head.className = 'navhead';
+      head.innerHTML = `<span class="navnm"></span><span class="navmass">${st.live} live</span>`;
+      head.querySelector('.navnm').textContent = '✦ ' + name;
+      const go = document.createElement('button'); go.className = 'navpick';
+      go.textContent = 'serves this';
+      go.onclick = ev => { ev.stopPropagation(); d.remove(); pick(st, name.slice(0, 30)); };
+      head.appendChild(go);
+      row.appendChild(head);
+      if (r && r.whys.length) {
+        const why = document.createElement('div'); why.className = 'navwhy';
+        why.textContent = r.whys.join(' · ');
+        row.appendChild(why);
+      }
+      // browse: the name expands what this star lures — the graph is the filter tree
+      head.onclick = () => {
+        const openEl = row.querySelector('.navlured');
+        if (openEl) { openEl.remove(); return; }
+        const lu = document.createElement('div'); lu.className = 'navlured';
+        const kids = [];
+        for (const [, edges] of g.bySubject)
+          for (const e of edges)
+            if (e.predicate === 'lures' && e.subject === st.slug) kids.push(e.object);
+        for (const k of kids.slice(0, 5)) {
+          const kr = document.createElement('div');
+          kr.textContent = '· ' + title(k, g).slice(0, 56);
+          lu.appendChild(kr);
+        }
+        if (kids.length > 5) {
+          const m = document.createElement('div');
+          m.textContent = `… and ${kids.length - 5} more`;
+          lu.appendChild(m);
+        }
+        if (!kids.length) {
+          const m = document.createElement('div');
+          m.textContent = 'lures nothing yet — a young star';
+          lu.appendChild(m);
+        }
+        row.appendChild(lu);
+      };
+      list.appendChild(row);
+    }
+    if (!rows.length) {
+      const none = document.createElement('div'); none.className = 'navwhy';
+      none.textContent = 'no star matches — a star nobody has named? say its name to fable and it gets born properly';
+      list.appendChild(none);
+    }
+  };
+  inp.oninput = draw;
+  inp.onkeydown = e => { if (e.key === 'Escape') d.remove(); };
+  draw();
+  const later = document.createElement('div'); later.className = 'navlater';
+  later.textContent = balkWords ? 'later — it stays unlit for now' : '× close';
+  later.onclick = () => d.remove();
+  d.appendChild(later);
+  host.appendChild(d);
+  inp.focus();
+}
+
 function grailLine(pane, slug, g) {
   const stars = starsOf(slug, g);
   const d = document.createElement('div'); d.className = 'grail';
@@ -815,17 +1015,11 @@ function grailLine(pane, slug, g) {
     // her not-quite on the grail line (6/12): "might not want to accept without
     // PICKING a star" — when the door is awake, the pick lives right here
     if (S.hasLureDoor) {
-      d.textContent = '✦ serves no named star yet — pick one: ';
-      for (const star of knownStars(g).slice(0, 6)) {
-        const t = title(star, g);
-        const c = document.createElement('button'); c.className = 'starchip';
-        c.textContent = t.length > 24 ? t.slice(0, 22).replace(/\s+\S*$/, '') + '…' : t;
-        c.title = t;
-        c.onclick = () => whoAmI(me => pend(`✦ now serves ${t.slice(0, 34)}`,
-          () => POST(`/stories/${slug}/lure`, { sublime: star, by: me }),
-          (j, me2) => j.edge_id ? { by: me2, edge_id: j.edge_id } : null));
-        d.appendChild(c);
-      }
+      d.textContent = '✦ serves no named star yet — ';
+      const c = document.createElement('button'); c.className = 'starchip';
+      c.textContent = '✦ pick its star…';
+      c.onclick = () => navigator(pane, slug, g, null);
+      d.appendChild(c);
     } else {
       d.textContent = '✦ serves no named star yet — picking a star wakes at the next restart';
     }
