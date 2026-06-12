@@ -1088,6 +1088,22 @@ def mail() -> FileResponse:
     return FileResponse(_STATIC / "mail.html")
 
 
+@app.get("/walk")
+def walk() -> FileResponse:
+    """THE WALK — one letter at a time on a small screen; every verb of the mail,
+    review as motion. Built by the walk-ling (6/12); the flush-on-overlap pend
+    started here and the mail inherited it."""
+    return FileResponse(_STATIC / "walk.html")
+
+
+@app.get("/plans")
+def plans() -> FileResponse:
+    """THE PLANS, standalone — last | this | next side by side, the detail docking
+    beside the clicked column. The mail carries the same trinity as a sliding pane;
+    this is the directly addressable room."""
+    return FileResponse(_STATIC / "plans.html")
+
+
 # static assets (vendored d3, the board JS/CSS) — kept dependency-light for the
 # "stranger runs docker compose up" story: no npm, no build step.
 if _STATIC.is_dir():

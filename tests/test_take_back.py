@@ -154,26 +154,18 @@ def test_edge_id_is_own_line_only():
         client.post("/take-back", json={"by": BY, "remainder": slug})
 
 
-# ─── the freshness guardrail: 409 on day-old gestures, read-only probe ──────────
+# ─── the window carries her ruling: undo works later too (6/12, "Can't undo
+# later -- why need window for update?"). The constant survives only as the one
+# place a future ruling could tighten it — this test pins the ruling so a quiet
+# revert to a short window fails loudly. No live edge is probed (with a wide
+# window a probe would DISSOLVE real history, not refuse).
 
-def test_take_back_is_for_fresh_gestures():
-    client = _try_client()
-    now = datetime.now(timezone.utc)
-
-    def _age_hours(iso: str) -> float:
-        return (now - datetime.fromisoformat(iso)).total_seconds() / 3600.0
-
-    old = [e for e in client.get("/prehensions").json()
-           if e.get("line") and e.get("created_at") and _age_hours(e["created_at"]) > 25]
-    if not old:
-        pytest.skip("no day-old lined edge in this graph to probe")
-    edge = old[0]
-    # speak as the edge's own line so the ownership check passes and the AGE check
-    # is what refuses — and nothing mutates (the refusal rolls the gesture back).
-    resp = client.post("/take-back", json={"by": edge["line"], "edge_id": edge["id"]})
-    assert resp.status_code == 409, resp.text
-    assert any(e["id"] == edge["id"] for e in client.get("/prehensions").json()), (
-        "a refused take-back must leave the edge live")
+def test_the_window_carries_her_ruling():
+    from penelope import service
+    amount, unit = service.TAKE_BACK_WINDOW.split()
+    assert unit.rstrip("s") in {"year", "decade"} and int(amount) >= 1, (
+        f"TAKE_BACK_WINDOW={service.TAKE_BACK_WINDOW!r} — tightening it overturns "
+        "her 6/12 ruling (undo works later); do that by a recorded ruling, not a constant")
 
 
 # ─── the door's shape: exactly one target; missing targets 404 ───────────────────

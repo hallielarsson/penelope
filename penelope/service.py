@@ -1130,7 +1130,10 @@ class TooOldToTakeBack(Exception):
     through re-lining (re-prehending from a truer frame), not take-back."""
 
 
-TAKE_BACK_WINDOW = "24 hours"
+# Her ruling (6/12, "Can't undo later -- why need window for update?"): the event
+# log means the old state can always come back — undo works later too. The window
+# survives only as the one place a future ruling could tighten it.
+TAKE_BACK_WINDOW = "10 years"
 
 
 def take_back(conn: psycopg.Connection, by: str, *, hit: str | None = None,
