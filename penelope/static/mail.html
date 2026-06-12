@@ -302,21 +302,18 @@ function compose(box, bucket, ph) {
   const b = document.createElement('button'); b.textContent = '+ add a line';
   b.onclick = () => {
     c.innerHTML = '';
-    const i = document.createElement('input'); i.placeholder = ph + ' — enter adds · esc closes';
-    i.maxLength = 110;
-    i.onkeydown = e => {
-      if (e.key === 'Escape') { c.innerHTML = ''; c.appendChild(b); }
-      if (e.key === 'Enter' && i.value.trim()) {
-        const text = i.value.trim(); i.disabled = true;
-        whoAmI(me => pend(`added: ${text.slice(0, 50)}`, async () => {
-          const born = await POST('/remainders', { content: text, reported_by: me });
-          if (!born.ok) return born;
-          const { slug } = await born.json();
-          return POST(`/sprints/${bucket}/plan`, { story_slug: slug });
-        }));
-      }
-    };
-    c.appendChild(i); i.focus();
+    envelope(c, ph, 'more, if the letter wants it — as long as it likes', (subject, long) => {
+      c.innerHTML = ''; c.appendChild(b);
+      whoAmI(me => pend(`added: ${subject.slice(0, 50)}`, async () => {
+        const born = await POST('/remainders', {
+          content: long ? `${subject} — ${long}` : subject,
+          short_name: long ? subject : null,
+          reported_by: me });
+        if (!born.ok) return born;
+        const { slug } = await born.json();
+        return POST(`/sprints/${bucket}/plan`, { story_slug: slug });
+      }));
+    });
   };
   c.appendChild(b); box.appendChild(c);
 }
@@ -448,12 +445,13 @@ function renderRead() {
       }));
       act('mine', () => whoAmI(me => pend(`yours, ${me}`, () =>
         POST(`/stories/${slug}/assign`, { person: me }))));
-      act('miss…', () => withNote(tb, 'what missed? how did it feel?', v => {
+      act('miss…', () => envelope(tb.parentElement, 'what missed?',
+        'the feel, the detail — as long as it wants', (subject, long) => {
         // the miss verb (her ask 6/12): the felt miss lands against THIS story,
         // right where you are — sign-off door, verdict miss, your own line
-        if (!v) return;
         whoAmI(me => pend('the miss is recorded here', () =>
-          POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'miss', felt: v })));
+          POST(`/stories/${slug}/sign-off`, { by: me, verdict: 'miss',
+            felt: long ? `${subject} — ${long}` : subject })));
       }));
       if (kind === 'remainder') act('rest into…', () => openFinder(pane, slug));
       act('ask…', () => withNote(tb, 'name: question — e.g. "chris: is this the right cut?"', v => {
@@ -592,6 +590,46 @@ function withNote(tb, ph, done) {
   i.onkeydown = e => { if (e.key === 'Enter') settle(true); if (e.key === 'Escape') settle(false); };
   i.onblur = () => settle(false);
   tb.appendChild(i); i.focus();
+}
+
+// the envelope (her miss 6/12: my box is tiny): a short line + a body that
+// grows as long as it wants. Enter on the subject sends a short letter;
+// the body is there when the letter needs one (cmd/ctrl+enter sends, esc closes).
+function envelope(container, subjectPh, bodyPh, done) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'margin-top:6px;max-width:620px';
+  const subj = document.createElement('input');
+  subj.placeholder = subjectPh + ' · enter sends · esc closes';
+  subj.maxLength = 110;
+  subj.style.cssText = 'width:100%;box-sizing:border-box;background:var(--paper);' +
+    'border:1px solid var(--faint);color:var(--ink);padding:6px 10px;border-radius:4px 4px 0 0;' +
+    'font-size:13px;outline:none';
+  const body = document.createElement('textarea');
+  body.placeholder = bodyPh;
+  body.rows = 3;
+  body.style.cssText = 'width:100%;box-sizing:border-box;background:var(--paper);' +
+    'border:1px solid var(--faint);border-top:none;color:var(--ink);padding:6px 10px;' +
+    'border-radius:0 0 4px 4px;font:13px/1.6 inherit;outline:none;resize:none;min-height:60px';
+  body.oninput = () => { body.style.height = 'auto'; body.style.height = body.scrollHeight + 'px'; };
+  let settled = false;
+  const settle = ok => {
+    if (settled) return; settled = true;
+    const s = subj.value.trim(), b = body.value.trim();
+    wrap.remove();
+    if (ok && s) done(s, b);
+  };
+  subj.onkeydown = e => {
+    if (e.key === 'Escape') settle(false);
+    if (e.key === 'Enter') { if (body.value.trim()) body.focus(); else settle(true); }
+    if (e.key === 'Tab') { e.preventDefault(); body.focus(); }
+  };
+  body.onkeydown = e => {
+    if (e.key === 'Escape') settle(false);
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) settle(true);
+  };
+  wrap.appendChild(subj); wrap.appendChild(body);
+  container.appendChild(wrap); subj.focus();
+  return wrap;
 }
 
 // keys: j/k move in the list
