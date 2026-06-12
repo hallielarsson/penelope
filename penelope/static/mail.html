@@ -156,6 +156,12 @@
     margin-top: 14px; }
   #foot { position: fixed; bottom: 8px; right: 14px; color: var(--dim); font-size: 11px;
     font-style: italic; }
+  /* the scrap door — bare on purpose; it should cost one breath */
+  #scrap { display: block; margin: 14px 10px 0; width: calc(100% - 20px); box-sizing: border-box;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--faint);
+    border-radius: 4px; font-size: 12px; padding: 5px 8px; }
+  #scrap:focus { outline: none; border-color: var(--ghost); }
+  #scrap::placeholder { color: var(--dim); font-style: italic; }
 </style>
 </head>
 <body>
@@ -165,6 +171,11 @@
     <div id="folderlist"></div>
     <!-- the rail-note narration is CUT (the anxious-playtest law, 6/12):
          folder names + counts are the data; the prose was me talking over it -->
+    <!-- the scrap door (her ADD need, 6/12): one breath, no questions at the
+         door — kind is decided at the sink, not at capture. Lives OUTSIDE
+         #folderlist so a render never eats what you're mid-typing. -->
+    <input id="scrap" placeholder="drop a scrap…" autocomplete="off"
+      title="a thought, bare — lands loose in the inbox, sorted later. s focuses this from anywhere.">
   </div>
   <div id="main">
     <div id="mailview" class="viewpane">
@@ -1068,9 +1079,22 @@ function planDetail() {
   return d;
 }
 
-// keys: j/k move in the list
+// the scrap door: Enter drops it bare into the hamper; what it IS gets
+// decided at sorting, not at the door (her ADD capture, 6/12)
+document.getElementById('scrap').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.target.value = ''; e.target.blur(); return; }
+  if (e.key !== 'Enter') return;
+  const words = e.target.value.trim();
+  if (!words) return;
+  e.target.value = '';
+  whoAmI(me => pend(`scrap dropped — ${words.slice(0, 44)}`, () =>
+    POST('/remainders', { content: words, reported_by: me })));
+});
+
+// keys: j/k move in the list · s = drop a scrap
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,button')) return;
+  if (e.key === 's') { e.preventDefault(); document.getElementById('scrap').focus(); return; }
   const rows = [...document.querySelectorAll('.msg')];
   const at = rows.findIndex(r => r.classList.contains('here'));
   if (e.key === 'j' && rows[at + 1]) rows[at + 1].click();
