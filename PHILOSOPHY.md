@@ -579,3 +579,42 @@ as the work the plan still openly owes.*
 ```
                  the play renders itself, falling.
 ```
+
+---
+
+## 13. The horizon of the thinkable (the Unknowable was an overclaim)
+
+*Derived in dialogue, Hallie ↔ Claude (Opus 4.8), 2026-06-13, while seeding a lure
+chain for a game-design sprint and finding the seam in §2. Per §5 this **supersedes**
+§2's Unknowable/Sublime split; §2 is left readable — we never erase that we were once
+something else.*
+
+§2 named the lure "the Unknowable" and glossed the Sublime as its felt-quality. But
+"the Unknowable" smuggles a claim about a *beyond* — a there past the edge. You can
+only ever gesture at the edge **from inside**; what you are naming is the edge itself,
+not a thing behind it. So the honest name is **the horizon of the thinkable** (equally:
+of the knowable). It is felt, it drifts with the frame, it is gestured-at and never
+crossed — i.e. it is itself **a sublime**, the *limiting* one. Not a different category
+sitting above the sublimes; the place where they run out.
+
+**Sublimes lure sublimes.** The lure structure is not levels of being stacked beneath a
+separate Unknowable. It is sublimes luring sublimes, all the way up *to* the horizon of
+the thinkable — never *from* something behind it. A more concrete sublime is lured by a
+less concrete one; the chain terminates (asymptotically) at the thinking-horizon. The
+schema's `event-horizon` slug was quietly right all along: a horizon, not a vault. §3
+refused the vault from below; this finishes the refusal at the top.
+
+**A sublime can itself be an occasion.** Loosely: a Sublime-as-event is the **occasion
+of witnessing a projection** issuing from the horizon — an ideal, a fear — that does
+not sit cleanly in linear time. So sublimes both *lure* occasions and *are* occasions of
+a particular kind: witnessings of the not-yet-linear. The hierarchy is therefore not a
+ladder of substances but a graph of **witnessings**.
+
+**Witnessing is the gauge.** All events are actual events. What renders one a *subject*
+and all others *object* is the **witnessing frame** — the gauge choice. So almost
+everything Penelope holds is a *projection from prehended data of other occasions* (§0,
+§4: even a rendering of an actual event is a proposition, bounded, from a POV); the board
+never holds the occasion, only its witnessing. This is the same gesture as `edge iam
+<frame>` (occupy the subject seat; everything else becomes object), and it is what §4.1's
+`spoken-from` was already doing — parallax is two witnessings of one actual occasion,
+both kept, never merged.
